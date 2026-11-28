@@ -1,0 +1,140 @@
+package com.navo.qa.reporting;
+
+import java.io.File;
+import java.io.IOException;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.openqa.selenium.OutputType;
+import org.testng.IAnnotationTransformer;
+import org.testng.ISuite;
+import org.testng.ISuiteListener;
+import org.testng.ITestListener;
+import org.testng.ITestResult;
+import org.testng.annotations.ITestAnnotation;
+
+import com.aventstack.extentreports.ExtentTest;
+import com.aventstack.extentreports.Status;
+import com.navo.qa.driver.DriverManager;
+
+import io.appium.java_client.android.AndroidDriver;
+
+/**
+ * Register once per suite XML. It:
+ * <ul>
+ *   <li>attaches {@link RetryAnalyzer} to every test that does not declare its own,</li>
+ *   <li>writes the Extent HTML report with a screenshot on failure,</li>
+ *   <li>emails the summary at suite end when configured.</li>
+ * </ul>
+ */
+public class TestListener implements ITestListener, ISuiteListener, IAnnotationTransformer {
+
+	private static final Logger log = LogManager.getLogger(TestListener.class);
+
+	@Override
+	@SuppressWarnings("rawtypes")
+	public void transform(ITestAnnotation annotation, Class testClass, Constructor testConstructor, Method testMethod) {
+		if (annotation.getRetryAnalyzerClass() == null
+				|| annotation.getRetryAnalyzerClass() == org.testng.internal.annotations.DisabledRetryAnalyzer.class) {
+			annotation.setRetryAnalyzer(RetryAnalyzer.class);
+		}
+	}
+
+	@Override
+	public void onStart(ISuite suite) {
+		log.info("Suite started: {}", suite.getName());
+		ExtentManager.reports();
+	}
+
+	@Override
+	public void onTestStart(ITestResult result) {
+		String name = result.getTestClass().getRealClass().getSimpleName() + "." + result.getMethod().getMethodName();
+		ExtentManager.start(name, result.getMethod().getDescription());
+		log.info("START {}", name);
+	}
+
+	@Override
+	public void onTestSuccess(ITestResult result) {
+		log("PASS", result);
+		ExtentTest test = ExtentManager.current();
+		if (test != null) {
+			test.pass("Passed");
+		}
+		ExtentManager.end();
+	}
+
+	@Override
+	public void onTestFailure(ITestResult result) {
+		log("FAIL", result);
+		ExtentTest test = ExtentManager.current();
+		if (test != null) {
+			test.fail(result.getThrowable());
+			attachScreenshot(test, result);
+		}
+		ExtentManager.end();
+	}
+
+	@Override
+	public void onTestSkipped(ITestResult result) {
+		ExtentTest test = ExtentManager.current();
+		if (result.wasRetried()) {
+			log("RETRY", result);
+			if (test != null) {
+				test.log(Status.WARNING, "Failed, will be retried: " + result.getThrowable());
+				attachScreenshot(test, result);
+			}
+		} else {
+			log("SKIP", result);
+			if (test != null) {
+				test.skip(result.getThrowable() == null ? "Skipped" : String.valueOf(result.getThrowable()));
+			}
+		}
+		ExtentManager.end();
+	}
+
+	@Override
+	public void onFinish(ISuite suite) {
+		ExtentManager.flush();
+		RunSummary summary = RunSummary.of(suite);
+		log.info("Suite finished: {} total, {} passed, {} failed, {} skipped. Report: {}", summary.total(),
+				summary.count(RunSummary.Outcome.PASSED), summary.count(RunSummary.Outcome.FAILED),
+				summary.count(RunSummary.Outcome.SKIPPED), ExtentManager.reportFile());
+		EmailReporter.sendIfConfigured(suite.getName(), summary, ExtentManager.reportFile());
+	}
+
+	private static void log(String what, ITestResult r) {
+		Throwable t = r.getThrowable();
+		if (t == null) {
+			log.info("{} {}", what, r.getMethod().getMethodName());
+		} else {
+			log.info("{} {}: {}", what, r.getMethod().getMethodName(), t.toString());
+		}
+	}
+
+	private static void attachScreenshot(ExtentTest test, ITestResult result) {
+		AndroidDriver driver = DriverManager.getDriverOrNull();
+		if (driver == null) {
+			return;
+		}
+		try {
+			File src = driver.getScreenshotAs(OutputType.FILE);
+			String file = result.getMethod().getMethodName() + "_"
+					+ new SimpleDateFormat("HHmmss_SSS").format(new Date()) + ".png";
+			Path target = ExtentManager.SCREENSHOT_DIR.resolve(file);
+			Files.createDirectories(target.getParent());
+			Files.copy(src.toPath(), target, StandardCopyOption.REPLACE_EXISTING);
+			// Path relative to the report file so the reports/ folder stays portable.
+			test.addScreenCaptureFromPath("screenshots/" + file);
+		} catch (IOException | RuntimeException e) {
+			// The test outcome is already recorded; a missing screenshot must not mask it.
+			log.warn("Could not capture screenshot: {}", e.toString());
+		}
+	}
+}

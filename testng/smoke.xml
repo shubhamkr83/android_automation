@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!-- Fast critical-path checks. Run: mvn test  (or -Dsuite=smoke) -->
+<suite name="Smoke">
+	<listeners>
+		<listener class-name="com.navo.qa.reporting.TestListener"/>
+	</listeners>
+	<test name="Smoke">
+		<groups>
+			<run>
+				<include name="smoke"/>
+				<exclude name="quarantine"/>
+			</run>
+		</groups>
+		<packages>
+			<package name="com.navo.qa.tests.*"/>
+		</packages>
+	</test>
+</suite>

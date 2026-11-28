@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!-- Framework self-tests. No device or Appium needed. Run: mvn test -Dsuite=unit -->
+<suite name="Unit">
+	<test name="Unit">
+		<packages>
+			<package name="com.navo.qa.unit.*"/>
+		</packages>
+	</test>
+</suite>

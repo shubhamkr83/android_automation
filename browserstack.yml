@@ -1,0 +1,31 @@
+# =====================================================================
+# BrowserStack SDK config, used only with: mvn test -P browserstack
+#
+# Credentials are NOT stored here. The SDK reads them from environment variables:
+#   BROWSERSTACK_USERNAME, BROWSERSTACK_ACCESS_KEY
+# =====================================================================
+
+projectName: NavoBuyerApp
+buildName: navo-buyer-app
+buildIdentifier: '#${BUILD_NUMBER}'
+
+# App under test: upload the APK to BrowserStack and paste the returned bs:// id here.
+#   curl -u "$BROWSERSTACK_USERNAME:$BROWSERSTACK_ACCESS_KEY" -X POST \
+#     "https://api-cloud.browserstack.com/app-automate/upload" -F "file=@apps/<your>.apk"
+app: bs://REPLACE_WITH_UPLOADED_APP_ID
+
+platforms:
+  - deviceName: Samsung Galaxy S22 Ultra
+    platformVersion: 12.0
+    platformName: android
+
+parallelsPerPlatform: 1
+
+source: java:appium-maven
+
+# Only needed when the app talks to a private/staging backend
+browserstackLocal: true
+
+debug: false
+networkLogs: false
+consoleLogs: errors
