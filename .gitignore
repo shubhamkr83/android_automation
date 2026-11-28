@@ -1,2 +1,25 @@
+# Build
 /target/
+
+# Local secrets and overrides (never commit)
+config.local.properties
+*.env
+.env
+
+# App binaries: keep APKs out of git (upload to BrowserStack or keep locally in apps/)
+*.apk
+*.aab
+/apps/
+
+# Generated reports, logs and run artifacts
+/reports/
+/test-output/
+/logs/
+/log/
+*.log
+browserstack.err
+/browserstack-artifacts/
+screenshots/
+
+# Tools
 .qodo
