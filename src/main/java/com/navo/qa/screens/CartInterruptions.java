@@ -51,6 +51,7 @@ public class CartInterruptions extends BaseScreen {
 
 	/** "Continue" of the low-order sheet: that sheet's own {@code mbPay}, scoped to its root. */
 	static final By LOW_ORDER_CONTINUE = descendant("clBottomSheetRoot", "mbPay");
+	static final By LOW_ORDER_SHEET = id("clBottomSheetRoot");
 	static final By ADDRESS_FORM = id("btnSaveContinue");
 	private static final By ADDRESS_FORM_TOP = id("btnUseLocation");
 
@@ -85,11 +86,14 @@ public class CartInterruptions extends BaseScreen {
 			}
 			tap(PRE_ENQUIRY_SUBMIT);
 			log.info("Answered the pre-enquiry with a shop name");
+			// Never poll the targets again while the dialog is closing: a second tap would land on the cart behind it.
+			waitGone(PRE_ENQUIRY_SHOP);
 			return false;
 		}
 		if (seen == PRE_ENQUIRY_MESSAGE) {
 			tap(PRE_ENQUIRY_MESSAGE);
 			log.info("Dismissed the pre-enquiry follow-up message; re-opening the cart");
+			waitGone(PRE_ENQUIRY_MESSAGE);
 			return true;
 		}
 		// AD_SKIP: disabled during the 5 s countdown, so wait until it is enabled.
@@ -97,6 +101,7 @@ public class CartInterruptions extends BaseScreen {
 		if (isPresent(AD_SKIP)) {
 			driver.findElement(AD_SKIP).click();
 			log.info("Skipped the cart ad video");
+			waitGone(AD_SKIP);
 		}
 		return false;
 	}
@@ -109,6 +114,9 @@ public class CartInterruptions extends BaseScreen {
 		}
 		tap(LOW_ORDER_CONTINUE);
 		log.info("Continued past the low-order sheet");
+		// SAFETY: the app navigates to payment details before dismissing this sheet. Never poll for the sheet again
+		// until it is gone: a second tap at the same position would land on payment details' "Pay now".
+		waitGone(LOW_ORDER_SHEET);
 	}
 
 	/** Closes a cart back sheet if one shows up within {@code within}. Returns whether one was closed. */

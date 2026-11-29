@@ -21,6 +21,8 @@ public class ChatTest extends BaseTest {
 		LoginFlow.ensureLoggedIn().waitLoaded();
 		AppControl.openDeepLink("https://bizup.app/chat?source=home");
 		ChatScreen chat = new ChatScreen().waitLoaded();
+		// The conversation is kept between runs; the opening line is only at the top of a fresh session.
+		chat.startNewChatIfAvailable();
 		assertTrue(chat.showsHomeGreeting(), "Neha greeting for source home");
 
 		HomeScreen home = chat.close();

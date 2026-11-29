@@ -1,7 +1,7 @@
 package com.navo.qa.tests.orders;
 
 import static org.testng.Assert.assertEquals;
-import static org.testng.Assert.assertNotNull;
+import static org.testng.Assert.assertTrue;
 
 import org.testng.annotations.Test;
 
@@ -18,7 +18,11 @@ public class OrdersTest extends BaseTest {
 
 		OrdersScreen orders = new OrdersScreen().waitLoaded();
 		assertEquals(orders.title(), "My Orders", "Orders title");
-		// Which one depends on the account's order history; either is a pass, neither fails inside state().
-		assertNotNull(orders.state(), "Order rows or empty state");
+		// Which one depends on the account's order history; either is a pass.
+		if (orders.state() == OrdersScreen.State.ROWS) {
+			assertTrue(orders.hasRows(), "Order rows shown");
+		} else {
+			assertTrue(orders.hasEmptyState(), "Empty state shown");
+		}
 	}
 }

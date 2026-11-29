@@ -14,8 +14,10 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.Dimension;
 import org.openqa.selenium.OutputType;
 import org.openqa.selenium.Rectangle;
+import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebElement;
 
+import com.navo.qa.core.AppControl;
 import com.navo.qa.core.BaseScreen;
 import com.navo.qa.core.Pixels;
 
@@ -36,6 +38,7 @@ public class HomeScreen extends BaseScreen {
 	private static final By FEED_PRODUCT = child("rvHome", "clItem");
 
 	private static final int MAX_FEED_SCROLLS = 12;
+	private static final Duration FEED_LOAD_TIMEOUT = Duration.ofSeconds(30);
 
 	/**
 	 * Category toggles under the header. The app marks the selected one only by colour (dark pill, white label;
@@ -109,6 +112,36 @@ public class HomeScreen extends BaseScreen {
 		return isGoneWithin(SHIMMER, Duration.ofSeconds(20)) && isShown(FEED_ITEM, Duration.ofSeconds(20));
 	}
 
+	/**
+	 * Waits until the shimmer is gone and the feed shows an item. On a weak network the feed can stay on the shimmer
+	 * for good and the app has no retry UI, so the app is restarted once and the wait repeated. Fails if the feed
+	 * still does not load.
+	 */
+	public HomeScreen waitFeedLoaded() {
+		if (feedLoaded(FEED_LOAD_TIMEOUT)) {
+			return this;
+		}
+		log.warn("Home feed still on the shimmer after {}s; restarting the app once", FEED_LOAD_TIMEOUT.getSeconds());
+		AppControl.restart();
+		waitLoadedAcceptingPrompts(Duration.ofSeconds(45));
+		if (feedLoaded(FEED_LOAD_TIMEOUT)) {
+			log.warn("Home feed loaded after the restart recovery");
+			return this;
+		}
+		throw new IllegalStateException(
+				"Home feed did not load (shimmer still showing after a restart): backend or network problem");
+	}
+
+	private boolean feedLoaded(Duration within) {
+		try {
+			waitFor(within).until(d -> d.findElements(SHIMMER).stream().noneMatch(e -> e.isDisplayed())
+					&& d.findElements(FEED_ITEM).stream().anyMatch(e -> e.isDisplayed()));
+			return true;
+		} catch (TimeoutException e) {
+			return false;
+		}
+	}
+
 	/** The toggle that looks selected, or empty if none clearly does. */
 	public Optional<Category> selectedCategory() {
 		// One full screenshot, cropped to each whole pill. Per-element screenshots of the small labels came back
@@ -138,6 +171,13 @@ public class HomeScreen extends BaseScreen {
 		return image.getSubimage(x, y, w, h);
 	}
 
+	/** Polls until {@code category} looks selected; fails with a timeout naming it. */
+	public HomeScreen waitCategorySelected(Category category, Duration within) {
+		waitFor(within).withMessage(category + " not shown as selected")
+				.until(d -> selectedCategory().filter(category::equals).isPresent());
+		return this;
+	}
+
 	/** Taps the category (a no-op in the app if it is already selected) and waits until it shows as selected. */
 	public HomeScreen selectCategory(Category category) {
 		tap(category.button);
@@ -150,6 +190,7 @@ public class HomeScreen extends BaseScreen {
 	 * bar) and opens it.
 	 */
 	public ProductScreen openFirstProduct() {
+		waitFeedLoaded();
 		Dimension screen = driver.manage().window().getSize();
 		for (int i = 0; i <= MAX_FEED_SCROLLS; i++) {
 			for (WebElement card : all(FEED_PRODUCT)) {

@@ -23,10 +23,14 @@ import com.navo.qa.core.BaseScreen;
  */
 public class CartScreen extends BaseScreen {
 
-	/** Help button of the cart header; payment details has no such view. */
-	static final By LANDMARK = id("layoutHelp");
+	/**
+	 * A cart item row ({@code clCartItem} of {@code payment_item_layout}, inflated only by the cart's
+	 * {@code PaymentAdapter}). Not {@code layoutHelp}: that id is also in {@code item_home_popup} and
+	 * {@code fragment_post_order}.
+	 */
+	static final By LANDMARK = descendant("rvHome", "clCartItem");
 	private static final By PLACE_ORDER = id("mbPay");
-	private static final By ITEM = descendant("rvHome", "clCartItem");
+	private static final By ITEM = LANDMARK;
 	private static final By BACK = id("tvBack");
 
 	/** Label of {@code mbPay} when the account has no saved address ({@code updateSegment2ButtonForAddress}). */
@@ -84,22 +88,19 @@ public class CartScreen extends BaseScreen {
 	 * tapping when the account has no saved address, and fails if the address form opens anyway.
 	 */
 	public PaymentDetailsScreen proceedToPaymentDetails() {
-		visible(LANDMARK); // only the cart has it: this mbPay is never the payment-details one
+		visible(LANDMARK); // only the cart lists item rows: this mbPay is never the payment-details one
 		String label = textOf(PLACE_ORDER).trim();
 		if (ADD_ADDRESS_LABEL.equalsIgnoreCase(label)) {
 			throw new IllegalStateException("Cart button reads '" + label + "': test account has no saved address");
 		}
 		tap(PLACE_ORDER);
-		CartInterruptions interruptions = new CartInterruptions();
 		By[] targets = Arrays.copyOf(CartInterruptions.ON_PLACE_ORDER, CartInterruptions.ON_PLACE_ORDER.length + 1);
 		targets[targets.length - 1] = PaymentDetailsScreen.LANDMARK;
-		for (int step = 0; step < 2; step++) {
-			By seen = waitForAny(Duration.ofSeconds(30), targets).orElseThrow(
-					() -> new IllegalStateException("Neither payment details nor the low-order sheet opened"));
-			if (seen == PaymentDetailsScreen.LANDMARK) {
-				return new PaymentDetailsScreen().waitLoaded();
-			}
-			interruptions.handleOnPlaceOrder(seen);
+		By seen = waitForAny(Duration.ofSeconds(30), targets).orElseThrow(
+				() -> new IllegalStateException("Neither payment details nor the low-order sheet opened"));
+		if (seen != PaymentDetailsScreen.LANDMARK) {
+			// Handled at most once, and it waits until the sheet is gone; after that only payment details may come.
+			new CartInterruptions().handleOnPlaceOrder(seen);
 		}
 		return new PaymentDetailsScreen().waitLoaded();
 	}

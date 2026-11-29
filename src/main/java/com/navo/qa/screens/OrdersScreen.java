@@ -28,6 +28,14 @@ public class OrdersScreen extends BaseScreen {
 		return textOf(TITLE);
 	}
 
+	public boolean hasRows() {
+		return isShown(ROW, Duration.ofSeconds(5));
+	}
+
+	public boolean hasEmptyState() {
+		return isShown(EMPTY, Duration.ofSeconds(5));
+	}
+
 	/** Waits for the first page: rows or the empty state. Fails if neither shows (the app has no error view). */
 	public State state() {
 		By seen = waitForAny(Duration.ofSeconds(20), ROW, EMPTY)

@@ -30,6 +30,7 @@ public class HomeTest extends BaseTest {
 		// Search is not asserted: the app hides it for non-india zones and one-day-delivery users.
 		assertTrue(home.hasProfile(), "Profile icon on Home");
 		assertTrue(home.bottomNav().isShown(), "Bottom navigation on Home");
+		home.waitFeedLoaded();
 		assertTrue(home.hasFeedItems(), "Home feed has at least one item");
 	}
 
@@ -53,30 +54,50 @@ public class HomeTest extends BaseTest {
 
 	@Test(groups = { "smoke", "regression" }, description = "HOME-02: category toggles switch the feed and persist across a restart")
 	public void categoryChoicePersistsAcrossRestart() {
-		HomeScreen home = LoginFlow.ensureLoggedIn().waitLoaded();
+		HomeScreen home = LoginFlow.ensureLoggedIn().waitLoaded().waitFeedLoaded();
 		try {
 			home.selectCategory(Category.KURTI);
 			assertEquals(home.selectedCategory(), Optional.of(Category.KURTI), "Kurti selected");
+			home.waitFeedLoaded();
 			assertTrue(home.hasFeedItems(), "Feed shown for Kurti");
 
 			home.selectCategory(Category.READYMADE);
 			assertEquals(home.selectedCategory(), Optional.of(Category.READYMADE), "ReadyMade selected");
+			home.waitFeedLoaded();
 			assertTrue(home.hasFeedItems(), "Feed shown for ReadyMade");
 
 			AppControl.restart();
 			home = LoginFlow.ensureLoggedIn().waitLoaded();
-			assertEquals(home.selectedCategory(), Optional.of(Category.READYMADE), "ReadyMade still selected after restart");
-		} finally {
-			// The choice is saved on the device and shared with Collections and TV: leave the default for other tests.
-			home.selectCategory(Category.SAREE);
+			home.waitCategorySelected(Category.READYMADE, Duration.ofSeconds(15)); // ReadyMade must survive the restart
+		} catch (Throwable primary) {
+			restoreSaree(home, primary);
+			throw primary;
 		}
+		restoreSaree(home, null);
 		assertEquals(home.selectedCategory(), Optional.of(Category.SAREE), "Saree restored");
+	}
+
+	/**
+	 * The choice is saved on the device and shared with Collections and TV: leave the default for other tests. Only
+	 * when Home is up; a failure here is attached to {@code primary} instead of replacing it.
+	 */
+	private static void restoreSaree(HomeScreen home, Throwable primary) {
+		try {
+			if (home.isLoaded(Duration.ofSeconds(5))) {
+				home.selectCategory(Category.SAREE);
+			}
+		} catch (RuntimeException restoreFailure) {
+			if (primary == null) {
+				throw restoreFailure;
+			}
+			primary.addSuppressed(restoreFailure);
+		}
 	}
 
 	@Test(groups = { "smoke", "regression" }, description = "HOME-03: a product card in the feed opens the product page; Back returns Home")
 	public void feedProductOpensProductPage() {
 		HomeScreen home = LoginFlow.ensureLoggedIn().waitLoaded();
-		ProductScreen product = home.openFirstProduct();
+		ProductScreen product = home.openFirstProduct(); // waits for the feed first
 		assertTrue(product.hasBuyBar(), "Product page bottom bar (Add / cart / out of stock)");
 
 		product.back();

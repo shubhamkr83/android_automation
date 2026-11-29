@@ -22,8 +22,7 @@ public class TvTest extends BaseTest {
 		assertTrue(tv.swipeToNextVideo(), "Swipe up shows another video");
 
 		TvScreen.Destination opened = tv.openProduct();
-		assertTrue(opened == TvScreen.Destination.LISTING || opened == TvScreen.Destination.PRODUCT,
-				"Video product opened a listing or product page");
+		assertTrue(tv.showsDestination(opened), "Video product opened a " + opened + " that shows its landmark");
 
 		tv.backFromProduct();
 		assertTrue(tv.leave().isShown(), "Bottom bar back after leaving TV");

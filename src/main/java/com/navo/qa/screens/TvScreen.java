@@ -77,6 +77,12 @@ public class TvScreen extends BaseScreen {
 		throw new IllegalStateException("No video with products in the first " + MAX_VIDEOS_FOR_PRODUCT + " videos");
 	}
 
+	/** True when the screen a video product opened ({@code destination}) shows its landmark. */
+	public boolean showsDestination(Destination destination) {
+		By landmark = destination == Destination.PRODUCT ? ProductScreen.LANDMARK : ProductListingScreen.LANDMARK;
+		return isShown(landmark, Duration.ofSeconds(10));
+	}
+
 	/** System back from a product page or listing opened from TV; waits for the TV pager again. */
 	public TvScreen backFromProduct() {
 		back();

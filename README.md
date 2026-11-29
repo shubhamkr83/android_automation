@@ -12,26 +12,26 @@ and produce an Extent HTML report with an optional email summary.
 
 Full catalogue of app flows (70, with priority, suite, status, last safe step and source references): [docs/flows.md](docs/flows.md).
 
-| Test | Suite |
-|---|---|
-| `AppLaunchTest.appLaunches` | smoke, regression |
-| `LoginTest.freshLoginInEnglishLandsOnHome` | smoke, regression |
-| `LoginTest.freshLoginInHindiLandsOnHome` | regression |
-| `LogoutTest.logoutReturnsToLanguagePickerAndStaysLoggedOut` | regression |
-| `HomeTest.homeShowsProfileAndBottomNav` | smoke, regression |
-| `HomeTest.everyVisibleBottomTabOpensItsScreen` | smoke, regression |
-| `HomeTest.categoryChoicePersistsAcrossRestart` | smoke, regression |
-| `HomeTest.feedProductOpensProductPage` | smoke, regression |
-| `SearchTest.textSearchOpensProductPage` | smoke, regression |
-| `CollectionsTest.collectionTileOpensListing` | smoke, regression |
-| `TvTest.swipeAndOpenVideoProduct` | smoke, regression |
-| `OrdersTest.ordersShowRowsOrEmptyState` | smoke, regression |
-| `ProfileTest.profileShowsUserDetails` | smoke, regression |
-| `ChatTest.homeChatShowsGreetingAndCloses` | smoke, regression |
-| `CartTest.addToCartShowsCartPill` | smoke, regression |
-| `CartTest.productPageOpensCart` | smoke, regression |
-| `CartTest.homeCartPillOpensCart` | smoke, regression |
-| `CartTest.cartReachesPaymentDetailsAndBack` | smoke, regression |
+| Test | Flow | Suite |
+|---|---|---|
+| `AppLaunchTest.appLaunches` | - | smoke, regression |
+| `LoginTest.freshLoginInEnglishLandsOnHome` | AUTH-01 | smoke, regression |
+| `LoginTest.freshLoginInHindiLandsOnHome` | AUTH-02 | regression |
+| `LogoutTest.logoutReturnsToLanguagePickerAndStaysLoggedOut` | AUTH-03 | regression |
+| `HomeTest.homeShowsProfileAndBottomNav` | HOME-01 | smoke, regression |
+| `HomeTest.everyVisibleBottomTabOpensItsScreen` | NAV-01 | smoke, regression |
+| `HomeTest.categoryChoicePersistsAcrossRestart` | HOME-02 | smoke, regression |
+| `HomeTest.feedProductOpensProductPage` | HOME-03 | smoke, regression |
+| `SearchTest.textSearchOpensProductPage` | SRCH-01 | smoke, regression |
+| `CollectionsTest.collectionTileOpensListing` | COLL-01 | smoke, regression |
+| `TvTest.swipeAndOpenVideoProduct` | TV-01 | smoke, regression |
+| `OrdersTest.ordersShowRowsOrEmptyState` | ORD-01 | smoke, regression |
+| `ProfileTest.profileShowsUserDetails` | PROF-01 | smoke, regression |
+| `ChatTest.homeChatShowsGreetingAndCloses` | CHAT-01 | smoke, regression |
+| `CartTest.addToCartShowsCartPill` | PDP-01 | smoke, regression |
+| `CartTest.productPageOpensCart` | PDP-02 | smoke, regression |
+| `CartTest.homeCartPillOpensCart` | CART-01 (also HOME-08) | smoke, regression |
+| `CartTest.cartReachesPaymentDetailsAndBack` | CART-06 | smoke, regression |
 
 Login journey modelled (debug build): `LanguageScreen` → `LoginLandingScreen` → `PhoneNumberSheet` → `HomeScreen`,
 driven by `flows/LoginFlow`. Tests that just need a logged-in app call `LoginFlow.ensureLoggedIn()`.

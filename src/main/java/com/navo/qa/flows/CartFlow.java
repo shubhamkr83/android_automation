@@ -15,17 +15,19 @@ import com.navo.qa.screens.SearchScreen;
 public final class CartFlow {
 
 	private static final String FALLBACK_QUERY = "saree";
-	private static final int MAX_RESULTS_TRIED = 6;
+	/** Search results opened at most; each run adds products to the cart, so the first few fill up over time. */
+	private static final int MAX_RESULTS_TRIED = 30;
+	private static final int MAX_RESULT_SCROLLS = 15;
 
 	private CartFlow() {
 	}
 
 	/**
 	 * Opens a product that can be added to the cart (in stock, not already in it): the first Home feed product, else
-	 * the first such "saree" search result.
+	 * the first such "saree" search result (scrolling the results, up to {@value #MAX_RESULTS_TRIED} opened).
 	 */
 	public static ProductScreen openAddableProduct(HomeScreen home) {
-		ProductScreen product = home.openFirstProduct();
+		ProductScreen product = home.waitFeedLoaded().openFirstProduct();
 		if (product.canAdd()) {
 			return product;
 		}
@@ -35,22 +37,34 @@ public final class CartFlow {
 		if (!search.hasResults()) {
 			throw new IllegalStateException("No results for '" + FALLBACK_QUERY + "' to find an addable product");
 		}
-		int tries = Math.min(MAX_RESULTS_TRIED, search.visibleResultCount());
-		for (int i = 0; i < tries; i++) {
-			product = search.openResult(i);
+		int opened = 0;
+		int scrolls = 0;
+		int index = 0; // position among the results on screen; reset after each scroll (cards overlap, so some repeat)
+		while (opened < MAX_RESULTS_TRIED) {
+			if (index >= search.visibleResultCount()) {
+				if (scrolls == MAX_RESULT_SCROLLS) {
+					break;
+				}
+				search.scrollResults();
+				scrolls++;
+				index = 0;
+				continue;
+			}
+			product = search.openResult(index++);
+			opened++;
 			if (product.canAdd()) {
 				return product;
 			}
 			product.back();
-			search.waitLoaded();
+			search.waitLoaded().waitResults();
 		}
 		throw new IllegalStateException("No addable product (in stock, not in cart) in the Home feed or the first "
-				+ tries + " '" + FALLBACK_QUERY + "' results");
+				+ opened + " '" + FALLBACK_QUERY + "' results (" + scrolls + " scrolls)");
 	}
 
 	/** Returns Home with the cart bar showing, adding a product first when the cart is empty. */
 	public static HomeScreen homeWithCartItem() {
-		HomeScreen home = LoginFlow.ensureLoggedIn().waitLoaded();
+		HomeScreen home = LoginFlow.ensureLoggedIn().waitLoaded().waitFeedLoaded();
 		if (home.hasCartPill(Duration.ofSeconds(10))) {
 			return home;
 		}
@@ -62,7 +76,7 @@ public final class CartFlow {
 		}
 		// Relaunch rather than walking back through search: Home re-reads the server cart on load.
 		AppControl.restart();
-		home = LoginFlow.ensureLoggedIn().waitLoaded();
+		home = LoginFlow.ensureLoggedIn().waitLoaded().waitFeedLoaded();
 		if (!home.hasCartPill(Duration.ofSeconds(20))) {
 			throw new IllegalStateException("Home shows no cart bar after adding a product");
 		}

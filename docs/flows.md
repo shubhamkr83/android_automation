@@ -23,30 +23,30 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | AUTH-02 | Fresh login (Hindi) → Home | P1 | regression | Automated (`LoginTest.freshLoginInHindiLandsOnHome`) |
 | AUTH-03 | Logout and stay logged out | P1 | regression | Automated (`LogoutTest`) |
 | NAV-01 | Bottom tabs open their screens | P1 | smoke | Automated (`HomeTest.everyVisibleBottomTabOpensItsScreen`) |
-| HOME-01 | Home loads and shows the feed | P1 | smoke | Partial (`HomeTest.homeShowsProfileAndBottomNav`) |
-| HOME-02 | Switch category Saree / Kurti / ReadyMade | P1 | smoke | Implemented (`HomeTest.categoryChoicePersistsAcrossRestart`), pending device run |
-| HOME-03 | Open a product from the feed | P1 | smoke | Implemented (`HomeTest.feedProductOpensProductPage`), pending device run |
+| HOME-01 | Home loads and shows the feed | P1 | smoke | Automated (`HomeTest.homeShowsProfileAndBottomNav`) |
+| HOME-02 | Switch category Saree / Kurti / ReadyMade | P1 | smoke | Automated (`HomeTest.categoryChoicePersistsAcrossRestart`) |
+| HOME-03 | Open a product from the feed | P1 | smoke | Automated (`HomeTest.feedProductOpensProductPage`) |
 | HOME-04 | Open a collection from Home rails | P1 | regression | Planned |
 | HOME-05 | Tap a banner | P2 | regression | Needs fixture |
 | HOME-06 | Open stories | P2 | regression | Planned |
 | HOME-07 | Header actions (search, profile, chat, wallet) | P2 | regression | Planned |
-| HOME-08 | Cart bar → cart | P1 | regression | Needs fixture |
+| HOME-08 | Cart bar → cart | P1 | regression | Covered by CART-01 |
 | HOME-09 | Live video-call button | P3 | regression | Needs fixture |
-| SRCH-01 | Text search → product page | P1 | smoke | Implemented (`SearchTest.textSearchOpensProductPage`), pending device run |
+| SRCH-01 | Text search → product page | P1 | smoke | Automated (`SearchTest.textSearchOpensProductPage`) |
 | SRCH-02 | Recent searches and trending | P2 | regression | Planned |
 | SRCH-03 | Filter results with bucket chips | P2 | regression | Planned |
 | SRCH-04 | Search deep link with query | P2 | regression | Planned |
 | SRCH-05 | Visual search (photo) | P2 | regression | Needs fixture |
-| COLL-01 | Collections tab → open collection | P1 | smoke | Implemented (`CollectionsTest.collectionTileOpensListing`), pending device run |
+| COLL-01 | Collections tab → open collection | P1 | smoke | Automated (`CollectionsTest.collectionTileOpensListing`) |
 | COLL-02 | Listing: sort, filter, open product | P1 | regression | Planned |
 | COLL-03 | Occasion page | P3 | regression | Needs fixture |
-| TV-01 | TV feed: swipe and open product | P1 | smoke | Implemented (`TvTest.swipeAndOpenVideoProduct`), pending device run |
+| TV-01 | TV feed: swipe and open product | P1 | smoke | Automated (`TvTest.swipeAndOpenVideoProduct`) |
 | TV-02 | Contact seller from a video | P2 | regression | Manual only |
 | TV-03 | Navo Live events page | P2 | regression | Planned |
 | TV-04 | Visited videos | P3 | regression | Planned |
 | TV-05 | Story share studio | P3 | regression | Manual only |
-| PDP-01 | Add product to cart | P1 | smoke | Implemented (`CartTest.addToCartShowsCartPill`), pending device run |
-| PDP-02 | Product page → cart | P1 | smoke | Implemented (`CartTest.productPageOpensCart`), pending device run |
+| PDP-01 | Add product to cart | P1 | smoke | Automated (`CartTest.addToCartShowsCartPill`) |
+| PDP-02 | Product page → cart | P1 | smoke | Automated (`CartTest.productPageOpensCart`) |
 | PDP-03 | Full-screen images | P2 | regression | Planned |
 | PDP-04 | View similar products | P2 | regression | Planned |
 | PDP-05 | Share a product (stop at chooser) | P3 | regression | Planned |
@@ -54,19 +54,19 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | SELL-01 | Browse a seller's catalogue | P2 | regression | Planned |
 | SELL-02 | Follow / unfollow a seller | P2 | regression | Planned |
 | SELL-03 | Order from a seller page → cart | P2 | regression | Planned |
-| CART-01 | Open the cart | P1 | smoke | Implemented (`CartTest.homeCartPillOpensCart`), pending device run |
+| CART-01 | Open the cart | P1 | smoke | Automated (`CartTest.homeCartPillOpensCart`) |
 | CART-02 | Cart offers sheet | P2 | regression | Needs fixture |
 | CART-03 | Empty cart | P2 | regression | Planned |
 | CART-04 | Delivery address form (no save) | P1 | regression | Planned |
 | CART-05 | Apply / remove a coupon | P1 | regression | Needs fixture |
-| CART-06 | Cart → payment details (last safe screen) | P1 | smoke | Implemented (`CartTest.cartReachesPaymentDetailsAndBack`), pending device run |
+| CART-06 | Cart → payment details (last safe screen) | P1 | smoke | Automated (`CartTest.cartReachesPaymentDetailsAndBack`) |
 | CART-07 | Order confirmation after payment | P1 | regression | Needs fixture |
 | CART-08 | Cart help and back sheets | P3 | regression | Planned |
-| ORD-01 | Orders list / empty state | P1 | smoke | Implemented (`OrdersTest.ordersShowRowsOrEmptyState`), pending device run |
+| ORD-01 | Orders list / empty state | P1 | smoke | Automated (`OrdersTest.ordersShowRowsOrEmptyState`) |
 | ORD-02 | Order detail | P1 | regression | Needs fixture |
 | ORD-03 | Exchange request up to Submit | P2 | regression | Needs fixture |
 | ORD-04 | Wallet (read-only) | P2 | regression | Planned |
-| PROF-01 | Open Profile | P1 | smoke | Implemented (`ProfileTest.profileShowsUserDetails`), pending device run |
+| PROF-01 | Open Profile | P1 | smoke | Automated (`ProfileTest.profileShowsUserDetails`) |
 | PROF-02 | Switch language from Profile | P1 | regression | Planned |
 | PROF-03 | Edit details dialog (no save) | P1 | regression | Planned |
 | PROF-04 | Sell on Navo up to Finish | P2 | regression | Planned |
@@ -78,7 +78,7 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | SET-01 | Settings static pages | P2 | regression | Planned |
 | SET-02 | Wallet from Settings | P2 | regression | Planned |
 | SET-03 | Help screen via chat link | P3 | regression | Planned |
-| CHAT-01 | Open chat, greeting per source | P1 | smoke | Implemented (`ChatTest.homeChatShowsGreetingAndCloses`), pending device run |
+| CHAT-01 | Open chat, greeting per source | P1 | smoke | Automated (`ChatTest.homeChatShowsGreetingAndCloses`) |
 | CHAT-02 | Send message / canned keyword reply | P1 | regression | Planned |
 | CHAT-03 | Card links from chat | P2 | regression | Planned |
 | CHAT-04 | Expert hand-off card | P2 | regression | Planned |
@@ -118,12 +118,17 @@ Infrastructure check `AppLaunchTest.appLaunches` (smoke) is not a user flow and 
 | `AdBottomSheetFragment` | Opening cart at cart session 0, 4, 9 | Handled (`CartInterruptions`: `btnSkip`) |
 | `PreEnquiryDialogFragment` | Cart/enquiry entry when pre-enquiry not answered | Handled on cart entry (`CartInterruptions`: shop name + `mbSubmit`) |
 | `LowOrderBottomSheetFragment` | Cart total < minimum order (CART-06) | Handled (`CartInterruptions`: continue) |
+| Home feed shimmer never ends (weak network, no retry UI) | Home load | Handled (`HomeScreen.waitFeedLoaded`: restart the app once, then fail) |
 | Coach marks | First use of live button, etc. | To handle |
 
 ### Safety (never automate these)
 Pay / Confirm Order anywhere (cart `mbPay` on payment details, Orders `btn_pay`), rating stars on orders, exchange
 `btnSubmit`, claim submit, refer `refer_btn_send`, address `btnSaveContinue`, seller registration `btnFinish`,
 sending WhatsApp messages, starting calls / video calls, uploading photos, picking an app in the share chooser.
+`OrderConfirmationBottomSheetFragment` "try again" (`bookAmountClickedAgain` creates a payment link and opens the
+gateway), and the pre-enquiry dialog's `mbPositive` ("dukaan nahi hai": sets `notSeller`, which gates the cart behind
+the KYC dialog). The low-order sheet's "Pay ₹X" (`mbPay` inside `clBottomSheetRoot`) only navigates to payment
+details, so it is safe to tap, once, and the next screen must not be tapped.
 
 ### Debug-build behaviour
 - Login skips OTP: phone number → Home directly.
@@ -231,7 +236,7 @@ Notes: the Orders tab id is `dealsFragment` but it opens `MyPaymentFragment` (`M
 ### Home
 
 ## Flow: HOME-01 Home loads and shows the feed
-Suite: smoke · Priority: P1 · Status: Partial
+Suite: smoke · Priority: P1 · Status: Automated
 Start from: logged in
 
 Steps:
@@ -244,7 +249,7 @@ Notes: no offline/error UI — with no network the shimmer stays. Interruptions:
 `HomePopupBottomSheet`, `OrderConfirmationBFragment`. Source: `homepage/presentation/view/HomePageFragment.kt:190,364`
 
 ## Flow: HOME-02 Switch category Saree / Kurti / ReadyMade
-Suite: smoke · Priority: P1 · Status: Implemented, pending device run
+Suite: smoke · Priority: P1 · Status: Automated
 Start from: logged in, Home
 
 Steps:
@@ -260,7 +265,7 @@ Variations: same toggles on Collections and TV share the saved choice
 Notes: tapping the already-selected toggle does nothing. Source: `HomePageFragmentListeners.kt:308-409`
 
 ## Flow: HOME-03 Open a product from the feed
-Suite: smoke · Priority: P1 · Status: Implemented, pending device run
+Suite: smoke · Priority: P1 · Status: Automated
 Start from: logged in, Home
 
 Steps:
@@ -331,7 +336,7 @@ Notes: `ivSearch` hidden when `onedaydelivery` or non-india; `ivWhatsapp` only w
 Source: `HomePageFragmentListeners.kt:88,95,410-424`, `HomePageFragment.kt:330,348`
 
 ## Flow: HOME-08 Cart bar → cart
-Suite: regression · Priority: P1 · Status: Needs fixture
+Suite: regression · Priority: P1 · Status: Covered by CART-01
 Start from: logged in, Home
 Preconditions: account with a pending cart (bar shows only when the server returns one)
 
@@ -362,13 +367,13 @@ Source: `homepage/presentation/view/Live.kt:32-59,181-224`
 ### Search
 
 ## Flow: SRCH-01 Text search → product page
-Suite: smoke · Priority: P1 · Status: Implemented, pending device run
+Suite: smoke · Priority: P1 · Status: Automated
 Start from: logged in, Home
 Preconditions: india zone, not one-day-delivery (search icon visible)
 
 Steps:
 1. Tap `ivSearch` → search screen with `searchView`
-2. Type "cotton saree" (more than 2 characters) → results (`rvResult`)
+2. Type "saree" (more than 2 characters) → results (`rvResult`)
 3. Tap first result → product page (`mbApply`)
 
 Must check:
@@ -434,7 +439,7 @@ Notes: picker and camera are system UI. Source: `visualsearch/.../VisualSearchRe
 ### Collections & listings
 
 ## Flow: COLL-01 Collections tab → open collection
-Suite: smoke · Priority: P1 · Status: Implemented, pending device run
+Suite: smoke · Priority: P1 · Status: Automated
 Start from: logged in, Home
 Preconditions: india zone
 
@@ -478,7 +483,7 @@ Source: `occasion/presentation/view/OccasionPageFragment.kt:161`
 ### TV & video
 
 ## Flow: TV-01 TV feed: swipe and open product
-Suite: smoke · Priority: P1 · Status: Implemented, pending device run
+Suite: smoke · Priority: P1 · Status: Automated
 Start from: logged in, Home
 Preconditions: india zone
 
@@ -551,7 +556,7 @@ Source: `ui/profile/ProfileFragment.kt:195-200`
 ### Product page
 
 ## Flow: PDP-01 Add product to cart
-Suite: smoke · Priority: P1 · Status: Implemented (`CartTest.addToCartShowsCartPill`), pending device run
+Suite: smoke · Priority: P1 · Status: Automated (`CartTest.addToCartShowsCartPill`)
 Start from: product page (HOME-03 / SRCH-01)
 Preconditions: test account (first add writes a buy-intent on the server)
 
@@ -564,7 +569,7 @@ Must check:
 Notes: no size/set selector; quantity is changed later in the cart. Source: `productpage/presentation/ProductDescriptionPage.kt:345-375`
 
 ## Flow: PDP-02 Product page → cart
-Suite: smoke · Priority: P1 · Status: Implemented (`CartTest.productPageOpensCart`), pending device run
+Suite: smoke · Priority: P1 · Status: Automated (`CartTest.productPageOpensCart`)
 Start from: product page with an item in cart
 
 Steps:
@@ -668,7 +673,7 @@ Source: `SellerNewProfileFragment.kt:584-600,654`
 ### Cart & checkout
 
 ## Flow: CART-01 Open the cart
-Suite: smoke · Priority: P1 · Status: Implemented (`CartTest.homeCartPillOpensCart`), pending device run
+Suite: smoke · Priority: P1 · Status: Automated (`CartTest.homeCartPillOpensCart`)
 Start from: logged in, Home
 Preconditions: seeded cart (or PDP-01 first)
 
@@ -735,7 +740,7 @@ Must check:
 Source: `PaymentWebviewFragment.kt:2059,2112`
 
 ## Flow: CART-06 Cart → payment details (last safe screen)
-Suite: smoke · Priority: P1 · Status: Implemented (`CartTest.cartReachesPaymentDetailsAndBack`), pending device run
+Suite: smoke · Priority: P1 · Status: Automated (`CartTest.cartReachesPaymentDetailsAndBack`)
 Start from: cart with items and a saved address
 
 Steps:
@@ -779,7 +784,7 @@ Source: `PaymentWebviewFragment.kt:305-357`
 ### Orders
 
 ## Flow: ORD-01 Orders list / empty state
-Suite: smoke · Priority: P1 · Status: Implemented, pending device run
+Suite: smoke · Priority: P1 · Status: Automated
 Start from: logged in, Home
 
 Steps:
@@ -834,14 +839,14 @@ Must check:
 ### Profile
 
 ## Flow: PROF-01 Open Profile
-Suite: smoke · Priority: P1 · Status: Implemented, pending device run
+Suite: smoke · Priority: P1 · Status: Automated
 Start from: logged in, Home
 
 Steps:
 1. Tap `ivProfile` → shimmer → `clProfile`
 
 Must check:
-- `tvYourName`, `tvBusiness` ("Guest" if empty), `tvCity` ("India" if empty), `tvMobNo` shown
+- `tvYourName`, `tvCity` ("India" if empty), `tvMobNo` shown (`tvBusiness` is not checked: it sits inside `llCard`, hidden)
 
 Notes: `onedaydelivery` hides `rvVideos`, `tvSectionText`, `tvVisitedVideo`, `mbViewAll`; `ivJoinCommunity` needs RC
 `wa_community_banner` and a seller. Source: `ui/profile/ProfileFragment.kt:229-306,353-360`
@@ -996,13 +1001,14 @@ Source: `chat/presentation/ChatLinkRouter.kt:51`, `ui/HelpFragment.kt:77`
 ### Chat (Neha)
 
 ## Flow: CHAT-01 Open chat, greeting per source
-Suite: smoke · Priority: P1 · Status: Implemented, pending device run
+Suite: smoke · Priority: P1 · Status: Automated
 Start from: logged in, Home
-Preconditions: RC `bot_allowed` for the Home entry; clear chat history first (debug restores it)
+Preconditions: none (the test starts a fresh chat itself; the header entry needs RC `bot_allowed`)
 
 Steps:
-1. Tap `ivWhatsapp` → chat (`chatRecyclerView`) with the Home greeting
-2. Back → close-chat confirm dialog → confirm
+1. Open chat through the deep link `https://bizup.app/chat?source=home` (the header icon `ivWhatsapp` needs RC `bot_allowed`, off for the test account) → chat (`chatRecyclerView`)
+2. If the debug new-chat button `newChatButton` is shown, tap it and confirm (`btnDialogPositive`): starts a fresh session so old history does not hide the greeting
+3. Back → close-chat confirm dialog → confirm
 
 Must check:
 - Greeting text for source `home`

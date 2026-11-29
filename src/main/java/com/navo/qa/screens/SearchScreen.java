@@ -40,6 +40,19 @@ public class SearchScreen extends BaseScreen {
 		return isShown(RESULT_IMAGE, Duration.ofSeconds(20));
 	}
 
+	/** Waits for the results list to be filled again (e.g. after Back from a product); fails if it is not. */
+	public SearchScreen waitResults() {
+		if (!hasResults()) {
+			throw new IllegalStateException("Search results did not show (again)");
+		}
+		return this;
+	}
+
+	/** Scrolls the results list forward by about half a screen. */
+	public void scrollResults() {
+		swipe(Direction.UP);
+	}
+
 	/** Result cards currently on screen. */
 	public int visibleResultCount() {
 		return (int) all(RESULT_IMAGE).stream().filter(WebElement::isDisplayed).count();
