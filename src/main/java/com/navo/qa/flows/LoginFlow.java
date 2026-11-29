@@ -21,12 +21,24 @@ public final class LoginFlow {
 	private LoginFlow() {
 	}
 
+	/** The login number as the 10 digits the app expects; accepts "+91", "91" or "0" prefixes, spaces and dashes. */
 	public static String testPhone() {
-		String phone = Config.get().require("test.phone").replaceAll("\\s", "");
-		if (!phone.matches("\\d{10}")) {
-			throw new IllegalStateException("test.phone must be a 10-digit number (without +91)");
+		return normalizeIndianMobile(Config.get().require("test.phone"));
+	}
+
+	public static String normalizeIndianMobile(String raw) {
+		String digits = raw.replaceAll("\\D", "");
+		if (digits.length() == 12 && digits.startsWith("91")) {
+			digits = digits.substring(2);
+		} else if (digits.length() == 11 && digits.startsWith("0")) {
+			digits = digits.substring(1);
 		}
-		return phone;
+		if (!digits.matches("\\d{10}")) {
+			throw new IllegalStateException(
+					"test.phone must be a 10-digit Indian mobile number (optionally with +91), got " + digits.length()
+							+ " digits");
+		}
+		return digits;
 	}
 
 	/** Clears app data (logged out, first launch) and returns the language picker. */

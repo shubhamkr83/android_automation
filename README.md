@@ -64,9 +64,18 @@ browserstack.yml      BrowserStack SDK config (no credentials)
 Prerequisites: JDK 17+, Maven 3.9+, Node.js, Android SDK (`adb`), and Appium 2 with the UiAutomator2 driver:
 
 ```bash
-npm install -g appium
-appium driver install uiautomator2
+npm install -g appium@2
+appium driver install uiautomator2@4   # driver 5+ requires Appium 3
 ```
+
+Device: install the **debug** build (`com.sot.bizup.debug`), enable USB debugging, and check `adb devices`.
+
+Troubleshooting:
+- `INSTALL_FAILED_UPDATE_INCOMPATIBLE ... io.appium.uiautomator2.server`: the phone has Appium helper apps from
+  another machine. Remove them (`adb uninstall io.appium.uiautomator2.server.test` and
+  `adb uninstall io.appium.uiautomator2.server`); Appium reinstalls its own.
+- App opens Android's app chooser / "Cannot start the application": debug builds also have LeakCanary's launcher,
+  so `app.activity` must stay set to `com.bizup.deeplink.DeeplinkActivity` (the default in `config.properties`).
 
 Local secrets: copy `config.local.properties.example` to `config.local.properties` (git-ignored) and fill it in,
 or set environment variables instead.

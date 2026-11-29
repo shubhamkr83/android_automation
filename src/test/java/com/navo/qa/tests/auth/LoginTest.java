@@ -1,6 +1,5 @@
 package com.navo.qa.tests.auth;
 
-import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertTrue;
 
 import org.testng.annotations.Test;
@@ -16,7 +15,9 @@ public class LoginTest extends BaseTest {
 	@Test(groups = { "smoke", "regression" }, description = "Fresh install: choose English, log in, land on Home")
 	public void freshLoginInEnglishLandsOnHome() {
 		LanguageScreen language = LoginFlow.startFresh().choose(Language.ENGLISH);
-		assertEquals(language.continueText(), "Continue", "Continue button after choosing English");
+		// MaterialButton renders its label in caps ("CONTINUE"), so compare case-insensitively.
+		assertTrue(language.continueText().equalsIgnoreCase("Continue"),
+				"Continue button should be in English after choosing English, was: " + language.continueText());
 
 		HomeScreen home = LoginFlow.completeLogin(language);
 

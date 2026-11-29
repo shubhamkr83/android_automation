@@ -1,6 +1,9 @@
 package com.navo.qa.core;
 
 import java.time.Duration;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 
 import org.openqa.selenium.support.ui.WebDriverWait;
 
@@ -19,24 +22,34 @@ public final class AppControl {
 	/** Terminates and relaunches the app, then waits until it is in the foreground. */
 	public static void restart() {
 		AndroidDriver driver = DriverManager.getDriver();
-		String pkg = Config.get().appPackage();
-		driver.terminateApp(pkg);
-		driver.activateApp(pkg);
-		waitForeground(driver, pkg);
+		driver.terminateApp(Config.get().appPackage());
+		launch();
 	}
 
+	/**
+	 * Brings the app to the foreground. When {@code app.activity} is set, starts that activity explicitly: debug
+	 * builds also have LeakCanary's launcher activity, and a plain "launch the app" would hit Android's chooser.
+	 */
 	public static void launch() {
 		AndroidDriver driver = DriverManager.getDriver();
-		String pkg = Config.get().appPackage();
-		driver.activateApp(pkg);
+		Config cfg = Config.get();
+		String pkg = cfg.appPackage();
+		String activity = cfg.value("app.activity");
+		if (activity == null) {
+			driver.activateApp(pkg);
+		} else {
+			Map<String, Object> args = new HashMap<>();
+			args.put("intent", pkg + "/" + activity);
+			args.put("wait", true);
+			driver.executeScript("mobile: startActivity", args);
+		}
 		waitForeground(driver, pkg);
 	}
 
 	/** Wipes app data (logged-out, first-launch state). Uses Appium's mobile: clearApp, so it also works remotely. */
 	public static void clearData() {
 		AndroidDriver driver = DriverManager.getDriver();
-		String pkg = Config.get().appPackage();
-		driver.executeScript("mobile: clearApp", java.util.Collections.singletonMap("appId", pkg));
+		driver.executeScript("mobile: clearApp", Collections.singletonMap("appId", Config.get().appPackage()));
 	}
 
 	private static void waitForeground(AndroidDriver driver, String pkg) {
