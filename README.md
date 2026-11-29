@@ -4,8 +4,23 @@ End-to-end UI tests for the Navo (formerly Bizup) buyer Android app (debug build
 Appium (UiAutomator2), TestNG and Java 17. They run on a local device/emulator or on BrowserStack App Automate,
 and produce an Extent HTML report with an optional email summary.
 
-> **Status:** the framework is rebuilt for the new app. Screens and flows are being added flow by flow.
+> **Status:** the framework is rebuilt for the new app. Covered so far: onboarding/login → Home, bottom tabs,
+> logout (debug build, which logs in without OTP). More flows are added one at a time.
 > The old 2.16.x/3.0.x tests were removed; they remain in git history (`main`).
+
+## Coverage
+
+| Test | Suite |
+|---|---|
+| `AppLaunchTest.appLaunches` | smoke, regression |
+| `LoginTest.freshLoginInEnglishLandsOnHome` | smoke, regression |
+| `LoginTest.freshLoginInHindiLandsOnHome` | regression |
+| `LogoutTest.logoutReturnsToLanguagePickerAndStaysLoggedOut` | regression |
+| `HomeTest.headerShowsSearchAndProfile` | smoke, regression |
+| `HomeTest.everyVisibleBottomTabOpensItsScreen` | smoke, regression |
+
+Login journey modelled (debug build): `LanguageScreen` → `LoginLandingScreen` → `PhoneNumberSheet` → `HomeScreen`,
+driven by `flows/LoginFlow`. Tests that just need a logged-in app call `LoginFlow.ensureLoggedIn()`.
 
 ## Project layout
 
@@ -14,8 +29,8 @@ src/main/java/com/navo/qa/
   config/      Config (layered settings), Platform (local | browserstack)
   driver/      DriverManager (ThreadLocal driver), DriverFactory, AppiumServer
   core/        BaseScreen (waits, taps, typing, scroll, swipe), AppControl (restart, clear data)
-  screens/     one class per app screen: the ONLY place locators live          (added per flow)
-  flows/       reusable multi-screen journeys, e.g. login, checkout             (added per flow)
+  screens/     one class per app screen: the ONLY place locators live
+  flows/       reusable multi-screen journeys (LoginFlow; checkout etc. later)
   reporting/   TestListener, ExtentManager, RetryAnalyzer, RunSummary, EmailReporter
 src/main/resources/
   config.properties   committed defaults (no secrets)
@@ -59,7 +74,8 @@ Every key in [`config.properties`](src/main/resources/config.properties) can be 
 4. `config.properties` defaults
 
 Main keys: `platform`, `app.package`, `app.path`, `device.udid`, `appium.server.start`, `appium.url`,
-`wait.explicit.seconds`, `retry.max`, `email.*`.
+`wait.explicit.seconds`, `retry.max`, `email.*`, and **`test.phone`** (10-digit login number, required by login
+tests; set `NAVO_TEST_PHONE` or put it in `config.local.properties`, never in a committed file).
 
 ## Running
 
@@ -69,6 +85,7 @@ mvn test -Dsuite=regression       # full regression
 mvn test -Dsuite=unit             # framework self-tests, no device needed
 mvn test -Ddevice.udid=R58N...    # pick a device when several are connected
 mvn test -Dapp.path="apps/Navo-4.1.4(197)-debug.apk"   # install this APK first
+mvn test -Dsuite=regression -Dtestng.mode.dryrun=true   # list which tests a suite selects, without a device
 ```
 
 ### BrowserStack

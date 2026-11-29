@@ -1,0 +1,59 @@
+package com.navo.qa.flows;
+
+import java.time.Duration;
+
+import com.navo.qa.config.Config;
+import com.navo.qa.core.AppControl;
+import com.navo.qa.screens.AppEntry;
+import com.navo.qa.screens.HomeScreen;
+import com.navo.qa.screens.LanguageScreen;
+import com.navo.qa.screens.LanguageScreen.Language;
+
+/**
+ * Login journey for the <b>debug</b> build: language picker → login landing → phone sheet → Home (no OTP).
+ * The login number comes from config key {@code test.phone} (env {@code NAVO_TEST_PHONE}).
+ */
+public final class LoginFlow {
+
+	private static final Duration LOGIN_TIMEOUT = Duration.ofSeconds(45);
+	private static final Duration ENTRY_TIMEOUT = Duration.ofSeconds(20);
+
+	private LoginFlow() {
+	}
+
+	public static String testPhone() {
+		String phone = Config.get().require("test.phone").replaceAll("\\s", "");
+		if (!phone.matches("\\d{10}")) {
+			throw new IllegalStateException("test.phone must be a 10-digit number (without +91)");
+		}
+		return phone;
+	}
+
+	/** Clears app data (logged out, first launch) and returns the language picker. */
+	public static LanguageScreen startFresh() {
+		AppControl.clearData();
+		AppControl.launch();
+		return new LanguageScreen().waitLoaded();
+	}
+
+	/** From the language picker (language already chosen), logs in with {@link #testPhone()} and returns Home. */
+	public static HomeScreen completeLogin(LanguageScreen languageScreen) {
+		String phone = testPhone();
+		languageScreen.tapContinue().openPhoneSheet().submitPhone(phone);
+		return new HomeScreen().waitLoadedAcceptingPrompts(LOGIN_TIMEOUT);
+	}
+
+	public static HomeScreen freshLogin(Language language) {
+		return completeLogin(startFresh().choose(language));
+	}
+
+	/** Returns Home, logging in (in English) only if the app is not already logged in. */
+	public static HomeScreen ensureLoggedIn() {
+		AppEntry.Landing landing = new AppEntry().detect(ENTRY_TIMEOUT)
+				.orElseThrow(() -> new IllegalStateException("App showed neither Home nor the language picker"));
+		if (landing == AppEntry.Landing.HOME) {
+			return new HomeScreen();
+		}
+		return completeLogin(new LanguageScreen().choose(Language.ENGLISH));
+	}
+}

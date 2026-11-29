@@ -3,6 +3,7 @@ package com.navo.qa.core;
 import java.time.Duration;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -97,6 +98,25 @@ public abstract class BaseScreen {
 			return true;
 		} catch (TimeoutException e) {
 			return false;
+		}
+	}
+
+	/**
+	 * Waits until any one of {@code candidates} is visible and returns it, or empty after {@code within}. Use it where
+	 * the app can legitimately land on different screens (e.g. Home vs a system permission dialog).
+	 */
+	protected Optional<By> waitForAny(Duration within, By... candidates) {
+		try {
+			return Optional.of(waitFor(within).until(d -> {
+				for (By by : candidates) {
+					if (d.findElements(by).stream().anyMatch(WebElement::isDisplayed)) {
+						return by;
+					}
+				}
+				return null;
+			}));
+		} catch (TimeoutException e) {
+			return Optional.empty();
 		}
 	}
 
