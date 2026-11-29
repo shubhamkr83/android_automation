@@ -50,7 +50,12 @@ public class TestListener implements ITestListener, ISuiteListener, IAnnotationT
 	@Override
 	public void onStart(ISuite suite) {
 		log.info("Suite started: {}", suite.getName());
-		ExtentManager.reports();
+		try {
+			ExtentManager.reports();
+		} catch (RuntimeException e) {
+			// TestNG does not guard suite listeners; a reporting failure must not abort the run.
+			log.error("Could not initialise the Extent report: {}", e.toString());
+		}
 	}
 
 	@Override
@@ -101,12 +106,16 @@ public class TestListener implements ITestListener, ISuiteListener, IAnnotationT
 
 	@Override
 	public void onFinish(ISuite suite) {
-		ExtentManager.flush();
-		RunSummary summary = RunSummary.of(suite);
-		log.info("Suite finished: {} total, {} passed, {} failed, {} skipped. Report: {}", summary.total(),
-				summary.count(RunSummary.Outcome.PASSED), summary.count(RunSummary.Outcome.FAILED),
-				summary.count(RunSummary.Outcome.SKIPPED), ExtentManager.reportFile());
-		EmailReporter.sendIfConfigured(suite.getName(), summary, ExtentManager.reportFile());
+		try {
+			ExtentManager.flush();
+			RunSummary summary = RunSummary.of(suite);
+			log.info("Suite finished: {} total, {} passed, {} failed, {} skipped. Report: {}", summary.total(),
+					summary.count(RunSummary.Outcome.PASSED), summary.count(RunSummary.Outcome.FAILED),
+					summary.count(RunSummary.Outcome.SKIPPED), ExtentManager.reportFile());
+			EmailReporter.sendIfConfigured(suite.getName(), summary, ExtentManager.reportFile());
+		} catch (RuntimeException e) {
+			log.error("Suite reporting failed: {}", e.toString());
+		}
 	}
 
 	private static void log(String what, ITestResult r) {

@@ -23,8 +23,8 @@ parallelsPerPlatform: 1
 
 source: java:appium-maven
 
-# Only needed when the app talks to a private/staging backend
-browserstackLocal: true
+# Set true only when the app must reach a private/staging backend through a BrowserStack Local tunnel
+browserstackLocal: false
 
 debug: false
 networkLogs: false

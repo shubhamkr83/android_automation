@@ -30,7 +30,8 @@ public class ConfigTest {
 		Properties defaults = props("k", "default");
 		Properties local = props("k", "local");
 		Map<String, String> env = new HashMap<>();
-		env.put("K", "env");
+		env.put("NAVO_K", "env");
+		env.put("K", "unprefixed-must-be-ignored");
 		Properties system = props("k", "system");
 
 		assertEquals(new Config(defaults, local, env, system).value("k"), "system");
@@ -41,11 +42,20 @@ public class ConfigTest {
 
 	@Test
 	public void envNameUpperCasesAndReplacesDots() {
-		assertEquals(Config.envName("email.password"), "EMAIL_PASSWORD");
+		assertEquals(Config.envName("email.password"), "NAVO_EMAIL_PASSWORD");
 		Map<String, String> env = new HashMap<>();
-		env.put("EMAIL_PASSWORD", "secret");
+		env.put("NAVO_EMAIL_PASSWORD", "secret");
 		assertEquals(new Config(new Properties(), new Properties(), env, new Properties()).value("email.password"),
 				"secret");
+	}
+
+	@Test
+	public void genericMachineVariablesDoNotLeakIn() {
+		// Windows dev prompts often set PLATFORM=x64; it must not reach the 'platform' key.
+		Map<String, String> env = new HashMap<>();
+		env.put("PLATFORM", "x64");
+		Config cfg = new Config(props("platform", "local"), new Properties(), env, new Properties());
+		assertEquals(cfg.platform(), Platform.LOCAL);
 	}
 
 	@Test
@@ -59,7 +69,7 @@ public class ConfigTest {
 	public void requireNamesTheKeyAndEnvVarWhenMissing() {
 		Config cfg = new Config(new Properties(), new Properties(), new HashMap<>(), new Properties());
 		IllegalStateException e = expectThrows(() -> cfg.require("email.username"));
-		assertTrue(e.getMessage().contains("email.username") && e.getMessage().contains("EMAIL_USERNAME"),
+		assertTrue(e.getMessage().contains("email.username") && e.getMessage().contains("NAVO_EMAIL_USERNAME"),
 				e.getMessage());
 	}
 
@@ -81,17 +91,29 @@ public class ConfigTest {
 	}
 
 	@Test
-	public void committedDefaultsContainNoCredentials() {
-		Config cfg = Config.get();
-		assertEquals(cfg.get("app.package", null), "com.sot.bizup.debug");
+	public void committedDefaultsContainNoCredentials() throws java.io.IOException {
+		// Read the committed file itself, not Config.get(), so local overrides can't affect the result.
 		Properties onlyDefaults = new Properties();
 		try (java.io.InputStream in = getClass().getClassLoader().getResourceAsStream(Config.DEFAULTS_RESOURCE)) {
 			onlyDefaults.load(in);
-		} catch (java.io.IOException e) {
-			throw new AssertionError(e);
 		}
-		for (String key : new String[] { "email.username", "email.password" }) {
+		assertEquals(onlyDefaults.getProperty("app.package"), "com.sot.bizup.debug");
+		for (String key : new String[] { "email.username", "email.password", "test.phone" }) {
 			assertNull(onlyDefaults.getProperty(key), key + " must not be set in committed config.properties");
+		}
+	}
+
+	@Test
+	public void browserstackYmlContainsNoCredentials() throws java.io.IOException {
+		java.nio.file.Path yml = java.nio.file.Paths.get("browserstack.yml");
+		assertTrue(java.nio.file.Files.isRegularFile(yml), "browserstack.yml expected in project root");
+		for (String line : java.nio.file.Files.readAllLines(yml, java.nio.charset.StandardCharsets.UTF_8)) {
+			String t = line.trim();
+			if (t.startsWith("#")) {
+				continue;
+			}
+			assertTrue(!t.startsWith("userName:") && !t.startsWith("accessKey:"),
+					"Credentials must come from BROWSERSTACK_USERNAME/BROWSERSTACK_ACCESS_KEY, found: " + t);
 		}
 	}
 

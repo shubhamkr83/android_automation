@@ -1,6 +1,6 @@
 # Navo Buyer App: Android Automation
 
-End-to-end UI tests for the Navo (formerly Bizup) buyer Android app (`com.sot.bizup`), built on
+End-to-end UI tests for the Navo (formerly Bizup) buyer Android app (debug build `com.sot.bizup.debug`), built on
 Appium (UiAutomator2), TestNG and Java 17. They run on a local device/emulator or on BrowserStack App Automate,
 and produce an Extent HTML report with an optional email summary.
 
@@ -54,7 +54,7 @@ or set environment variables instead.
 Every key in [`config.properties`](src/main/resources/config.properties) can be overridden, highest priority first:
 
 1. `-Dkey=value` on the command line
-2. an environment variable: the key upper-cased with dots as underscores (`email.password` → `EMAIL_PASSWORD`)
+2. an environment variable: `NAVO_` + the key upper-cased with dots as underscores (`email.password` → `NAVO_EMAIL_PASSWORD`)
 3. `config.local.properties` in the project root
 4. `config.properties` defaults
 
@@ -83,7 +83,7 @@ The profile attaches the BrowserStack SDK java agent, which routes the session t
 
 - HTML report: `reports/TestReport_<timestamp>.html`, with failure screenshots in `reports/screenshots/`
 - Logs: `logs/TestLogs_<date_hour>.log`
-- Email: set `email.enabled=true`, `email.recipients`, and `EMAIL_USERNAME` / `EMAIL_PASSWORD`
+- Email: set `email.enabled=true`, `email.recipients`, and `NAVO_EMAIL_USERNAME` / `NAVO_EMAIL_PASSWORD`
   (for Gmail, an App Password). By default it is sent only when something failed or was skipped.
 
 `reports/`, `logs/`, `test-output/` and APKs are git-ignored. Keep APKs in `apps/`.

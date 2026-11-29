@@ -16,6 +16,7 @@ import io.appium.java_client.service.local.AppiumServiceBuilder;
 public final class AppiumServer {
 
 	private static final Logger log = LogManager.getLogger(AppiumServer.class);
+	private static final int DEFAULT_PORT = 4723;
 	private static AppiumDriverLocalService service;
 
 	private AppiumServer() {
@@ -29,7 +30,7 @@ public final class AppiumServer {
 		URL configured = configuredUrl(cfg);
 		AppiumServiceBuilder builder = new AppiumServiceBuilder()
 				.withIPAddress(configured.getHost())
-				.usingPort(configured.getPort());
+				.usingPort(configured.getPort() == -1 ? DEFAULT_PORT : configured.getPort());
 		String js = cfg.value("appium.js.path");
 		if (js != null) {
 			builder.withAppiumJS(new File(js));

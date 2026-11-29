@@ -40,19 +40,9 @@
 			<version>5.1.2</version>
 		</dependency>
 		<dependency>
-			<groupId>com.fasterxml.jackson.core</groupId>
-			<artifactId>jackson-databind</artifactId>
-			<version>2.18.2</version>
-		</dependency>
-		<dependency>
 			<groupId>com.sun.mail</groupId>
 			<artifactId>javax.mail</artifactId>
 			<version>1.6.2</version>
-		</dependency>
-		<dependency>
-			<groupId>com.browserstack</groupId>
-			<artifactId>browserstack-java-sdk</artifactId>
-			<version>1.39.1</version>
 		</dependency>
 		<dependency>
 			<groupId>org.apache.logging.log4j</groupId>
@@ -64,7 +54,7 @@
 			<artifactId>log4j-api</artifactId>
 			<version>${log4j.version}</version>
 		</dependency>
-		<!-- Routes Selenium/Appium's java.util.logging and SLF4J users into log4j2 -->
+		<!-- Routes SLF4J logging (used by some dependencies) into log4j2 -->
 		<dependency>
 			<groupId>org.apache.logging.log4j</groupId>
 			<artifactId>log4j-slf4j2-impl</artifactId>
@@ -109,6 +99,14 @@
 		     Needs BROWSERSTACK_USERNAME / BROWSERSTACK_ACCESS_KEY env vars and the app id in browserstack.yml -->
 		<profile>
 			<id>browserstack</id>
+			<!-- Only on this profile's classpath: the SDK bundles its own log4j and registers TestNG listeners -->
+			<dependencies>
+				<dependency>
+					<groupId>com.browserstack</groupId>
+					<artifactId>browserstack-java-sdk</artifactId>
+					<version>1.39.1</version>
+				</dependency>
+			</dependencies>
 			<properties>
 				<surefire.argLine>-javaagent:${com.browserstack:browserstack-java-sdk:jar} -Dplatform=browserstack</surefire.argLine>
 			</properties>

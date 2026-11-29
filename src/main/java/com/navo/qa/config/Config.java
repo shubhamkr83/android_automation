@@ -21,8 +21,8 @@ import java.util.stream.Collectors;
  * <p>Each key is resolved in this order, first match wins:
  * <ol>
  *   <li>JVM system property ({@code -Dapp.package=...})</li>
- *   <li>Environment variable: the key upper-cased with dots replaced by underscores
- *       ({@code app.package} becomes {@code APP_PACKAGE})</li>
+ *   <li>Environment variable: {@code NAVO_} + the key upper-cased with dots replaced by underscores
+ *       ({@code app.package} becomes {@code NAVO_APP_PACKAGE})</li>
  *   <li>{@code config.local.properties} in the project root (git-ignored, for local secrets)</li>
  *   <li>{@code config.properties} on the classpath (committed defaults, never secrets)</li>
  * </ol>
@@ -58,8 +58,11 @@ public final class Config {
 		return instance;
 	}
 
+	/** Prefix for environment overrides, so generic machine variables (e.g. Windows' PLATFORM) never collide. */
+	public static final String ENV_PREFIX = "NAVO_";
+
 	public static String envName(String key) {
-		return key.toUpperCase(Locale.ROOT).replace('.', '_').replace('-', '_');
+		return ENV_PREFIX + key.toUpperCase(Locale.ROOT).replace('.', '_').replace('-', '_');
 	}
 
 	/** Returns the value for {@code key}, or {@code null} when it is unset or blank everywhere. */

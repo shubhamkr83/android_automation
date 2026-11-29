@@ -3,7 +3,9 @@ package com.navo.qa.reporting;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 import org.testng.ISuite;
 import org.testng.ISuiteResult;
@@ -36,13 +38,23 @@ public final class RunSummary {
 	private final List<Row> rows = new ArrayList<>();
 
 	public static RunSummary of(ISuite suite) {
-		RunSummary summary = new RunSummary();
+		Map<Outcome, Collection<ITestResult>> byOutcome = new EnumMap<>(Outcome.class);
+		for (Outcome o : Outcome.values()) {
+			byOutcome.put(o, new ArrayList<>());
+		}
 		for (ISuiteResult sr : suite.getResults().values()) {
 			ITestContext ctx = sr.getTestContext();
-			summary.add(ctx.getPassedTests().getAllResults(), Outcome.PASSED);
-			summary.add(ctx.getFailedTests().getAllResults(), Outcome.FAILED);
-			summary.add(ctx.getSkippedTests().getAllResults(), Outcome.SKIPPED);
+			byOutcome.get(Outcome.PASSED).addAll(ctx.getPassedTests().getAllResults());
+			byOutcome.get(Outcome.FAILED).addAll(ctx.getFailedTests().getAllResults());
+			byOutcome.get(Outcome.SKIPPED).addAll(ctx.getSkippedTests().getAllResults());
 		}
+		return from(byOutcome);
+	}
+
+	/** Builds the summary from results grouped by TestNG outcome. Attempts that were retried are left out. */
+	public static RunSummary from(Map<Outcome, ? extends Collection<ITestResult>> byOutcome) {
+		RunSummary summary = new RunSummary();
+		byOutcome.forEach((outcome, results) -> summary.add(results, outcome));
 		summary.rows.sort(Comparator.comparing((Row r) -> r.className).thenComparing(r -> r.method));
 		return summary;
 	}

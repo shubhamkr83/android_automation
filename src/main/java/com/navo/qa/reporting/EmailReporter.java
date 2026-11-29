@@ -38,7 +38,16 @@ public final class EmailReporter {
 	private EmailReporter() {
 	}
 
+	/** Never throws: reporting problems are logged and must not change the run's outcome. */
 	public static void sendIfConfigured(String suiteName, RunSummary summary, Path report) {
+		try {
+			send(suiteName, summary, report);
+		} catch (RuntimeException e) {
+			log.error("Email report not sent: {}", e.toString());
+		}
+	}
+
+	private static void send(String suiteName, RunSummary summary, Path report) {
 		Config cfg = Config.get();
 		if (!cfg.getBool("email.enabled", false)) {
 			log.info("Email report disabled (email.enabled=false)");

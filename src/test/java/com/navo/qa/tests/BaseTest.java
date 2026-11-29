@@ -17,6 +17,9 @@ import io.appium.java_client.android.AndroidDriver;
 /**
  * Base for every UI test: one driver per test class (per thread), app restarted before each test method.
  * Tests call flows/screens and assert outcomes; they hold no locators.
+ *
+ * <p>Do not use {@code @Test(timeOut = ...)}: TestNG runs such a test on a separate worker thread, which has no
+ * driver (the driver is per thread). Bound waits inside screens instead.
  */
 public abstract class BaseTest {
 
