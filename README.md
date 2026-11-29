@@ -10,6 +10,8 @@ and produce an Extent HTML report with an optional email summary.
 
 ## Coverage
 
+Full catalogue of app flows (70, with priority, suite, status, last safe step and source references): [docs/flows.md](docs/flows.md).
+
 | Test | Suite |
 |---|---|
 | `AppLaunchTest.appLaunches` | smoke, regression |

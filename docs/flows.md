@@ -1,0 +1,1196 @@
+# Navo Buyer App: User Flow Catalogue
+
+Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` ("release 4.1.4"), **debug build**
+`com.sot.bizup.debug` (versionCode 197). Mapped from source code on 2026-11-29; IDs are Android resource-ids
+(the XML `android:id`, which is what Appium matches, not the Kotlin ViewBinding name; use `id("name")` in screens). Source paths are under `app/src/main/java/com/bizup/` unless they start with `res/`.
+
+**How to read**
+- **Priority:** P1 = core navigation / revenue path, P2 = important secondary, P3 = nice to have.
+- **Suite:** `smoke` (fast, every build) or `regression` (nightly / pre-release).
+- **⛔** marks an irreversible, real-world action (payment, order, message, submission). Tests stop at the
+  *last safe step* named in the flow.
+- **Status:** `Automated` (test exists and passes on device), `Partial` (some checks automated), `Planned`,
+  `Needs fixture` (needs seeded data / Remote Config / backend stub), `Manual only`.
+- RC = Firebase Remote Config key (`RemoteConfig.kt`, `RCKeys`).
+
+---
+
+## 1. Coverage
+
+| ID | Flow | Pri | Suite | Status |
+|---|---|---|---|---|
+| AUTH-01 | Fresh login (English) → Home | P1 | smoke | Automated (`LoginTest.freshLoginInEnglishLandsOnHome`) |
+| AUTH-02 | Fresh login (Hindi) → Home | P1 | regression | Automated (`LoginTest.freshLoginInHindiLandsOnHome`) |
+| AUTH-03 | Logout and stay logged out | P1 | regression | Automated (`LogoutTest`) |
+| NAV-01 | Bottom tabs open their screens | P1 | smoke | Automated (`HomeTest.everyVisibleBottomTabOpensItsScreen`) |
+| HOME-01 | Home loads and shows the feed | P1 | smoke | Partial (`HomeTest.homeShowsProfileAndBottomNav`) |
+| HOME-02 | Switch category Saree / Kurti / ReadyMade | P1 | smoke | Planned |
+| HOME-03 | Open a product from the feed | P1 | smoke | Planned |
+| HOME-04 | Open a collection from Home rails | P1 | regression | Planned |
+| HOME-05 | Tap a banner | P2 | regression | Needs fixture |
+| HOME-06 | Open stories | P2 | regression | Planned |
+| HOME-07 | Header actions (search, profile, chat, wallet) | P2 | regression | Planned |
+| HOME-08 | Cart bar → cart | P1 | regression | Needs fixture |
+| HOME-09 | Live video-call button | P3 | regression | Needs fixture |
+| SRCH-01 | Text search → product page | P1 | smoke | Planned |
+| SRCH-02 | Recent searches and trending | P2 | regression | Planned |
+| SRCH-03 | Filter results with bucket chips | P2 | regression | Planned |
+| SRCH-04 | Search deep link with query | P2 | regression | Planned |
+| SRCH-05 | Visual search (photo) | P2 | regression | Needs fixture |
+| COLL-01 | Collections tab → open collection | P1 | smoke | Planned |
+| COLL-02 | Listing: sort, filter, open product | P1 | regression | Planned |
+| COLL-03 | Occasion page | P3 | regression | Needs fixture |
+| TV-01 | TV feed: swipe and open product | P1 | smoke | Planned |
+| TV-02 | Contact seller from a video | P2 | regression | Manual only |
+| TV-03 | Navo Live events page | P2 | regression | Planned |
+| TV-04 | Visited videos | P3 | regression | Planned |
+| TV-05 | Story share studio | P3 | regression | Manual only |
+| PDP-01 | Add product to cart | P1 | smoke | Planned |
+| PDP-02 | Product page → cart | P1 | smoke | Planned |
+| PDP-03 | Full-screen images | P2 | regression | Planned |
+| PDP-04 | View similar products | P2 | regression | Planned |
+| PDP-05 | Share a product (stop at chooser) | P3 | regression | Planned |
+| PDP-06 | Product coupon strip → coupon page | P3 | regression | Needs fixture |
+| SELL-01 | Browse a seller's catalogue | P2 | regression | Planned |
+| SELL-02 | Follow / unfollow a seller | P2 | regression | Planned |
+| SELL-03 | Order from a seller page → cart | P2 | regression | Planned |
+| CART-01 | Open the cart | P1 | smoke | Needs fixture |
+| CART-02 | Cart offers sheet | P2 | regression | Needs fixture |
+| CART-03 | Empty cart | P2 | regression | Planned |
+| CART-04 | Delivery address form (no save) | P1 | regression | Planned |
+| CART-05 | Apply / remove a coupon | P1 | regression | Needs fixture |
+| CART-06 | Cart → payment details (last safe screen) | P1 | smoke | Needs fixture |
+| CART-07 | Order confirmation after payment | P1 | regression | Needs fixture |
+| CART-08 | Cart help and back sheets | P3 | regression | Planned |
+| ORD-01 | Orders list / empty state | P1 | smoke | Planned |
+| ORD-02 | Order detail | P1 | regression | Needs fixture |
+| ORD-03 | Exchange request up to Submit | P2 | regression | Needs fixture |
+| ORD-04 | Wallet (read-only) | P2 | regression | Planned |
+| PROF-01 | Open Profile | P1 | smoke | Planned |
+| PROF-02 | Switch language from Profile | P1 | regression | Planned |
+| PROF-03 | Edit details dialog (no save) | P1 | regression | Planned |
+| PROF-04 | Sell on Navo up to Finish | P2 | regression | Planned |
+| PROF-05 | KYC via WhatsApp (intent only) | P2 | regression | Planned |
+| PROF-06 | Join community (intent only) | P3 | regression | Needs fixture |
+| PROF-07 | Parcel / cart shortcut | P2 | regression | Planned |
+| PROF-08 | Watched videos | P3 | regression | Planned |
+| PROF-09 | Refer & earn from Profile | P2 | regression | Planned |
+| SET-01 | Settings static pages | P2 | regression | Planned |
+| SET-02 | Wallet from Settings | P2 | regression | Planned |
+| SET-03 | Help screen via chat link | P3 | regression | Planned |
+| CHAT-01 | Open chat, greeting per source | P1 | smoke | Planned |
+| CHAT-02 | Send message / canned keyword reply | P1 | regression | Planned |
+| CHAT-03 | Card links from chat | P2 | regression | Planned |
+| CHAT-04 | Expert hand-off card | P2 | regression | Planned |
+| CHAT-05 | New chat / close chat dialogs | P3 | regression | Planned |
+| CHAT-06 | Photo / mic in chat | P3 | regression | Manual only |
+| REF-01 | View and filter referrals | P2 | regression | Planned |
+| REF-02 | Invite a friend up to Send | P1 | regression | Planned |
+| ENG-01 | In-app rating sheet | P2 | regression | Needs fixture |
+| ENG-02 | Video-call rating after order | P3 | regression | Needs fixture |
+| ENG-03 | Push notification → deep link | P2 | regression | Planned |
+
+Infrastructure check `AppLaunchTest.appLaunches` (smoke) is not a user flow and is not listed.
+
+---
+
+## 2. Global rules (apply to every flow)
+
+### Gates that change what is on screen
+| Gate | Effect |
+|---|---|
+| `userPreferences.zone != "india"` | Collection and TV tabs hidden; Home `ivSearch` hidden. **Use an india-zone test account.** |
+| `userPreferences.onedaydelivery` | Home `ivSearch` hidden; Profile continue-watching / visited sections hidden; listing header/cart variants. |
+| `isRepeatBuyer` | Floating chat entry hidden; cart `layoutHelp` goes to WhatsApp; live button hidden; low-order sheet skipped. |
+| `notSeller` user or RC `payment_allowed` = false | Cart entry shows a WhatsApp enquiry dialog instead of the cart. |
+| `experimentalSegment` a / b | Orders empty-state copy (b); PhonePe status-check path (a). |
+| RC flags | Named per flow (`bot_allowed`, `coupon_offer`, `visual_search_enabled`, `exchange_allowed_b`, ...). |
+
+### Interruptions
+| Interruption | When | Framework |
+|---|---|---|
+| Notification permission (Android 13+) | First Home load after fresh install | Handled (`SystemDialogs.PERMISSION_ALLOW`) |
+| "New Update Available" / "Update Required" | Backend demands newer build | Handled ("Later" / clear failure) |
+| Location prompt | No user location, or session 10 | To handle |
+| `HomePopupBottomSheet` | Feedback / advance-payment popup from API | To handle |
+| `OrderConfirmationBFragment` | Pending order confirmation | To handle |
+| `CustomInAppReviewBottomSheet` | Session/impression thresholds (ENG-01) | To handle (dismiss `btnCancel`) |
+| `AdBottomSheetFragment` | Opening cart at cart session 0, 4, 9 | To handle |
+| `PreEnquiryDialogFragment` | Cart/enquiry entry when pre-enquiry not answered | To handle |
+| `LowOrderBottomSheetFragment` | Cart total < minimum order (CART-06) | To handle |
+| Coach marks | First use of live button, etc. | To handle |
+
+### Safety (never automate these)
+Pay / Confirm Order anywhere (cart `mbPay` on payment details, Orders `btn_pay`), rating stars on orders, exchange
+`btnSubmit`, claim submit, refer `refer_btn_send`, address `btnSaveContinue`, seller registration `btnFinish`,
+sending WhatsApp messages, starting calls / video calls, uploading photos, picking an app in the share chooser.
+
+### Debug-build behaviour
+- Login skips OTP: phone number → Home directly.
+- Neha chat answers keywords such as "refer", "expert", "offer", "trust", "video", "collection", "reorder"
+  locally (canned, no backend) and shows debug-only chips, new-chat and attach buttons.
+- LeakCanary adds a second launcher activity: always launch `com.bizup.deeplink.DeeplinkActivity` explicitly.
+
+---
+
+## 3. Deep-link jump table
+
+Logged-in user only (deep links go to `MainActivity` without a login check).
+`adb shell am start -a android.intent.action.VIEW -d "<uri>" com.sot.bizup.debug` — `navofashion.in` is rewritten
+to `bizup.app`; routes match by substring.
+
+| URI | Lands on |
+|---|---|
+| `https://bizup.app/my-profile` | Profile |
+| `https://bizup.app/my-profile/settings` | Settings |
+| `https://bizup.app/wallet` | Wallet |
+| `https://bizup.app/refer-earn` | Refer & earn |
+| `https://bizup.app/chat?source=<s>&refId=<id>` | Neha chat (source defaults to `notification`) |
+| `https://bizup.app/cart[/<id>]` | Cart (`/cart/<id>` opens it twice — app bug) |
+| `https://bizup.app/payment/<id>` | PaymentFragment ⛔ (auto-starts gateway — do not use) |
+| `https://bizup.app/collection/<id>` / `/collection/all` | Collection listing / Collections tab |
+| `https://bizup.app/collection?productId=<id>` | Product listing |
+| `https://bizup.app/catalog/<id>` or `bizup://product/<id>` | Product page |
+| `https://bizup.app/occasion/<slug>?title=<t>` | Occasion page |
+| `https://bizup.app/navo-live?event=<e>` | Navo Live |
+| `https://bizup.app/order-details?ids=<a,b>` | Order detail |
+| `https://bizup.app/search?...` | Search (`query`, `tab`, `priceMin`, `priceMax`) |
+| `https://bizup.app/video/<24-char id>` | TV feed at that video |
+| `https://bizup.app/home/suitableFor...`, `?category=` / `?city=` | Home with filters |
+
+---
+
+## 4. Flows
+
+### Auth & navigation
+
+## Flow: AUTH-01 Fresh login (English) → Home
+Suite: smoke · Priority: P1 · Status: Automated
+Start from: fresh install (app data cleared)
+Preconditions: debug build; `test.phone` configured; india-zone account
+
+Steps:
+1. Launch → splash (`splashcontainer`) → language picker (`tvChooseLanguage`)
+2. Tap English (`ivEnglishBg`) → `mbContinue` label switches to English ("CONTINUE")
+3. Tap `mbContinue` → login landing (`rvVideos`, `tvPhone`)
+4. Tap `tvPhone` → phone sheet (`etMobileNo`); sheet also auto-opens after ~25 s or at end of the intro video
+5. Type 10 digits → auto-submits on the 10th digit (debug: no OTP)
+6. Accept notification prompt if shown → Home (`rvHome`, `bottom_navigation`)
+
+Must check:
+- Home feed and bottom navigation are visible
+
+Variations: AUTH-02 (Hindi)
+Do NOT do: tap `btnSendOtp` after auto-submit (double login)
+Notes: implemented by `LoginFlow.freshLogin`. Source: `newdesign/LanguageActivity.kt`, `newdesign/LoginV2Activity.kt`, `newdesign/PhoneNumberBottomSheetFragment.kt:183-188`
+
+## Flow: AUTH-02 Fresh login (Hindi) → Home
+Suite: regression · Priority: P1 · Status: Automated
+Start from: fresh install
+Preconditions: as AUTH-01
+
+Steps:
+1. As AUTH-01 but tap Hindi (`ivHindiBg`) → `mbContinue` shows Devanagari text
+2. Continue → phone → Home
+
+Must check:
+- `mbContinue` text is Devanagari; Home loads
+
+## Flow: AUTH-03 Logout and stay logged out
+Suite: regression · Priority: P1 · Status: Automated
+Start from: logged in, Home
+
+Steps:
+1. Tap `ivProfile` → Profile (`tvYourProfile`)
+2. Tap `ivSetting` → Settings (`btnLogout`)
+3. Tap `btnLogout` → "Logout / Are you sure?" → tap Yes (`android:id/button1`) → language picker
+4. Relaunch app → language picker again
+
+Must check:
+- Language picker after logout and after relaunch (not Home)
+
+Source: `ui/settings/SettingFragment.kt:79`, `MainActivity.kt:1689-1695`
+
+## Flow: NAV-01 Bottom tabs open their screens
+Suite: smoke · Priority: P1 · Status: Automated
+Start from: logged in, Home
+Preconditions: india zone for all four tabs
+
+Steps:
+1. Tap each visible tab: Home (`homePageFragment`) → `rvHome`; Collection (`myCollectionFragment`) → `rvCollections`;
+   Orders (`dealsFragment`) → MyPaymentFragment (`postOrderRecyclerView` / `clEmptystate` / `layoutHelp`);
+   TV (`videoPageFragment`) → `view_pager_stories`
+2. After TV press Back (TV hides the bottom bar)
+3. Tap Home
+
+Must check:
+- Each tab's landmark appears; Home reachable again
+
+Notes: the Orders tab id is `dealsFragment` but it opens `MyPaymentFragment` (`MainActivity.kt:1581`); TV hides the bar (`VideoPageFragment.kt:461`).
+
+### Home
+
+## Flow: HOME-01 Home loads and shows the feed
+Suite: smoke · Priority: P1 · Status: Partial
+Start from: logged in
+
+Steps:
+1. Open Home → shimmer (`profileShimmerLayout`) → feed (`rvHome`)
+
+Must check:
+- `rvHome` has items; user name in `tvName`; default category toggle selected (Saree)
+
+Notes: no offline/error UI — with no network the shimmer stays. Interruptions: notification prompt, location prompt,
+`HomePopupBottomSheet`, `OrderConfirmationBFragment`. Source: `homepage/presentation/view/HomePageFragment.kt:190,364`
+
+## Flow: HOME-02 Switch category Saree / Kurti / ReadyMade
+Suite: smoke · Priority: P1 · Status: Planned
+Start from: logged in, Home
+
+Steps:
+1. Tap `btnKurti` → toggle selected, feed reloads
+2. Tap `btnReadyMade` → selected, feed reloads
+3. Restart app → last choice still selected
+4. Tap `btnSaree` to restore
+
+Must check:
+- Selected toggle changes; feed reloads; choice persists across restart (`userPreferences.suitableFor`)
+
+Variations: same toggles on Collections and TV share the saved choice
+Notes: tapping the already-selected toggle does nothing. Source: `HomePageFragmentListeners.kt:308-409`
+
+## Flow: HOME-03 Open a product from the feed
+Suite: smoke · Priority: P1 · Status: Planned
+Start from: logged in, Home
+
+Steps:
+1. Scroll `rvHome` to a product card and tap it → product page (`mbApply` visible)
+2. Back → Home
+
+Must check:
+- Product page opens; Back returns to Home with feed intact
+
+Source: `HomePageFragmentObservers.kt:443-521`
+
+## Flow: HOME-04 Open a collection from Home rails
+Suite: regression · Priority: P1 · Status: Planned
+Start from: logged in, Home
+
+Steps:
+1. Tap an item in the top strip (`rvItems`) or a featured / brand / new collection card → collection listing
+
+Must check:
+- Listing grid loads (NewCollectionFragment or NewProductFragment by item type)
+
+Source: `HomePageFragmentObservers.kt:350-475,522-539`
+
+## Flow: HOME-05 Tap a banner
+Suite: regression · Priority: P2 · Status: Needs fixture
+Start from: logged in, Home
+Preconditions: banners configured for each `clickType`
+
+Steps:
+1. Tap a banner → destination by server `clickType`: web (Custom Tab), video (TV), seller page, Suraksha sheet,
+   video sheet, category (listing), collection, refer, occasion/`mlp` (occasion page), Navo Live
+
+Must check:
+- The destination screen for that banner's `clickType`
+
+Notes: an occasion banner without a slug is silently ignored. Web banners put user id and phone in the URL.
+Source: `HomePageFragmentObservers.kt:564-693`
+
+## Flow: HOME-06 Open stories
+Suite: regression · Priority: P2 · Status: Planned
+Start from: logged in, Home
+
+Steps:
+1. Tap a story in the feed → story viewer at that position
+2. Back → Home
+
+Must check:
+- Story plays; Back returns to Home
+
+Source: `HomePageFragmentObservers.kt:540-552`
+
+## Flow: HOME-07 Header actions
+Suite: regression · Priority: P2 (search P1) · Status: Planned
+Start from: logged in, Home
+
+Steps:
+1. `ivSearch` → search screen (`searchView`)
+2. `ivProfile` → Profile (`clProfile`)
+3. `ivWhatsapp` → in-app Neha chat (`chatRecyclerView`), not WhatsApp
+4. `llWallet` → Wallet
+5. `tvName` → address form dialog → close with `ivClose`
+
+Must check:
+- Each action opens its screen
+
+Do NOT do: save the address form
+Notes: `ivSearch` hidden when `onedaydelivery` or non-india; `ivWhatsapp` only when RC `bot_allowed`.
+Source: `HomePageFragmentListeners.kt:88,95,410-424`, `HomePageFragment.kt:330,348`
+
+## Flow: HOME-08 Cart bar → cart
+Suite: regression · Priority: P1 · Status: Needs fixture
+Start from: logged in, Home
+Preconditions: account with a pending cart (bar shows only when the server returns one)
+
+Steps:
+1. Tap `cartBar` / `cvCartPill` → maybe pre-enquiry dialog → maybe ad sheet (cart session 0/4/9) → cart (`mbPay`)
+
+Must check:
+- Cart screen shows `mbPay`
+
+Notes: `notSeller` + `payment_allowed` off → WhatsApp enquiry dialog instead. Coupon strip needs RC `coupon_offer`.
+Source: `HomePageFragmentListeners.kt:33-80`, `cart/CartBarController.kt:98`
+
+## Flow: HOME-09 Live video-call button
+Suite: regression · Priority: P3 · Status: Needs fixture
+Start from: logged in, Home
+Preconditions: RC `home_live_option`; not a repeat buyer; device clock controlled
+
+Steps:
+1. Tap `btnChat` outside Mon–Sat 10:00–18:59 → `tvLiveAlert` shows ~1.5 s
+2. (Inside hours it opens a live call Custom Tab ⛔)
+
+Must check:
+- Outside hours: alert shown, nothing opened
+
+Do NOT do: tap inside expert hours (joins a real live call)
+Source: `homepage/presentation/view/Live.kt:32-59,181-224`
+
+### Search
+
+## Flow: SRCH-01 Text search → product page
+Suite: smoke · Priority: P1 · Status: Planned
+Start from: logged in, Home
+Preconditions: india zone, not one-day-delivery (search icon visible)
+
+Steps:
+1. Tap `ivSearch` → search screen with `searchView`
+2. Type "cotton saree" (more than 2 characters) → results (`rvResult`)
+3. Tap first result → product page (`mbApply`)
+
+Must check:
+- `rvResult` has items; product page opens
+
+Variations: query of 2 characters or fewer → no fetch
+Notes: no "no results" view; on failure `pbProgress` just hides. Source: `search/.../SearchResultFragment.kt:373,513-517,813`
+
+## Flow: SRCH-02 Recent searches and trending
+Suite: regression · Priority: P2 · Status: Planned
+Start from: search screen
+
+Steps:
+1. Search a term, go back, clear text → suggestions (`nsvSuggestions`) with the term in `cgRecentSearches`
+2. Tap the chip → query refilled, results load
+3. `ivRecentRemove` removes one chip; `tvClearRecent` clears all
+4. Tap a trending product (`rvTrendingSearches`) → product page
+
+Must check:
+- Chip appears, refills query, can be removed / cleared; trending opens product page
+
+Source: `search/.../SearchParentFragment.kt:221,369-374`
+
+## Flow: SRCH-03 Filter results with bucket chips
+Suite: regression · Priority: P2 · Status: Planned
+Start from: search results
+
+Steps:
+1. Tap a chip in `chipGroup` → results refresh
+
+Must check:
+- One chip selected; result list changes
+
+Source: `SearchResultFragment.kt:1167-1186`
+
+## Flow: SRCH-04 Search deep link with query
+Suite: regression · Priority: P2 · Status: Planned
+Start from: logged in
+
+Steps:
+1. Open `https://bizup.app/search?query=saree` → results directly
+
+Must check:
+- `rvResult` shows results for the query
+
+Source: `SearchParentFragment.kt:245-257`
+
+## Flow: SRCH-05 Visual search (photo)
+Suite: regression · Priority: P2 · Status: Needs fixture
+Start from: search screen
+Preconditions: RC `visual_search_enabled` (unset = on); RC `visual_search_stub=true` for canned results; a test image on device
+
+Steps:
+1. Tap `btnVisualSearch` (or `cardVisualSearch`) → sheet with `rowVisualSearchCamera` / `rowVisualSearchGallery`
+2. Gallery → system picker → pick image → results (`rvVisualSearchResults`)
+3. Tap a result → product page
+
+Must check:
+- Results list or the state view (`llVisualSearchState`) with `btnVisualSearchStateAction`
+
+Notes: picker and camera are system UI. Source: `visualsearch/.../VisualSearchResultFragment.kt:235-262`, `RemoteConfig.kt:401-417`
+
+### Collections & listings
+
+## Flow: COLL-01 Collections tab → open collection
+Suite: smoke · Priority: P1 · Status: Planned
+Start from: logged in, Home
+Preconditions: india zone
+
+Steps:
+1. Tap Collection tab → grid (`rvCollections`)
+2. Toggle `btnKurti` → grid reloads
+3. Tap a tile → collection listing
+
+Must check:
+- Grid loads, toggles reload it, listing opens
+
+Notes: no empty/error UI (shimmer stays on failure). Source: `collection/presentation/MyCollectionFragment.kt:76,117,282-307`
+
+## Flow: COLL-02 Listing: sort, filter, open product
+Suite: regression · Priority: P1 · Status: Planned
+Start from: a collection listing
+
+Steps:
+1. Tap `mbSort` → sort sheet → pick option → list reorders
+2. Tap `mbFilters` → filter sheet → apply → list filters
+3. Tap a product → product page
+
+Must check:
+- Sort and filter change the list; empty filter shows `emptyStateContainer`; product page opens
+
+Source: `NewCollectionFragment.kt:503,694,882`, `homepage/.../NewProductFragment.kt:664`
+
+## Flow: COLL-03 Occasion page
+Suite: regression · Priority: P3 · Status: Needs fixture
+Start from: logged in
+Preconditions: a valid occasion slug
+
+Steps:
+1. Open `https://bizup.app/occasion/<slug>?title=Test` (or an occasion banner) → occasion page
+
+Must check:
+- Page content loads (failure shows an empty page, no dialog)
+
+Source: `occasion/presentation/view/OccasionPageFragment.kt:161`
+
+### TV & video
+
+## Flow: TV-01 TV feed: swipe and open product
+Suite: smoke · Priority: P1 · Status: Planned
+Start from: logged in, Home
+Preconditions: india zone
+
+Steps:
+1. Tap TV tab → `view_pager_stories` (bottom bar hidden)
+2. Swipe up → next video
+3. Tap the product on the video → product listing / product page
+4. Back (`mbBack`) → previous screen with bottom bar
+
+Must check:
+- Video page changes on swipe; product opens
+
+Variations: category toggles; `mbProductTag` / `mbProduct` filter; `mbPriceRangeText` price sheet
+Source: `homepage/presentation/view/VideoPageFragment.kt:461`, `ui/reel/VideoViewFragment.kt:367-372`
+
+## Flow: TV-02 Contact seller from a video
+Suite: regression · Priority: P2 · Status: Manual only
+Start from: TV feed
+
+Steps:
+1. Tap the seller contact control → maybe pre-enquiry dialog → enquiry video sheet → ⛔ WhatsApp / seller chat
+
+Must check:
+- (manual) enquiry dialog appears
+
+Do NOT do: proceed past the enquiry dialog — creates a real enquiry and contacts a seller
+Source: `ui/reel/VideoViewFragment.kt:457-575`
+
+## Flow: TV-03 Navo Live events page
+Suite: regression · Priority: P2 · Status: Planned
+Start from: logged in
+
+Steps:
+1. Open `https://bizup.app/navo-live` → list (`rvNavoLive`)
+2. Pull to refresh (`srlNavoLive`)
+3. Tap a past recording → YouTube sheet; tap a collection/product → listing / product page
+
+Must check:
+- List loads; on error `llNavoLiveError` with `btnNavoLiveRetry`
+
+Do NOT do: Join (opens external live link); Register (asks notification permission)
+Source: `navolive/presentation/view/NavoLiveFragment.kt:228-257,313`
+
+## Flow: TV-04 Visited videos
+Suite: regression · Priority: P3 · Status: Planned
+Start from: Profile
+Preconditions: not one-day-delivery; some watched videos
+
+Steps:
+1. Tap `mbViewAll` → visited videos → tap a video → TV
+
+Must check:
+- List shows watched videos; tapping opens TV
+
+Source: `ui/profile/ProfileFragment.kt:416-428`
+
+## Flow: TV-05 Story share studio
+Suite: regression · Priority: P3 · Status: Manual only
+Start from: Profile
+
+Steps:
+1. Open story studio from the Profile card → studio screen
+
+Must check:
+- Studio opens
+
+Do NOT do: share to an external app
+Source: `ui/profile/ProfileFragment.kt:195-200`
+
+### Product page
+
+## Flow: PDP-01 Add product to cart
+Suite: smoke · Priority: P1 · Status: Planned
+Start from: product page (HOME-03 / SRCH-01)
+Preconditions: test account (first add writes a buy-intent on the server)
+
+Steps:
+1. Tap Add (`mbApply`) → cart pill (`clCart`) appears / count increments (button disabled 1.5 s)
+
+Must check:
+- `clCart` visible with count +1
+
+Notes: no size/set selector; quantity is changed later in the cart. Source: `productpage/presentation/ProductDescriptionPage.kt:345-375`
+
+## Flow: PDP-02 Product page → cart
+Suite: smoke · Priority: P1 · Status: Planned
+Start from: product page with an item in cart
+
+Steps:
+1. Tap `clCart` or `mbPlaceOrder` → maybe pre-enquiry dialog → maybe ad sheet → cart (`mbPay`)
+
+Must check:
+- Cart opens with `mbPay`
+
+Notes: nothing happens if the cart is empty. Same `payment_allowed` / `notSeller` gate as HOME-08.
+Source: `ProductDescriptionPage.kt:388-393,1205-1221`
+
+## Flow: PDP-03 Full-screen images
+Suite: regression · Priority: P2 · Status: Planned
+Start from: product page
+
+Steps:
+1. Tap a carousel image → full-screen viewer → Back
+
+Must check:
+- Viewer opens and closes
+
+Notes: product videos only when RC `pdp_video_enabled` is not false. Source: `ProductDescriptionPage.kt:806-817`
+
+## Flow: PDP-04 View similar products
+Suite: regression · Priority: P2 · Status: Planned
+Start from: product page
+
+Steps:
+1. Tap `mbViewSimilar` → similar sheet → tap an item → product page for that item
+
+Must check:
+- Sheet lists items; new product page opens
+
+Source: `ProductDescriptionPage.kt:821-829`
+
+## Flow: PDP-05 Share a product
+Suite: regression · Priority: P3 · Status: Planned
+Start from: product page
+
+Steps:
+1. Tap `ivShare` → Android share chooser
+
+Must check:
+- Chooser appears; dismiss with Back
+
+Do NOT do: pick an app in the chooser
+Source: `ProductDescriptionPage.kt:394-414`
+
+## Flow: PDP-06 Product coupon strip → coupon page
+Suite: regression · Priority: P3 · Status: Needs fixture
+Start from: product page
+Preconditions: RC `pdp_coupons` = true
+
+Steps:
+1. Tap "view all" on the coupon strip → coupon page
+
+Must check:
+- Coupon page lists coupons
+
+Source: `ProductDescriptionPage.kt:795,1119`
+
+### Seller
+
+## Flow: SELL-01 Browse a seller's catalogue
+Suite: regression · Priority: P2 · Status: Planned
+Start from: a seller entry (saved sellers, banner with seller `clickType`)
+
+Steps:
+1. Open seller profile → tap `mtSellerVideos`, `mtSellerCatalog`, `mtSellerAbout`
+
+Must check:
+- Each tab's content loads
+
+Source: `sellerprofile/presentation/view/SellerNewProfileFragment.kt:349-368`
+
+## Flow: SELL-02 Follow / unfollow a seller
+Suite: regression · Priority: P2 · Status: Planned
+Start from: seller profile
+
+Steps:
+1. Tap `tvsavePrompt` / `mbSaveTitle` → saved alert
+2. Tap again → unfollowed (cleanup)
+
+Must check:
+- Save state toggles
+
+Source: `SellerNewProfileFragment.kt:370-395,460`
+
+## Flow: SELL-03 Order from a seller page → cart
+Suite: regression · Priority: P2 · Status: Planned
+Start from: seller profile with items selected
+
+Steps:
+1. Tap `mbPlaceOrder` (or `ivcartIcon`) → enquiry / ad / pre-enquiry checks → cart (`mbPay`)
+
+Must check:
+- Cart opens
+
+Source: `SellerNewProfileFragment.kt:584-600,654`
+
+### Cart & checkout
+
+## Flow: CART-01 Open the cart
+Suite: smoke · Priority: P1 · Status: Needs fixture
+Start from: logged in, Home
+Preconditions: seeded cart (or PDP-01 first)
+
+Steps:
+1. Tap `cvCartPill` (Home) or `clCart` (product page) → cart (`PaymentWebviewFragment`, native list)
+
+Must check:
+- `mbPay` visible; items listed
+
+Notes: interruptions as HOME-08. Source: `homepage/.../HomePageFragmentListeners.kt:42-80`
+
+## Flow: CART-02 Cart offers sheet
+Suite: regression · Priority: P2 · Status: Needs fixture
+Start from: Home with cart bar
+Preconditions: RC `coupon_offer` = true
+
+Steps:
+1. Tap the offers chip / offer card → coupon-offer sheet
+
+Must check:
+- Sheet lists offers
+
+Source: `cart/CartBarController.kt:107-109`, `HomePageFragment.kt:405`
+
+## Flow: CART-03 Empty cart
+Suite: regression · Priority: P2 · Status: Planned
+Start from: cart with no items (e.g. `https://bizup.app/cart`)
+
+Steps:
+1. Open cart → empty state (`llEmptyState`) → tap `mbExplore` → Home
+
+Must check:
+- Empty state shown; Explore returns Home
+
+Source: `sellerprofile/presentation/view/PaymentWebviewFragment.kt:368-380`
+
+## Flow: CART-04 Delivery address form (no save)
+Suite: regression · Priority: P1 · Status: Planned
+Start from: cart with items, account without address
+
+Steps:
+1. Tap `mbPay` → address form dialog
+2. Leave required fields empty → "Please fill all required fields"
+3. Fill fields → close with `ivClose`
+
+Must check:
+- Dialog opens; validation message appears
+
+Do NOT do: tap `btnSaveContinue` ⛔ (saves personal data on the server)
+Source: `PaymentWebviewFragment.kt:384-425`, `sellerprofile/presentation/view/AddressFormDialogFragment.kt:161-165`
+
+## Flow: CART-05 Apply / remove a coupon
+Suite: regression · Priority: P1 · Status: Needs fixture
+Start from: cart with items
+Preconditions: an applicable coupon
+
+Steps:
+1. Tap the coupon row in the cart → coupon page → apply → success dialog → cart reloads
+2. Remove the coupon → total restored
+
+Must check:
+- Cart total drops after apply and returns after remove
+
+Source: `PaymentWebviewFragment.kt:2059,2112`
+
+## Flow: CART-06 Cart → payment details (last safe screen)
+Suite: smoke · Priority: P1 · Status: Needs fixture
+Start from: cart with items and a saved address
+
+Steps:
+1. Tap `mbPay` → maybe low-order sheet → payment details
+
+Must check:
+- Payment details shows `mbPay`, `tvChangeAddress`, `tvEditItems`, `billHeaderRow`; wallet line `tvWalletAmount` if applicable
+- `tvEditItems` returns to the cart
+
+Do NOT do: tap `mbPay` on payment details ⛔ ("Pay now" / "Confirm Order" — places the order or opens the gateway). Also avoid the cart's direct-payment path.
+Notes: low-order sheet when total < minimum order, india zone, RC `low_order_value`, not repeat buyer.
+Source: `PaymentWebviewFragment.kt:427-500,2191-2207`, `sellerprofile/presentation/view/PaymentDetailsFragment.kt:388-391,737-742`
+
+## Flow: CART-07 Order confirmation after payment
+Suite: regression · Priority: P1 · Status: Needs fixture
+Start from: payment success (needs payment test mode or backend stub)
+
+Steps:
+1. Payment status success → Home → in-app review sheet + video confirmation sheet (or order-success sheet from PaymentFragment)
+
+Must check:
+- Confirmation sheet shown
+
+Do NOT do: run against a live gateway
+Source: `PaymentDetailsFragment.kt:494-510`, `HomePageFragment.kt:276-301`
+
+## Flow: CART-08 Cart help and back sheets
+Suite: regression · Priority: P3 · Status: Planned
+Start from: cart
+
+Steps:
+1. Tap `layoutHelp` / `btnTalkToAgent` / `llAgentButton` → Neha chat (repeat buyers: WhatsApp)
+2. Tap `tvBack` → maybe cart-negative sheet / order-book sheet
+
+Must check:
+- Chat opens; Back sheet handled when shown
+
+Do NOT do: send a chat message to an agent; open WhatsApp
+Source: `PaymentWebviewFragment.kt:305-357`
+
+### Orders
+
+## Flow: ORD-01 Orders list / empty state
+Suite: smoke · Priority: P1 · Status: Planned
+Start from: logged in, Home
+
+Steps:
+1. Tap Orders tab (`dealsFragment`) → `postOrderRecyclerView` rows, or `clEmptystate`
+2. Scroll → more rows load
+
+Must check:
+- Rows or empty state; title "My Orders"
+
+Notes: empty-state copy differs for `experimentalSegment == "b"`; optional top banner (RC `my_orders_top_banner`).
+Source: `deals/presentation/view/MyPaymentFragment.kt:343-379`
+
+## Flow: ORD-02 Order detail
+Suite: regression · Priority: P1 · Status: Needs fixture
+Start from: Orders list with at least one order
+
+Steps:
+1. Tap an order → order detail
+2. Tap `btn_track_order` / `tvInvoice` → Custom Tab → Back
+
+Must check:
+- Status section matches the order (delivered / cancelled / arriving)
+
+Do NOT do: `btn_pay` ⛔ (confirms order or starts gateway), rating stars ⛔, `mbCall`, `mbWhatsapp`
+Source: `deals/presentation/view/OrderDetailFragment.kt:709-760`
+
+## Flow: ORD-03 Exchange request up to Submit
+Suite: regression · Priority: P2 · Status: Needs fixture
+Start from: delivered order detail
+Preconditions: RC `exchange_allowed_b`; a delivered test order
+
+Steps:
+1. Tap `btn_exchange_item` → exchange form; `btnPolicyInfo` → return-policy sheet
+2. Configure items (video mandatory for defective if RC `exchange_media_mandatory_defective`)
+
+Must check:
+- `btnSubmit` becomes enabled when the form is valid
+
+Do NOT do: tap `btnSubmit` ⛔
+Source: `OrderDetailFragment.kt:472`, `deals/presentation/view/ExchangeFragment.kt:142`
+
+## Flow: ORD-04 Wallet (read-only)
+Suite: regression · Priority: P2 · Status: Planned
+Start from: Home `llWallet`, Settings `tvWallet`, or `https://bizup.app/wallet`
+
+Steps:
+1. Open wallet → balance, FAQ, load more
+
+Must check:
+- Wallet screen loads
+
+### Profile
+
+## Flow: PROF-01 Open Profile
+Suite: smoke · Priority: P1 · Status: Planned
+Start from: logged in, Home
+
+Steps:
+1. Tap `ivProfile` → shimmer → `clProfile`
+
+Must check:
+- `tvYourName`, `tvBusiness` ("Guest" if empty), `tvCity` ("India" if empty), `tvMobNo` shown
+
+Notes: `onedaydelivery` hides `rvVideos`, `tvSectionText`, `tvVisitedVideo`, `mbViewAll`; `ivJoinCommunity` needs RC
+`wa_community_banner` and a seller. Source: `ui/profile/ProfileFragment.kt:229-306,353-360`
+
+## Flow: PROF-02 Switch language from Profile
+Suite: regression · Priority: P1 · Status: Planned
+Start from: Profile
+
+Steps:
+1. Tap `mbHindi` → UI re-renders in Hindi
+2. Tap `mbEnglish` → back to English (teardown)
+
+Must check:
+- Selected button highlighted; strings change language
+
+Source: `ProfileFragment.kt:430-484`
+
+## Flow: PROF-03 Edit details dialog (no save)
+Suite: regression · Priority: P1 · Status: Planned
+Start from: Profile
+
+Steps:
+1. Tap `tvEditProfile` → address form dialog (source "profile")
+2. Clear a required field → validation message
+3. Close with `ivClose`
+
+Must check:
+- Dialog opens; validation works
+
+Do NOT do: `btnSaveContinue` ⛔
+Source: `ProfileFragment.kt:531-539`, `AddressFormDialogFragment.kt:161-165`
+
+## Flow: PROF-04 Sell on Navo up to Finish
+Suite: regression · Priority: P2 · Status: Planned
+Start from: Profile
+
+Steps:
+1. Tap `mbSell` → registration (`etName`, `etBizName`, `etCity`, `etAddress`, `etNote`)
+2. Tap `btnNext` with empty fields → "enter info" toast
+3. Fill and Next → interests → Finish with none selected → "Select at least 1 interest"
+
+Must check:
+- Validation messages; interests screen reached
+
+Do NOT do: `btnFinish` with an interest selected ⛔ (registers as seller)
+Notes: crash risk for users without location / categories. Source: `ui/editprofile/UpdateProfileFragment.kt:92,121-132`, `UpdateInterestsFragment.kt:97,135-140`
+
+## Flow: PROF-05 KYC via WhatsApp (intent only)
+Suite: regression · Priority: P2 · Status: Planned
+Start from: Profile
+
+Steps:
+1. Tap `mbKyc` → WhatsApp opens with prefilled text
+
+Must check:
+- WhatsApp comes to foreground (or intent fired); return with Back
+
+Do NOT do: press send in WhatsApp
+Source: `ProfileFragment.kt:638-660`
+
+## Flow: PROF-06 Join community (intent only)
+Suite: regression · Priority: P3 · Status: Needs fixture
+Start from: Profile (seller with RC `wa_community_banner`)
+
+Steps:
+1. Tap `ivJoinCommunity` → external link opens
+
+Must check:
+- External app/browser opens
+
+Do NOT do: join the community
+Source: `ProfileFragment.kt:627-636`
+
+## Flow: PROF-07 Parcel / cart shortcut
+Suite: regression · Priority: P2 · Status: Planned
+Start from: Profile
+
+Steps:
+1. Tap `mbParcel` with empty cart → nothing happens
+2. With a cart → cart opens
+
+Must check:
+- No-op on empty cart; cart opens when seeded
+
+Source: `ProfileFragment.kt:396-413`
+
+## Flow: PROF-08 Watched videos
+Suite: regression · Priority: P3 · Status: Planned
+Start from: Profile (not one-day-delivery)
+
+Steps:
+1. Tap a continue-watching item (`rvVideos`) → product / collection listing
+2. Tap `mbViewAll` → visited videos (see TV-04)
+
+Must check:
+- Destination opens
+
+Source: `ProfileFragment.kt:316-330`
+
+## Flow: PROF-09 Refer & earn from Profile
+Suite: regression · Priority: P2 · Status: Planned
+Start from: Profile
+
+Steps:
+1. Tap `ivRefferBanner` or `ivRefer` → Refer & earn (`refer_count_pill`)
+
+Must check:
+- Refer screen opens
+
+Source: `ProfileFragment.kt:558-564`
+
+### Settings & help
+
+## Flow: SET-01 Settings static pages
+Suite: regression · Priority: P2 · Status: Planned
+Start from: Profile → `ivSetting` (or `https://bizup.app/my-profile/settings`)
+
+Steps:
+1. Tap each `lvSetting` row by text: FAQs, About Us, Support, Terms & Conditions, Privacy, Shipping, Return, Refund → web page
+2. Back each time (`ibBack` on Settings)
+
+Must check:
+- Web view loads for each row; `ivVersion` shows the version name
+
+Notes: rows have no ids — select by text. Source: `ui/settings/SettingFragment.kt:63-156`
+
+## Flow: SET-02 Wallet from Settings
+Suite: regression · Priority: P2 · Status: Planned
+Start from: Settings
+
+Steps:
+1. Tap `tvWallet` → Wallet (ORD-04)
+
+Must check:
+- Wallet opens
+
+Source: `SettingFragment.kt:87-89`
+
+## Flow: SET-03 Help screen via chat link
+Suite: regression · Priority: P3 · Status: Planned
+Start from: Neha chat card linking to `bizup.app/help`
+
+Steps:
+1. Tap the help link → help carousel
+
+Must check:
+- Carousel shows (RC `help_image`, `help_titles`, `help_sub_titles`)
+
+Do NOT do: `btnHelp` (WhatsApp to a hardcoded number)
+Source: `chat/presentation/ChatLinkRouter.kt:51`, `ui/HelpFragment.kt:77`
+
+### Chat (Neha)
+
+## Flow: CHAT-01 Open chat, greeting per source
+Suite: smoke · Priority: P1 · Status: Planned
+Start from: logged in, Home
+Preconditions: RC `bot_allowed` for the Home entry; clear chat history first (debug restores it)
+
+Steps:
+1. Tap `ivWhatsapp` → chat (`chatRecyclerView`) with the Home greeting
+2. Back → close-chat confirm dialog → confirm
+
+Must check:
+- Greeting text for source `home`
+
+Variations: floating `flChatEntry` on Home / Collections / Orders / product page; `https://bizup.app/chat?source=orders`; cart help (CART-08)
+Notes: floating entry hidden for repeat buyers. Source: `chat/presentation/ChatSource.kt:36-77`, `MainActivityChatEntry.kt:92-157`
+
+## Flow: CHAT-02 Send message / canned keyword reply
+Suite: regression · Priority: P1 · Status: Planned
+Start from: chat
+
+Steps:
+1. Type "offer" in `messageInput`, tap `sendButton` → input clears → canned bot reply (debug, no backend)
+
+Must check:
+- Bot reply bubble/card appears
+
+Variations: tap a chip in `suggestionsBar` (debug only); a free-text message goes to the chatbot backend (logged server-side)
+Source: `ChatFragment.kt:311-315`, `chat/presentation/ChatViewModel.kt:198-208`
+
+## Flow: CHAT-03 Card links from chat
+Suite: regression · Priority: P2 · Status: Planned
+Start from: chat
+
+Steps:
+1. Send "refer" → canned card → tap its link → Refer & earn
+
+Must check:
+- Destination screen opens
+
+Notes: router maps wallet, refer-earn, my-profile, settings, help, orders, claims, cart, collection, catalog, occasion,
+order-details, home. Source: `ChatLinkRouter.kt:47-77`, `chat/sample/ChatSampleResponder.kt:58`
+
+## Flow: CHAT-04 Expert hand-off card
+Suite: regression · Priority: P2 · Status: Planned
+Start from: chat (debug)
+
+Steps:
+1. Send "expert" → card with video call / WhatsApp / "Call me"
+2. Tap "Call me" → local canned reply
+
+Must check:
+- Card rendered; "Call me" reply appears
+
+Do NOT do: video call or WhatsApp actions ⛔
+Notes: expert hours Mon–Sat 10:00–18:59. Source: `ChatViewModel.kt:180-186`, `ChatSource.kt:84-88`
+
+## Flow: CHAT-05 New chat / close chat dialogs
+Suite: regression · Priority: P3 · Status: Planned
+Start from: chat with history
+
+Steps:
+1. Tap `newChatButton` → confirm (`btnDialogPositive`) → history cleared, greeting shown
+2. Tap `backButton` → close-chat confirm → confirm → previous screen
+
+Must check:
+- History cleared; chat closes
+
+Source: `ChatFragment.kt:286-307`
+
+## Flow: CHAT-06 Photo / mic in chat
+Suite: regression · Priority: P3 · Status: Manual only
+Start from: chat
+
+Steps:
+1. `attachButton` → picker → photo uploads ⛔; `micButton` → RECORD_AUDIO permission
+
+Must check:
+- (manual) picker / permission appear
+
+Do NOT do: upload real photos from automation
+
+### Refer & earn
+
+## Flow: REF-01 View and filter referrals
+Suite: regression · Priority: P2 · Status: Planned
+Start from: `https://bizup.app/refer-earn` or Profile → `ivRefer`
+
+Steps:
+1. Wait for `refer_count_pill`
+2. Tap `chip_pending`, `chip_joined`, `chip_purchased`, `chip_all`
+
+Must check:
+- Count shown; list filters; `refer_empty_state` when none
+
+Source: `refer/presentation/view/ReferEarnFragment.kt:296-300`
+
+## Flow: REF-02 Invite a friend up to Send
+Suite: regression · Priority: P1 · Status: Planned
+Start from: Refer & earn
+
+Steps:
+1. Enter 9 digits → `refer_btn_send` disabled
+2. Enter a valid 10-digit number → `refer_btn_send` enabled
+
+Must check:
+- Send enabled only for a valid 10-digit number
+
+Do NOT do: tap `refer_btn_send` ⛔ (calls `sendReferral` and opens WhatsApp); `refer_btn_contact` reads contacts
+Notes: code accepts first digit 1–9 (comment says 6–9). Source: `ReferEarnFragment.kt:227-283,400-412`, `refer/presentation/viewmodel/ReferEarnViewModel.kt:34-40`
+
+### Engagement
+
+## Flow: ENG-01 In-app rating sheet
+Suite: regression · Priority: P2 · Status: Needs fixture
+Start from: Home, ~20 s after launch
+Preconditions: session/impression counts above RC `in_app_review_session_count` / `in_app_review_impression_count`; seller; `reviewCount % 5 == 0`
+
+Steps:
+1. Sheet appears → tap `btnCancel`
+
+Must check:
+- Sheet dismisses; Home usable
+
+Do NOT do: submit a rating (rating > 4 opens Play Store)
+Source: `MainActivity.kt:362-374`, `CustomInAppReviewBottomSheet.kt:75-122`
+
+## Flow: ENG-02 Video-call rating after order
+Suite: regression · Priority: P3 · Status: Needs fixture
+Start from: order-success sheet after a PaymentFragment payment (stub)
+
+Steps:
+1. Order-success sheet shows rating
+
+Must check:
+- Sheet shown
+
+Do NOT do: Submit ⛔ (`submitVideoCallRating`)
+Source: `homepage/presentation/view/OrderSuccessBottomSheet.kt:144-151`
+
+## Flow: ENG-03 Push notification → deep link
+Suite: regression · Priority: P2 · Status: Planned
+Start from: logged in
+
+Steps:
+1. Fire the deep-link equivalent of the push's `metaData.link` (e.g. `https://bizup.app/refer-earn`) → target screen
+
+Must check:
+- Target screen opens
+
+Notes: real FCM pushes go to `MainActivity` (not exported) and cannot be injected via adb; test the link instead.
+Source: `notification/.../BizupMessagingService.kt:186-205`, `MainActivity.kt:418-422`
+
+---
+
+## 5. Proposed build order
+
+1. **P1 smoke:** HOME-02, HOME-03, SRCH-01, COLL-01, TV-01, PDP-01, PDP-02, CART-01, CART-06, ORD-01, PROF-01, CHAT-01
+   (extend HOME-01 to full checks)
+2. **P1 regression:** HOME-04, HOME-08, COLL-02, CART-04, CART-05, ORD-02, PROF-02, PROF-03, CHAT-02, REF-02
+3. **P2**, then **P3**.
+
+Interruption handlers to add first (they affect most flows): location prompt, `HomePopupBottomSheet`, in-app review
+sheet, `AdBottomSheetFragment`, `PreEnquiryDialogFragment`.
+
+Fixtures to arrange with backend / product:
+- Account with a pending cart (CART-*, HOME-08), with at least one order (ORD-02) and a delivered order (ORD-03)
+- An applicable coupon (CART-05)
+- Remote Config test values: `visual_search_stub`, `coupon_offer`, `pdp_coupons`, `exchange_allowed_b`, review thresholds
+- Banner fixtures per `clickType` (HOME-05); a valid occasion slug (COLL-03)
+- Payment gateway test mode or stub (CART-07, ENG-02)
+
+---
+
+## 6. Appendix
+
+### Not reachable from the UI (left out)
+| Screen | Why |
+|---|---|
+| Categories (`category/`, `CategoryActivity`) | Nothing starts it (only `adb am start`) |
+| `ui/filter/FilterFragment` | Only entry is `CatalogFragment`, which is not a Fragment |
+| `SearchSellerFragment`, `SearchVideoFragment` | Search adapter always creates `SearchResultFragment`; tabs hidden |
+| Saved items (`SavedCategoryFragment`) | No navigation into it |
+| `EnquiryDetailsFragment`, `ExchangeStatusFragment`, `SellerInfoFragment`, `DealsFragment` | Declared in nav graph, never navigated to |
+| Biz card, profile-pic edit, My Videos, video upload | Entry views hidden / adapters unused |
+| User profile v2 | Only via Neha `/enquiries` for sellers |
+| Old auth (`LoginActivity`, Register/Interest, Splash fragments, capture-intent survey) | Replaced by Language → LoginV2 |
+
+### App bugs and risks (for the Android devs)
+1. **Clean debug build fails:** `ChatFragment` in `res/navigation/search_parent_nav.xml` lacks the `source` / `refId`
+   arguments that `nav_graph.xml` declares, so Safe Args may generate Directions without `setSource`
+   (`Unresolved reference 'setSource'` in `MyCollectionFragment.kt:170`, `PaymentDetailsFragment.kt:270`,
+   `PaymentWebviewFragment.kt`).
+2. `/cart/<id>` deep link matches two routes and opens the cart twice (`MainActivity.kt:490,620`).
+3. Deep links `/seller/<id>`, `/my-seller`, `/my-claims`, `/settings` are declared but not routed (fall back to Home).
+4. `DeepLinkManagerImpl` is all `TODO()` — crashes if ever used (`data/DeepLinkManager.kt:14-28`).
+5. `!!` crash risks in seller registration for users without location or categories (`UpdateProfileFragment.kt:92,132`).
+6. No offline / error UI on Home, Collections or search results (shimmer stays forever).
+7. Refer validation accepts numbers starting 1–5 (comment says 6–9).
+8. Help screen WhatsApp uses a hardcoded number instead of RC `whatsapp_number` (`HelpFragment.kt:77`).
+9. RC key `oms_exchange_allowed` declared but unused.
