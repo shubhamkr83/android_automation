@@ -102,7 +102,7 @@ Infrastructure check `AppLaunchTest.appLaunches` (smoke) is not a user flow and 
 | `userPreferences.zone != "india"` | Collection and TV tabs hidden; Home `ivSearch` hidden. **Use an india-zone test account.** |
 | `userPreferences.onedaydelivery` | Home `ivSearch` hidden; Profile continue-watching / visited sections hidden; listing header/cart variants. |
 | `isRepeatBuyer` | Floating chat entry hidden; cart `layoutHelp` goes to WhatsApp; live button hidden; low-order sheet skipped. |
-| `notSeller` user or RC `payment_allowed` = false | Cart entry shows a WhatsApp enquiry dialog instead of the cart. |
+| `notSeller` user **and** RC `payment_allowed` = false | Cart entry shows a WhatsApp KYC dialog instead of the cart. |
 | `experimentalSegment` a / b | Orders empty-state copy (b); PhonePe status-check path (a). |
 | RC flags | Named per flow (`bot_allowed`, `coupon_offer`, `visual_search_enabled`, `exchange_allowed_b`, ...). |
 
@@ -341,7 +341,7 @@ Steps:
 Must check:
 - Cart screen shows `mbPay`
 
-Notes: `notSeller` + `payment_allowed` off → WhatsApp enquiry dialog instead. Coupon strip needs RC `coupon_offer`.
+Notes: `notSeller` and RC `payment_allowed` off → WhatsApp enquiry dialog instead. Coupon strip needs RC `coupon_offer`.
 Source: `HomePageFragmentListeners.kt:33-80`, `cart/CartBarController.kt:98`
 
 ## Flow: HOME-09 Live video-call button
