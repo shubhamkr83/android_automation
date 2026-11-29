@@ -1,0 +1,31 @@
+package com.navo.qa.tests.tv;
+
+import static org.testng.Assert.assertTrue;
+
+import org.testng.annotations.Test;
+
+import com.navo.qa.flows.LoginFlow;
+import com.navo.qa.screens.BottomNav;
+import com.navo.qa.screens.BottomNav.Tab;
+import com.navo.qa.screens.TvScreen;
+import com.navo.qa.tests.BaseTest;
+
+public class TvTest extends BaseTest {
+
+	@Test(groups = { "smoke", "regression" }, description = "TV-01: swipe changes the video, a video product opens, Back restores the bottom bar")
+	public void swipeAndOpenVideoProduct() {
+		BottomNav nav = LoginFlow.ensureLoggedIn().bottomNav();
+		assertTrue(nav.visibleTabs().contains(Tab.TV), "TV tab shown (needs an india-zone account)");
+		nav.open(Tab.TV);
+
+		TvScreen tv = new TvScreen().waitLoaded();
+		assertTrue(tv.swipeToNextVideo(), "Swipe up shows another video");
+
+		TvScreen.Destination opened = tv.openProduct();
+		assertTrue(opened == TvScreen.Destination.LISTING || opened == TvScreen.Destination.PRODUCT,
+				"Video product opened a listing or product page");
+
+		tv.backFromProduct();
+		assertTrue(tv.leave().isShown(), "Bottom bar back after leaving TV");
+	}
+}

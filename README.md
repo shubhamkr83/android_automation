@@ -20,6 +20,14 @@ Full catalogue of app flows (70, with priority, suite, status, last safe step an
 | `LogoutTest.logoutReturnsToLanguagePickerAndStaysLoggedOut` | regression |
 | `HomeTest.homeShowsProfileAndBottomNav` | smoke, regression |
 | `HomeTest.everyVisibleBottomTabOpensItsScreen` | smoke, regression |
+| `HomeTest.categoryChoicePersistsAcrossRestart` | smoke, regression |
+| `HomeTest.feedProductOpensProductPage` | smoke, regression |
+| `SearchTest.textSearchOpensProductPage` | smoke, regression |
+| `CollectionsTest.collectionTileOpensListing` | smoke, regression |
+| `TvTest.swipeAndOpenVideoProduct` | smoke, regression |
+| `OrdersTest.ordersShowRowsOrEmptyState` | smoke, regression |
+| `ProfileTest.profileShowsUserDetails` | smoke, regression |
+| `ChatTest.homeChatShowsGreetingAndCloses` | smoke, regression |
 
 Login journey modelled (debug build): `LanguageScreen` → `LoginLandingScreen` → `PhoneNumberSheet` → `HomeScreen`,
 driven by `flows/LoginFlow`. Tests that just need a logged-in app call `LoginFlow.ensureLoggedIn()`.

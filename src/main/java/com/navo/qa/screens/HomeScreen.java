@@ -1,10 +1,23 @@
 package com.navo.qa.screens;
 
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.time.Duration;
+import java.util.Arrays;
+import java.util.Optional;
+
+import javax.imageio.ImageIO;
 
 import org.openqa.selenium.By;
+import org.openqa.selenium.Dimension;
+import org.openqa.selenium.OutputType;
+import org.openqa.selenium.Rectangle;
+import org.openqa.selenium.WebElement;
 
 import com.navo.qa.core.BaseScreen;
+import com.navo.qa.core.Pixels;
 
 /** Home tab ({@code HomePageFragment} inside {@code MainActivity}). */
 public class HomeScreen extends BaseScreen {
@@ -12,6 +25,38 @@ public class HomeScreen extends BaseScreen {
 	static final By FEED = id("rvHome");
 	private static final By SEARCH = id("ivSearch");
 	private static final By PROFILE = id("ivProfile");
+	/** Neha chat entry; shown only when Remote Config {@code bot_allowed} is on. */
+	private static final By CHAT = id("ivWhatsapp");
+	private static final By SHIMMER = id("profileShimmerLayout");
+	/** Any item of the feed (banner, rail, product card, ...). */
+	private static final By FEED_ITEM = children("rvHome");
+	/** Product card ({@code product_item_layout}, root {@code clItem}) placed directly in the feed. */
+	private static final By FEED_PRODUCT = child("rvHome", "clItem");
+
+	private static final int MAX_FEED_SCROLLS = 12;
+
+	/**
+	 * Category toggles under the header. The app marks the selected one only by colour (dark pill, white label;
+	 * {@code HomePageFragment.setSelectedState}), so {@link #selectedCategory()} compares the labels' brightness.
+	 * The choice is saved ({@code userPreferences.suitableFor}) and shared with Collections and TV.
+	 */
+	public enum Category {
+		SAREE("btnSaree", "tvSaree"), KURTI("btnKurti", "tvKurti"), READYMADE("btnReadyMade", "tvReadyMade");
+
+		final By button;
+		final By label;
+
+		Category(String buttonId, String labelId) {
+			this.button = id(buttonId);
+			this.label = id(labelId);
+		}
+	}
+
+	/**
+	 * Minimum brightness gap (0-255) between the selected label and the others: the selected pill is #2D2D2E with
+	 * white text, the others #EFF1F5 with near-black text.
+	 */
+	private static final double SELECTED_MARGIN = 40;
 
 	public HomeScreen waitLoaded() {
 		visible(FEED);
@@ -55,6 +100,72 @@ public class HomeScreen extends BaseScreen {
 
 	public boolean hasProfile() {
 		return isShown(PROFILE, Duration.ofSeconds(5));
+	}
+
+	/** True once the shimmer is gone and the feed shows at least one item. */
+	public boolean hasFeedItems() {
+		return isGoneWithin(SHIMMER, Duration.ofSeconds(20)) && isShown(FEED_ITEM, Duration.ofSeconds(20));
+	}
+
+	/** The toggle that looks selected, or empty if none clearly does. */
+	public Optional<Category> selectedCategory() {
+		Category[] all = Category.values();
+		double[] luminance = new double[all.length];
+		for (int i = 0; i < all.length; i++) {
+			luminance[i] = Pixels.meanLuminance(screenshotOf(visible(all[i].label)));
+		}
+		int darkest = Pixels.darkestIndex(luminance, SELECTED_MARGIN);
+		log.info("Category label brightness {} -> {}", Arrays.toString(luminance), darkest);
+		return darkest < 0 ? Optional.empty() : Optional.of(all[darkest]);
+	}
+
+	private static BufferedImage screenshotOf(WebElement element) {
+		try {
+			return ImageIO.read(new ByteArrayInputStream(element.getScreenshotAs(OutputType.BYTES)));
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
+	/** Taps the category (a no-op in the app if it is already selected) and waits until it shows as selected. */
+	public HomeScreen selectCategory(Category category) {
+		tap(category.button);
+		waitFor().until(d -> selectedCategory().filter(category::equals).isPresent());
+		return this;
+	}
+
+	/**
+	 * Scrolls the feed to the first product card sitting well inside the screen (not under the header or the bottom
+	 * bar) and opens it.
+	 */
+	public ProductScreen openFirstProduct() {
+		Dimension screen = driver.manage().window().getSize();
+		for (int i = 0; i <= MAX_FEED_SCROLLS; i++) {
+			for (WebElement card : all(FEED_PRODUCT)) {
+				Rectangle r = card.getRect();
+				int centerY = r.y + r.height / 2;
+				// Re-read the position so a card still moving after the last swipe is not tapped.
+				if (card.isDisplayed() && centerY > screen.height * 0.2 && centerY < screen.height * 0.7
+						&& r.equals(card.getRect())) {
+					card.click();
+					return new ProductScreen().waitLoaded();
+				}
+			}
+			swipe(Direction.UP);
+		}
+		throw new IllegalStateException("No product card in the Home feed after " + MAX_FEED_SCROLLS + " scrolls");
+	}
+
+	/** Opens search. The icon is hidden outside the india zone and for one-day-delivery users. */
+	public SearchScreen openSearch() {
+		tap(SEARCH);
+		return new SearchScreen().waitLoaded();
+	}
+
+	/** Opens Neha chat from the header (source {@code home}). */
+	public ChatScreen openChat() {
+		tap(CHAT);
+		return new ChatScreen().waitLoaded();
 	}
 
 	public BottomNav bottomNav() {

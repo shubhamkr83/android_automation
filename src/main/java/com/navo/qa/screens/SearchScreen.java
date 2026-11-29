@@ -1,0 +1,46 @@
+package com.navo.qa.screens;
+
+import java.time.Duration;
+
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebElement;
+
+import com.navo.qa.config.Config;
+import com.navo.qa.core.BaseScreen;
+
+/**
+ * Search ({@code SearchActivity} → {@code SearchParentFragment}, results in {@code SearchResultFragment}). Typing
+ * more than 2 characters fetches results after a debounce; there is no "no results" view.
+ */
+public class SearchScreen extends BaseScreen {
+
+	private static final By SEARCH_VIEW = id("searchView");
+	/** The SearchView's own text field (an AppCompat-internal id, so located by class inside the SearchView). */
+	private static final By QUERY_FIELD = By.xpath(
+			"//*[@resource-id='" + Config.get().appPackage() + ":id/searchView']"
+					+ "//android.widget.EditText");
+	/** Product image of a result card ({@code search_result_item}); the card's own click handler opens the product. */
+	private static final By RESULT_IMAGE = descendant("rvResult", "ivItem");
+
+	public SearchScreen waitLoaded() {
+		visible(SEARCH_VIEW);
+		return this;
+	}
+
+	public SearchScreen search(String query) {
+		type(QUERY_FIELD, query);
+		return this;
+	}
+
+	/** True once at least one result card is shown. */
+	public boolean hasResults() {
+		return isShown(RESULT_IMAGE, Duration.ofSeconds(20));
+	}
+
+	public ProductScreen openFirstResult() {
+		WebElement first = all(RESULT_IMAGE).stream().filter(WebElement::isDisplayed).findFirst()
+				.orElseThrow(() -> new IllegalStateException("No search result shown"));
+		first.click();
+		return new ProductScreen().waitLoaded();
+	}
+}

@@ -24,23 +24,23 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | AUTH-03 | Logout and stay logged out | P1 | regression | Automated (`LogoutTest`) |
 | NAV-01 | Bottom tabs open their screens | P1 | smoke | Automated (`HomeTest.everyVisibleBottomTabOpensItsScreen`) |
 | HOME-01 | Home loads and shows the feed | P1 | smoke | Partial (`HomeTest.homeShowsProfileAndBottomNav`) |
-| HOME-02 | Switch category Saree / Kurti / ReadyMade | P1 | smoke | Planned |
-| HOME-03 | Open a product from the feed | P1 | smoke | Planned |
+| HOME-02 | Switch category Saree / Kurti / ReadyMade | P1 | smoke | Implemented (`HomeTest.categoryChoicePersistsAcrossRestart`), pending device run |
+| HOME-03 | Open a product from the feed | P1 | smoke | Implemented (`HomeTest.feedProductOpensProductPage`), pending device run |
 | HOME-04 | Open a collection from Home rails | P1 | regression | Planned |
 | HOME-05 | Tap a banner | P2 | regression | Needs fixture |
 | HOME-06 | Open stories | P2 | regression | Planned |
 | HOME-07 | Header actions (search, profile, chat, wallet) | P2 | regression | Planned |
 | HOME-08 | Cart bar → cart | P1 | regression | Needs fixture |
 | HOME-09 | Live video-call button | P3 | regression | Needs fixture |
-| SRCH-01 | Text search → product page | P1 | smoke | Planned |
+| SRCH-01 | Text search → product page | P1 | smoke | Implemented (`SearchTest.textSearchOpensProductPage`), pending device run |
 | SRCH-02 | Recent searches and trending | P2 | regression | Planned |
 | SRCH-03 | Filter results with bucket chips | P2 | regression | Planned |
 | SRCH-04 | Search deep link with query | P2 | regression | Planned |
 | SRCH-05 | Visual search (photo) | P2 | regression | Needs fixture |
-| COLL-01 | Collections tab → open collection | P1 | smoke | Planned |
+| COLL-01 | Collections tab → open collection | P1 | smoke | Implemented (`CollectionsTest.collectionTileOpensListing`), pending device run |
 | COLL-02 | Listing: sort, filter, open product | P1 | regression | Planned |
 | COLL-03 | Occasion page | P3 | regression | Needs fixture |
-| TV-01 | TV feed: swipe and open product | P1 | smoke | Planned |
+| TV-01 | TV feed: swipe and open product | P1 | smoke | Implemented (`TvTest.swipeAndOpenVideoProduct`), pending device run |
 | TV-02 | Contact seller from a video | P2 | regression | Manual only |
 | TV-03 | Navo Live events page | P2 | regression | Planned |
 | TV-04 | Visited videos | P3 | regression | Planned |
@@ -62,11 +62,11 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | CART-06 | Cart → payment details (last safe screen) | P1 | smoke | Needs fixture |
 | CART-07 | Order confirmation after payment | P1 | regression | Needs fixture |
 | CART-08 | Cart help and back sheets | P3 | regression | Planned |
-| ORD-01 | Orders list / empty state | P1 | smoke | Planned |
+| ORD-01 | Orders list / empty state | P1 | smoke | Implemented (`OrdersTest.ordersShowRowsOrEmptyState`), pending device run |
 | ORD-02 | Order detail | P1 | regression | Needs fixture |
 | ORD-03 | Exchange request up to Submit | P2 | regression | Needs fixture |
 | ORD-04 | Wallet (read-only) | P2 | regression | Planned |
-| PROF-01 | Open Profile | P1 | smoke | Planned |
+| PROF-01 | Open Profile | P1 | smoke | Implemented (`ProfileTest.profileShowsUserDetails`), pending device run |
 | PROF-02 | Switch language from Profile | P1 | regression | Planned |
 | PROF-03 | Edit details dialog (no save) | P1 | regression | Planned |
 | PROF-04 | Sell on Navo up to Finish | P2 | regression | Planned |
@@ -78,7 +78,7 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | SET-01 | Settings static pages | P2 | regression | Planned |
 | SET-02 | Wallet from Settings | P2 | regression | Planned |
 | SET-03 | Help screen via chat link | P3 | regression | Planned |
-| CHAT-01 | Open chat, greeting per source | P1 | smoke | Planned |
+| CHAT-01 | Open chat, greeting per source | P1 | smoke | Implemented (`ChatTest.homeChatShowsGreetingAndCloses`), pending device run |
 | CHAT-02 | Send message / canned keyword reply | P1 | regression | Planned |
 | CHAT-03 | Card links from chat | P2 | regression | Planned |
 | CHAT-04 | Expert hand-off card | P2 | regression | Planned |
@@ -244,7 +244,7 @@ Notes: no offline/error UI — with no network the shimmer stays. Interruptions:
 `HomePopupBottomSheet`, `OrderConfirmationBFragment`. Source: `homepage/presentation/view/HomePageFragment.kt:190,364`
 
 ## Flow: HOME-02 Switch category Saree / Kurti / ReadyMade
-Suite: smoke · Priority: P1 · Status: Planned
+Suite: smoke · Priority: P1 · Status: Implemented, pending device run
 Start from: logged in, Home
 
 Steps:
@@ -260,7 +260,7 @@ Variations: same toggles on Collections and TV share the saved choice
 Notes: tapping the already-selected toggle does nothing. Source: `HomePageFragmentListeners.kt:308-409`
 
 ## Flow: HOME-03 Open a product from the feed
-Suite: smoke · Priority: P1 · Status: Planned
+Suite: smoke · Priority: P1 · Status: Implemented, pending device run
 Start from: logged in, Home
 
 Steps:
@@ -362,7 +362,7 @@ Source: `homepage/presentation/view/Live.kt:32-59,181-224`
 ### Search
 
 ## Flow: SRCH-01 Text search → product page
-Suite: smoke · Priority: P1 · Status: Planned
+Suite: smoke · Priority: P1 · Status: Implemented, pending device run
 Start from: logged in, Home
 Preconditions: india zone, not one-day-delivery (search icon visible)
 
@@ -434,7 +434,7 @@ Notes: picker and camera are system UI. Source: `visualsearch/.../VisualSearchRe
 ### Collections & listings
 
 ## Flow: COLL-01 Collections tab → open collection
-Suite: smoke · Priority: P1 · Status: Planned
+Suite: smoke · Priority: P1 · Status: Implemented, pending device run
 Start from: logged in, Home
 Preconditions: india zone
 
@@ -478,7 +478,7 @@ Source: `occasion/presentation/view/OccasionPageFragment.kt:161`
 ### TV & video
 
 ## Flow: TV-01 TV feed: swipe and open product
-Suite: smoke · Priority: P1 · Status: Planned
+Suite: smoke · Priority: P1 · Status: Implemented, pending device run
 Start from: logged in, Home
 Preconditions: india zone
 
@@ -779,7 +779,7 @@ Source: `PaymentWebviewFragment.kt:305-357`
 ### Orders
 
 ## Flow: ORD-01 Orders list / empty state
-Suite: smoke · Priority: P1 · Status: Planned
+Suite: smoke · Priority: P1 · Status: Implemented, pending device run
 Start from: logged in, Home
 
 Steps:
@@ -834,7 +834,7 @@ Must check:
 ### Profile
 
 ## Flow: PROF-01 Open Profile
-Suite: smoke · Priority: P1 · Status: Planned
+Suite: smoke · Priority: P1 · Status: Implemented, pending device run
 Start from: logged in, Home
 
 Steps:
@@ -996,7 +996,7 @@ Source: `chat/presentation/ChatLinkRouter.kt:51`, `ui/HelpFragment.kt:77`
 ### Chat (Neha)
 
 ## Flow: CHAT-01 Open chat, greeting per source
-Suite: smoke · Priority: P1 · Status: Planned
+Suite: smoke · Priority: P1 · Status: Implemented, pending device run
 Start from: logged in, Home
 Preconditions: RC `bot_allowed` for the Home entry; clear chat history first (debug restores it)
 

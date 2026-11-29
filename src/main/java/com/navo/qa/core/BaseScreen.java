@@ -70,6 +70,25 @@ public abstract class BaseScreen {
 		return AppiumBy.androidUIAutomator("new UiSelector().textContains(\"" + escape(part) + "\")");
 	}
 
+	/** Views with id {@code childId} anywhere inside the view with id {@code parentId}, e.g. items of one list. */
+	protected static By descendant(String parentId, String childId) {
+		return By.xpath("//*[@resource-id='" + rid(parentId) + "']//*[@resource-id='" + rid(childId) + "']");
+	}
+
+	/** Direct children with id {@code childId} of the view with id {@code parentId}, e.g. one item type of a list. */
+	protected static By child(String parentId, String childId) {
+		return By.xpath("//*[@resource-id='" + rid(parentId) + "']/*[@resource-id='" + rid(childId) + "']");
+	}
+
+	/** Every direct child of the view with id {@code parentId}, e.g. any item of a list. */
+	protected static By children(String parentId) {
+		return By.xpath("//*[@resource-id='" + rid(parentId) + "']/*");
+	}
+
+	private static String rid(String resourceName) {
+		return Config.get().appPackage() + ":id/" + resourceName;
+	}
+
 	protected static By accessibilityId(String contentDesc) {
 		return AppiumBy.accessibilityId(contentDesc);
 	}
@@ -186,6 +205,13 @@ public abstract class BaseScreen {
 		return driver.findElement(AppiumBy.androidUIAutomator(
 				"new UiScrollable(new UiSelector().scrollable(true)).scrollIntoView(new UiSelector().text(\""
 						+ escape(visibleText) + "\"))"));
+	}
+
+	/** Scrolls the first scrollable container until the view with this resource-id is visible. */
+	protected WebElement scrollToId(String resourceName) {
+		return driver.findElement(AppiumBy.androidUIAutomator(
+				"new UiScrollable(new UiSelector().scrollable(true)).scrollIntoView(new UiSelector().resourceId(\""
+						+ escape(rid(resourceName)) + "\"))"));
 	}
 
 	public enum Direction {
