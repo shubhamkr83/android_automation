@@ -23,8 +23,11 @@ public class LoginLandingScreen extends BaseScreen {
 		return this;
 	}
 
+	/** Opens the phone sheet, unless it already opened by itself (25 s timer or end of the intro video). */
 	public PhoneNumberSheet openPhoneSheet() {
-		if (!isPresent(PhoneNumberSheet.PHONE_FIELD)) {
+		By seen = waitForAny(Duration.ofSeconds(10), PhoneNumberSheet.PHONE_FIELD, PHONE_ENTRY)
+				.orElseThrow(() -> new IllegalStateException("Neither the phone entry nor the phone sheet is shown"));
+		if (seen == PHONE_ENTRY) {
 			tap(PHONE_ENTRY);
 		}
 		return new PhoneNumberSheet().waitLoaded();

@@ -14,13 +14,13 @@ public class AppEntry extends BaseScreen {
 		HOME, LANGUAGE
 	}
 
-	/** Splash takes about a second; Home can be covered by a permission prompt, which is accepted here. */
+	/** Splash takes about a second; dialogs covering Home (permission prompt, update dialog) are cleared here. */
 	public Optional<Landing> detect(Duration within) {
 		long deadline = System.nanoTime() + within.toNanos();
+		SystemDialogs dialogs = new SystemDialogs();
 		while (System.nanoTime() < deadline) {
 			Duration left = Duration.ofNanos(deadline - System.nanoTime());
-			By seen = waitForAny(left, HomeScreen.FEED, LanguageScreen.TITLE, SystemDialogs.PERMISSION_ALLOW)
-					.orElse(null);
+			By seen = waitForAny(left, HomeScreen.withBlockers(HomeScreen.FEED, LanguageScreen.TITLE)).orElse(null);
 			if (seen == null) {
 				break;
 			}
@@ -30,7 +30,7 @@ public class AppEntry extends BaseScreen {
 			if (seen == LanguageScreen.TITLE) {
 				return Optional.of(Landing.LANGUAGE);
 			}
-			new SystemDialogs().allowPermissionIfShown(Duration.ofSeconds(2));
+			dialogs.handle(seen);
 		}
 		return Optional.empty();
 	}

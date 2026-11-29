@@ -31,6 +31,7 @@ public final class LoginFlow {
 
 	/** Clears app data (logged out, first launch) and returns the language picker. */
 	public static LanguageScreen startFresh() {
+		testPhone(); // fail on missing config before wiping app data
 		AppControl.clearData();
 		AppControl.launch();
 		return new LanguageScreen().waitLoaded();
@@ -49,6 +50,7 @@ public final class LoginFlow {
 
 	/** Returns Home, logging in (in English) only if the app is not already logged in. */
 	public static HomeScreen ensureLoggedIn() {
+		testPhone();
 		AppEntry.Landing landing = new AppEntry().detect(ENTRY_TIMEOUT)
 				.orElseThrow(() -> new IllegalStateException("App showed neither Home nor the language picker"));
 		if (landing == AppEntry.Landing.HOME) {

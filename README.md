@@ -16,11 +16,18 @@ and produce an Extent HTML report with an optional email summary.
 | `LoginTest.freshLoginInEnglishLandsOnHome` | smoke, regression |
 | `LoginTest.freshLoginInHindiLandsOnHome` | regression |
 | `LogoutTest.logoutReturnsToLanguagePickerAndStaysLoggedOut` | regression |
-| `HomeTest.headerShowsSearchAndProfile` | smoke, regression |
+| `HomeTest.homeShowsProfileAndBottomNav` | smoke, regression |
 | `HomeTest.everyVisibleBottomTabOpensItsScreen` | smoke, regression |
 
 Login journey modelled (debug build): `LanguageScreen` → `LoginLandingScreen` → `PhoneNumberSheet` → `HomeScreen`,
 driven by `flows/LoginFlow`. Tests that just need a logged-in app call `LoginFlow.ensureLoggedIn()`.
+
+Notes for device runs:
+- Login tests **wipe the app's data on the connected device** (`mobile: clearApp`) to start from first launch.
+- Use an **india-zone** test account for full coverage: other zones hide the Collection and TV tabs (the tab test
+  adapts) and the Home search icon.
+- If the backend demands a newer build, the app shows "Update Required" and tests fail with that message;
+  install a current debug APK.
 
 ## Project layout
 

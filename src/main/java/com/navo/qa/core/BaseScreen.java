@@ -54,6 +54,11 @@ public abstract class BaseScreen {
 
 	/** Resource-id locator for an app view, e.g. {@code id("mbContinue")}. Works for debug and release packages. */
 	protected static By id(String resourceName) {
+		return idOf(resourceName);
+	}
+
+	/** Same as {@link #id(String)}, usable as a method reference (e.g. {@code map(BaseScreen::idOf)}). */
+	public static By idOf(String resourceName) {
 		return By.id(Config.get().appPackage() + ":id/" + resourceName);
 	}
 
@@ -117,6 +122,16 @@ public abstract class BaseScreen {
 			}));
 		} catch (TimeoutException e) {
 			return Optional.empty();
+		}
+	}
+
+	/** True if the element disappears (or was never there) within {@code within}; false if it is still visible. */
+	protected boolean isGoneWithin(By locator, Duration within) {
+		try {
+			waitFor(within).until(ExpectedConditions.invisibilityOfElementLocated(locator));
+			return true;
+		} catch (TimeoutException e) {
+			return false;
 		}
 	}
 

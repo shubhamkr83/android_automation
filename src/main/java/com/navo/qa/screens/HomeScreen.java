@@ -19,23 +19,30 @@ public class HomeScreen extends BaseScreen {
 	}
 
 	/**
-	 * Waits for Home after login or launch, accepting runtime permission prompts that can cover it on first load
-	 * (POST_NOTIFICATIONS on Android 13+). Fails if Home does not appear within {@code within}.
+	 * Waits for Home after login or launch, clearing dialogs that can cover it on first load (POST_NOTIFICATIONS
+	 * prompt on Android 13+, optional update dialog). Fails if Home does not appear within {@code within}.
 	 */
 	public HomeScreen waitLoadedAcceptingPrompts(Duration within) {
 		long deadline = System.nanoTime() + within.toNanos();
+		SystemDialogs dialogs = new SystemDialogs();
 		while (System.nanoTime() < deadline) {
 			Duration left = Duration.ofNanos(deadline - System.nanoTime());
-			By seen = waitForAny(left, FEED, SystemDialogs.PERMISSION_ALLOW).orElse(null);
+			By seen = waitForAny(left, withBlockers(FEED)).orElse(null);
 			if (seen == null) {
 				break;
 			}
 			if (seen == FEED) {
 				return this;
 			}
-			new SystemDialogs().allowPermissionIfShown(Duration.ofSeconds(2));
+			dialogs.handle(seen);
 		}
 		throw new IllegalStateException("Home did not load within " + within.getSeconds() + "s");
+	}
+
+	static By[] withBlockers(By... targets) {
+		By[] all = java.util.Arrays.copyOf(targets, targets.length + SystemDialogs.BLOCKERS.length);
+		System.arraycopy(SystemDialogs.BLOCKERS, 0, all, targets.length, SystemDialogs.BLOCKERS.length);
+		return all;
 	}
 
 	public boolean isLoaded(Duration within) {

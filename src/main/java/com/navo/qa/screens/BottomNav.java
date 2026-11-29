@@ -10,31 +10,43 @@ import org.openqa.selenium.By;
 import com.navo.qa.core.BaseScreen;
 
 /**
- * Bottom navigation in {@code MainActivity}. Each tab's resource-id is its menu item id. Collection and TV are
- * hidden for users outside the "india" zone, so tests should iterate {@link #visibleTabs()}.
+ * Bottom navigation in {@code MainActivity}. Each tab's resource-id is its menu item id.
+ *
+ * <ul>
+ *   <li>Collection and TV are hidden for users outside the "india" zone, so iterate {@link #visibleTabs()}.</li>
+ *   <li>Orders opens {@code MyPaymentFragment} ("My Orders", {@code fragment_post_order}), not DealsFragment.</li>
+ *   <li>TV ({@code VideoPageFragment}) is full screen and hides the bar; use {@link #ensureBarVisible()} after it.
+ *       TV is declared last so {@link #visibleTabs()} returns it last.</li>
+ * </ul>
  */
 public class BottomNav extends BaseScreen {
 
 	public enum Tab {
 		HOME("homePageFragment", "rvHome"),
 		COLLECTION("myCollectionFragment", "rvCollections"),
-		TV("videoPageFragment", "view_pager_stories"),
-		ORDERS("dealsFragment", "tbDeals");
+		// List or empty state, whichever the account has; layoutHelp is the static "Help" header block.
+		ORDERS("dealsFragment", "postOrderRecyclerView", "clEmptystate", "layoutHelp"),
+		TV("videoPageFragment", "view_pager_stories");
 
 		final String menuId;
-		final String landmarkId;
+		final String[] landmarkIds;
 
-		Tab(String menuId, String landmarkId) {
+		Tab(String menuId, String... landmarkIds) {
 			this.menuId = menuId;
-			this.landmarkId = landmarkId;
+			this.landmarkIds = landmarkIds;
 		}
 
 		By button() {
 			return id(menuId);
 		}
 
-		By landmark() {
-			return id(landmarkId);
+		By[] landmarks() {
+			return Arrays.stream(landmarkIds).map(BaseScreen::idOf).toArray(By[]::new);
+		}
+
+		/** Whether opening this tab hides the bottom bar. */
+		public boolean hidesBar() {
+			return this == TV;
 		}
 	}
 
@@ -49,14 +61,27 @@ public class BottomNav extends BaseScreen {
 		return Arrays.stream(Tab.values()).filter(t -> isPresent(t.button())).collect(Collectors.toList());
 	}
 
-	/** Opens the tab and waits for its destination screen's landmark. */
+	/** Opens the tab and waits for its destination screen. */
 	public void open(Tab tab) {
 		tap(tab.button());
-		visible(tab.landmark());
+		if (!isOn(tab, Duration.ofSeconds(20))) {
+			throw new IllegalStateException(tab + " screen did not open");
+		}
 	}
 
-	/** Whether the tab's destination screen is currently showing. */
 	public boolean isOn(Tab tab) {
-		return isShown(tab.landmark(), Duration.ofSeconds(5));
+		return isOn(tab, Duration.ofSeconds(5));
+	}
+
+	private boolean isOn(Tab tab, Duration within) {
+		return waitForAny(within, tab.landmarks()).isPresent();
+	}
+
+	/** Brings the bar back after a full-screen tab (TV) by going back, then waits for it. */
+	public void ensureBarVisible() {
+		if (!isShown(BAR, Duration.ofSeconds(2))) {
+			back();
+		}
+		visible(BAR);
 	}
 }
