@@ -43,14 +43,15 @@ public class TvScreen extends BaseScreen {
 
 	/** Swipes up and reports whether another video took the screen. */
 	public boolean swipeToNextVideo() {
-		String before = waitFor().until(d -> currentVideo().orElse(null));
+		// Videos can take a while to load on mobile data (black screen with a spinner), so allow longer here.
+		String before = waitFor(Duration.ofSeconds(60)).until(d -> currentVideo().orElse(null));
 		swipe(Direction.UP);
 		return waitForAnyChange(before);
 	}
 
 	private boolean waitForAnyChange(String before) {
 		try {
-			waitFor(Duration.ofSeconds(10)).until(d -> currentVideo().filter(v -> !v.equals(before)).isPresent());
+			waitFor(Duration.ofSeconds(30)).until(d -> currentVideo().filter(v -> !v.equals(before)).isPresent());
 			return true;
 		} catch (TimeoutException e) {
 			return false;

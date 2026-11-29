@@ -4,6 +4,7 @@ import static org.testng.Assert.assertTrue;
 
 import org.testng.annotations.Test;
 
+import com.navo.qa.core.AppControl;
 import com.navo.qa.flows.LoginFlow;
 import com.navo.qa.screens.ChatScreen;
 import com.navo.qa.screens.HomeScreen;
@@ -11,10 +12,15 @@ import com.navo.qa.tests.BaseTest;
 
 public class ChatTest extends BaseTest {
 
-	@Test(groups = { "smoke", "regression" }, description = "CHAT-01: Home chat entry opens Neha with the Home greeting; Back asks to close")
+	/**
+	 * Opened through the chat deep link rather than the Home header icon: the icon needs Remote Config
+	 * {@code bot_allowed}, which is off for the test account. The header entry is covered by HOME-07.
+	 */
+	@Test(groups = { "smoke", "regression" }, description = "CHAT-01: Neha chat opens with the Home greeting; Back asks to close")
 	public void homeChatShowsGreetingAndCloses() {
-		// The Home entry needs Remote Config bot_allowed; openChat fails if the icon is not shown.
-		ChatScreen chat = LoginFlow.ensureLoggedIn().waitLoaded().openChat();
+		LoginFlow.ensureLoggedIn().waitLoaded();
+		AppControl.openDeepLink("https://bizup.app/chat?source=home");
+		ChatScreen chat = new ChatScreen().waitLoaded();
 		assertTrue(chat.showsHomeGreeting(), "Neha greeting for source home");
 
 		HomeScreen home = chat.close();

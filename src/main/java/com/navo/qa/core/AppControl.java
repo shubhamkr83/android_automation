@@ -46,6 +46,15 @@ public final class AppControl {
 		waitForeground(driver, pkg);
 	}
 
+	/** Opens an app deep link (e.g. {@code https://bizup.app/chat?source=home}) in the app under test. */
+	public static void openDeepLink(String url) {
+		AndroidDriver driver = DriverManager.getDriver();
+		Map<String, Object> args = new HashMap<>();
+		args.put("url", url);
+		args.put("package", Config.get().appPackage());
+		driver.executeScript("mobile: deepLink", args);
+	}
+
 	/** Wipes app data (logged-out, first-launch state). Uses Appium's mobile: clearApp, so it also works remotely. */
 	public static void clearData() {
 		AndroidDriver driver = DriverManager.getDriver();

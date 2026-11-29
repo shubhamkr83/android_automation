@@ -15,10 +15,13 @@ import com.navo.qa.core.BaseScreen;
 public class SearchScreen extends BaseScreen {
 
 	private static final By SEARCH_VIEW = id("searchView");
-	/** The SearchView's own text field (an AppCompat-internal id, so located by class inside the SearchView). */
+	/**
+	 * The SearchView's own text field. AppCompat's SearchView uses a {@code SearchAutoComplete}, which UiAutomator
+	 * reports as {@code android.widget.AutoCompleteTextView} (verified on device), so match either text-field class.
+	 */
 	private static final By QUERY_FIELD = By.xpath(
 			"//*[@resource-id='" + Config.get().appPackage() + ":id/searchView']"
-					+ "//android.widget.EditText");
+					+ "//*[@class='android.widget.AutoCompleteTextView' or @class='android.widget.EditText']");
 	/** Product image of a result card ({@code search_result_item}); the card's own click handler opens the product. */
 	private static final By RESULT_IMAGE = descendant("rvResult", "ivItem");
 

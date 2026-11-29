@@ -39,7 +39,7 @@ public class HomeScreen extends BaseScreen {
 
 	/**
 	 * Category toggles under the header. The app marks the selected one only by colour (dark pill, white label;
-	 * {@code HomePageFragment.setSelectedState}), so {@link #selectedCategory()} compares the labels' brightness.
+	 * {@code HomePageFragment.setSelectedState}), so {@link #selectedCategory()} compares the pills' brightness.
 	 * The choice is saved ({@code userPreferences.suitableFor}) and shared with Collections and TV.
 	 */
 	public enum Category {
@@ -111,22 +111,31 @@ public class HomeScreen extends BaseScreen {
 
 	/** The toggle that looks selected, or empty if none clearly does. */
 	public Optional<Category> selectedCategory() {
+		// One full screenshot, cropped to each whole pill. Per-element screenshots of the small labels came back
+		// almost white on device (~249 for all three), so they could not tell the pills apart.
+		BufferedImage screen = screenshot();
 		Category[] all = Category.values();
 		double[] luminance = new double[all.length];
 		for (int i = 0; i < all.length; i++) {
-			luminance[i] = Pixels.meanLuminance(screenshotOf(visible(all[i].label)));
+			luminance[i] = Pixels.meanLuminance(crop(screen, visible(all[i].button).getRect()));
 		}
 		int darkest = Pixels.darkestIndex(luminance, SELECTED_MARGIN);
-		log.info("Category label brightness {} -> {}", Arrays.toString(luminance), darkest);
+		log.info("Category pill brightness {} -> {}", Arrays.toString(luminance), darkest);
 		return darkest < 0 ? Optional.empty() : Optional.of(all[darkest]);
 	}
 
-	private static BufferedImage screenshotOf(WebElement element) {
+	private BufferedImage screenshot() {
 		try {
-			return ImageIO.read(new ByteArrayInputStream(element.getScreenshotAs(OutputType.BYTES)));
+			return ImageIO.read(new ByteArrayInputStream(driver.getScreenshotAs(OutputType.BYTES)));
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}
+	}
+
+	private static BufferedImage crop(BufferedImage image, Rectangle r) {
+		int x = Math.max(0, r.x), y = Math.max(0, r.y);
+		int w = Math.min(r.width, image.getWidth() - x), h = Math.min(r.height, image.getHeight() - y);
+		return image.getSubimage(x, y, w, h);
 	}
 
 	/** Taps the category (a no-op in the app if it is already selected) and waits until it shows as selected. */

@@ -12,8 +12,11 @@ import com.navo.qa.core.BaseScreen;
  */
 public class ProductListingScreen extends BaseScreen {
 
-	/** Sort button row; only these two listing layouts have it. */
-	static final By LANDMARK = id("llSort");
+	/**
+	 * Sort button; only these two listing layouts have it. ({@code llSort} is a plain layout drawn over it that
+	 * UiAutomator leaves out of the tree, verified on device.)
+	 */
+	static final By LANDMARK = id("mbSort");
 	/** Product cards ({@code new_catalog_item_view}) of {@code CatalogPageAdapter}. */
 	private static final By PRODUCT = child("rvCatalog", "clItem");
 	private static final By EMPTY = id("emptyStateContainer");
