@@ -28,6 +28,8 @@ public class HomeScreen extends BaseScreen {
 	/** Neha chat entry; shown only when Remote Config {@code bot_allowed} is on. */
 	private static final By CHAT = id("ivWhatsapp");
 	private static final By SHIMMER = id("profileShimmerLayout");
+	/** Parcel pill of the bottom cart bar ({@code view_cart_bar}); the bar shows only when the server cart has items. */
+	private static final By CART_PILL = id("cvCartPill");
 	/** Any item of the feed (banner, rail, product card, ...). */
 	private static final By FEED_ITEM = children("rvHome");
 	/** Product card ({@code product_item_layout}, root {@code clItem}) placed directly in the feed. */
@@ -166,6 +168,16 @@ public class HomeScreen extends BaseScreen {
 	public ChatScreen openChat() {
 		tap(CHAT);
 		return new ChatScreen().waitLoaded();
+	}
+
+	/** True when the cart bar's parcel pill shows (the server cart has items). */
+	public boolean hasCartPill(Duration within) {
+		return isShown(CART_PILL, within);
+	}
+
+	/** Opens the cart from the cart bar's parcel pill, through the entry interruptions (see {@link CartScreen}). */
+	public CartScreen openCart() {
+		return CartScreen.enter(() -> tap(CART_PILL));
 	}
 
 	public BottomNav bottomNav() {

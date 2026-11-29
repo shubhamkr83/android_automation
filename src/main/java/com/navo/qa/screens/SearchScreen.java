@@ -37,6 +37,19 @@ public class SearchScreen extends BaseScreen {
 		return isShown(RESULT_IMAGE, Duration.ofSeconds(20));
 	}
 
+	/** Result cards currently on screen. */
+	public int visibleResultCount() {
+		return (int) all(RESULT_IMAGE).stream().filter(WebElement::isDisplayed).count();
+	}
+
+	/** Opens the {@code index}-th result card on screen (0-based). */
+	public ProductScreen openResult(int index) {
+		WebElement card = all(RESULT_IMAGE).stream().filter(WebElement::isDisplayed).skip(index).findFirst()
+				.orElseThrow(() -> new IllegalStateException("No search result #" + index + " on screen"));
+		card.click();
+		return new ProductScreen().waitLoaded();
+	}
+
 	public ProductScreen openFirstResult() {
 		WebElement first = all(RESULT_IMAGE).stream().filter(WebElement::isDisplayed).findFirst()
 				.orElseThrow(() -> new IllegalStateException("No search result shown"));

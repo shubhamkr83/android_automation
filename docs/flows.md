@@ -45,8 +45,8 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | TV-03 | Navo Live events page | P2 | regression | Planned |
 | TV-04 | Visited videos | P3 | regression | Planned |
 | TV-05 | Story share studio | P3 | regression | Manual only |
-| PDP-01 | Add product to cart | P1 | smoke | Planned |
-| PDP-02 | Product page → cart | P1 | smoke | Planned |
+| PDP-01 | Add product to cart | P1 | smoke | Implemented (`CartTest.addToCartShowsCartPill`), pending device run |
+| PDP-02 | Product page → cart | P1 | smoke | Implemented (`CartTest.productPageOpensCart`), pending device run |
 | PDP-03 | Full-screen images | P2 | regression | Planned |
 | PDP-04 | View similar products | P2 | regression | Planned |
 | PDP-05 | Share a product (stop at chooser) | P3 | regression | Planned |
@@ -54,12 +54,12 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | SELL-01 | Browse a seller's catalogue | P2 | regression | Planned |
 | SELL-02 | Follow / unfollow a seller | P2 | regression | Planned |
 | SELL-03 | Order from a seller page → cart | P2 | regression | Planned |
-| CART-01 | Open the cart | P1 | smoke | Needs fixture |
+| CART-01 | Open the cart | P1 | smoke | Implemented (`CartTest.homeCartPillOpensCart`), pending device run |
 | CART-02 | Cart offers sheet | P2 | regression | Needs fixture |
 | CART-03 | Empty cart | P2 | regression | Planned |
 | CART-04 | Delivery address form (no save) | P1 | regression | Planned |
 | CART-05 | Apply / remove a coupon | P1 | regression | Needs fixture |
-| CART-06 | Cart → payment details (last safe screen) | P1 | smoke | Needs fixture |
+| CART-06 | Cart → payment details (last safe screen) | P1 | smoke | Implemented (`CartTest.cartReachesPaymentDetailsAndBack`), pending device run |
 | CART-07 | Order confirmation after payment | P1 | regression | Needs fixture |
 | CART-08 | Cart help and back sheets | P3 | regression | Planned |
 | ORD-01 | Orders list / empty state | P1 | smoke | Implemented (`OrdersTest.ordersShowRowsOrEmptyState`), pending device run |
@@ -115,9 +115,9 @@ Infrastructure check `AppLaunchTest.appLaunches` (smoke) is not a user flow and 
 | `HomePopupBottomSheet` | Feedback / advance-payment popup from API | To handle |
 | `OrderConfirmationBFragment` | Pending order confirmation | To handle |
 | `CustomInAppReviewBottomSheet` | Session/impression thresholds (ENG-01) | To handle (dismiss `btnCancel`) |
-| `AdBottomSheetFragment` | Opening cart at cart session 0, 4, 9 | To handle |
-| `PreEnquiryDialogFragment` | Cart/enquiry entry when pre-enquiry not answered | To handle |
-| `LowOrderBottomSheetFragment` | Cart total < minimum order (CART-06) | To handle |
+| `AdBottomSheetFragment` | Opening cart at cart session 0, 4, 9 | Handled (`CartInterruptions`: `btnSkip`) |
+| `PreEnquiryDialogFragment` | Cart/enquiry entry when pre-enquiry not answered | Handled on cart entry (`CartInterruptions`: shop name + `mbSubmit`) |
+| `LowOrderBottomSheetFragment` | Cart total < minimum order (CART-06) | Handled (`CartInterruptions`: continue) |
 | Coach marks | First use of live button, etc. | To handle |
 
 ### Safety (never automate these)
@@ -551,20 +551,20 @@ Source: `ui/profile/ProfileFragment.kt:195-200`
 ### Product page
 
 ## Flow: PDP-01 Add product to cart
-Suite: smoke · Priority: P1 · Status: Planned
+Suite: smoke · Priority: P1 · Status: Implemented (`CartTest.addToCartShowsCartPill`), pending device run
 Start from: product page (HOME-03 / SRCH-01)
 Preconditions: test account (first add writes a buy-intent on the server)
 
 Steps:
-1. Tap Add (`mbApply`) → cart pill (`clCart`) appears / count increments (button disabled 1.5 s)
+1. Tap Add (`mbApply`) → "Add" hides, cart pill (`clCart`) fills the row; its `mtShortlistNumber` reads "0N items" (N = badge `tvParcelCount` before + 1; badge hidden on an empty cart)
 
 Must check:
-- `clCart` visible with count +1
+- `clCart` visible, `mtShortlistNumber` count = before + 1
 
 Notes: no size/set selector; quantity is changed later in the cart. Source: `productpage/presentation/ProductDescriptionPage.kt:345-375`
 
 ## Flow: PDP-02 Product page → cart
-Suite: smoke · Priority: P1 · Status: Planned
+Suite: smoke · Priority: P1 · Status: Implemented (`CartTest.productPageOpensCart`), pending device run
 Start from: product page with an item in cart
 
 Steps:
@@ -573,7 +573,7 @@ Steps:
 Must check:
 - Cart opens with `mbPay`
 
-Notes: nothing happens if the cart is empty. Same `payment_allowed` / `notSeller` gate as HOME-08.
+Notes: nothing happens if the cart is empty. Gate: RC `payment_allowed` false **and** `notSeller` → WhatsApp KYC dialog. Pre-enquiry: `ivCross` only dismisses (cart never opens); the test answers with a shop name (`etCity` + `mbSubmit`), never `mbPositive` (sets `notSeller`). Ad sheet: `btnSkip` once enabled.
 Source: `ProductDescriptionPage.kt:388-393,1205-1221`
 
 ## Flow: PDP-03 Full-screen images
@@ -668,7 +668,7 @@ Source: `SellerNewProfileFragment.kt:584-600,654`
 ### Cart & checkout
 
 ## Flow: CART-01 Open the cart
-Suite: smoke · Priority: P1 · Status: Needs fixture
+Suite: smoke · Priority: P1 · Status: Implemented (`CartTest.homeCartPillOpensCart`), pending device run
 Start from: logged in, Home
 Preconditions: seeded cart (or PDP-01 first)
 
@@ -676,9 +676,9 @@ Steps:
 1. Tap `cvCartPill` (Home) or `clCart` (product page) → cart (`PaymentWebviewFragment`, native list)
 
 Must check:
-- `mbPay` visible; items listed
+- `mbPay` visible; items listed (`rvHome` rows `clCartItem`)
 
-Notes: interruptions as HOME-08. Source: `homepage/.../HomePageFragmentListeners.kt:42-80`
+Notes: interruptions as PDP-02. Cart back `tvBack` shows `CartNegativeBottomDialogFragment` / `BizupOrderBookBottomSheetFragment` every 6th time: close with `ivClose`. Source: `homepage/.../HomePageFragmentListeners.kt:42-80`
 
 ## Flow: CART-02 Cart offers sheet
 Suite: regression · Priority: P2 · Status: Needs fixture
@@ -735,17 +735,17 @@ Must check:
 Source: `PaymentWebviewFragment.kt:2059,2112`
 
 ## Flow: CART-06 Cart → payment details (last safe screen)
-Suite: smoke · Priority: P1 · Status: Needs fixture
+Suite: smoke · Priority: P1 · Status: Implemented (`CartTest.cartReachesPaymentDetailsAndBack`), pending device run
 Start from: cart with items and a saved address
 
 Steps:
-1. Tap `mbPay` → maybe low-order sheet → payment details
+1. Tap `mbPay` ("Place Order"; reads "Add Address" with no saved address → address form, test fails) → maybe low-order sheet (continue = its own `mbPay` inside `clBottomSheetRoot`, calls `doPayment()` = navigate to payment details) → payment details
 
 Must check:
 - Payment details shows `mbPay`, `tvChangeAddress`, `tvEditItems`, `billHeaderRow`; wallet line `tvWalletAmount` if applicable
 - `tvEditItems` returns to the cart
 
-Do NOT do: tap `mbPay` on payment details ⛔ ("Pay now" / "Confirm Order" — places the order or opens the gateway). Also avoid the cart's direct-payment path.
+Do NOT do: tap `mbPay` on payment details ⛔ ("Pay now" / "Confirm Order" — places the order or opens the gateway). Also never tap the "try again" of `OrderConfirmationBottomSheetFragment` (→ `bookAmountClickedAgain()` = payment link / gateway), address `btnSaveContinue`.
 Notes: low-order sheet when total < minimum order, india zone, RC `low_order_value`, not repeat buyer.
 Source: `PaymentWebviewFragment.kt:427-500,2191-2207`, `sellerprofile/presentation/view/PaymentDetailsFragment.kt:388-391,737-742`
 

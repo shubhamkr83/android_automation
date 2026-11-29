@@ -28,11 +28,17 @@ Full catalogue of app flows (70, with priority, suite, status, last safe step an
 | `OrdersTest.ordersShowRowsOrEmptyState` | smoke, regression |
 | `ProfileTest.profileShowsUserDetails` | smoke, regression |
 | `ChatTest.homeChatShowsGreetingAndCloses` | smoke, regression |
+| `CartTest.addToCartShowsCartPill` | smoke, regression |
+| `CartTest.productPageOpensCart` | smoke, regression |
+| `CartTest.homeCartPillOpensCart` | smoke, regression |
+| `CartTest.cartReachesPaymentDetailsAndBack` | smoke, regression |
 
 Login journey modelled (debug build): `LanguageScreen` → `LoginLandingScreen` → `PhoneNumberSheet` → `HomeScreen`,
 driven by `flows/LoginFlow`. Tests that just need a logged-in app call `LoginFlow.ensureLoggedIn()`.
 
 Notes for device runs:
+- Cart tests **add products to the test account's cart** (items stay) and need a **saved delivery address**;
+  they stop at payment details and never tap Pay now / Confirm Order.
 - Login tests **wipe the app's data on the connected device** (`mobile: clearApp`) to start from first launch.
 - Use an **india-zone** test account for full coverage: other zones hide the Collection and TV tabs (the tab test
   adapts) and the Home search icon.
