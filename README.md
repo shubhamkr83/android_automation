@@ -10,7 +10,7 @@ and produce an Extent HTML report with an optional email summary.
 
 ## Coverage
 
-Full catalogue of app flows (70, with priority, suite, status, last safe step and source references): [docs/flows.md](docs/flows.md).
+Full catalogue of app flows (73, with priority, suite, status, last safe step and source references): [docs/flows.md](docs/flows.md).
 
 | Test | Flow | Suite |
 |---|---|---|
@@ -68,6 +68,9 @@ Full catalogue of app flows (70, with priority, suite, status, last safe step an
 | `CartMathTest.cartBillAddsUp` | CART-09 | regression |
 | `CartMathTest.cartItemOpensMatchingPdp` | CART-10 | regression |
 | `CartMathTest.paymentPageBillAddsUp` | CART-11 | regression |
+| `MilestoneTest.milestoneCouponsApplyAndRemoveWithCartValue` | CART-12 | regression |
+| `MilestoneTest.viewParcelAmountMatchesCartOnAllPages` | CART-13 | regression |
+| `MilestoneTest.milestoneDetailsShownBesideViewParcel` | CART-14 | regression |
 | `ChatTest.newChatAndCloseDialogs` | CHAT-05 | regression |
 | `ProfileTest.communityBannerShown` | PROF-06 | regression |
 | `CollectionsTest.occasionPageLoads` | COLL-03 | quarantine (needs test.occasion.slug) |

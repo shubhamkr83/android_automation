@@ -425,6 +425,8 @@ public class CartScreen extends BaseScreen {
 	 * shorter than the screen) and fails on a rupee value it does not map, so a new kind of line cannot go unchecked.
 	 */
 	public Bill bill() {
+		// The rating sheet can pop up over the cart a moment after it opens, hiding the list.
+		new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(2));
 		dragForwardUntilPresent(id(BILL_HEADER_ID));
 		dragForwardUntilPresent(id(BILL_TOTAL_ID));
 		if (!isPresent(id(BILL_HEADER_ID))) {
@@ -474,6 +476,76 @@ public class CartScreen extends BaseScreen {
 			throw new IllegalStateException("Tapping the first cart item's image did not open its product page");
 		}
 		return product;
+	}
+
+	// ---- Milestones (CART-12). Quantity changes and removals only; never taps Place Order. ----
+
+	/** Qty dropdown of an item row: opens the "Select Quantity" sheet (one chip per orderable set count). */
+	private static final By ITEM_QTY_BUTTON = id("mbQty");
+	private static final By QTY_OPTIONS = children("chipgroupQty");
+	/** The quantity sheet's own APPLY (sets the row's quantity) and close cross. */
+	private static final By QTY_APPLY = id("mbApply");
+	private static final By QTY_CLOSE = id("ivClose");
+	private static final Duration BILL_UPDATE_TIMEOUT = Duration.ofSeconds(60);
+
+	/**
+	 * Raises the quantity of the first item row on the cart's first screen that can take more sets to the most the
+	 * sheet offers. Returns false (changing nothing) when no row on that screen can be raised.
+	 */
+	public boolean raiseAQuantityToMax() {
+		toListTop();
+		visible(ITEM);
+		int rows = all(ITEM).size();
+		for (int i = 0; i < rows; i++) {
+			List<WebElement> buttons = all(ITEM).get(i).findElements(ITEM_QTY_BUTTON);
+			if (buttons.isEmpty()) {
+				continue; // row cut by the screen edge
+			}
+			buttons.get(0).click();
+			visible(QTY_OPTIONS);
+			List<WebElement> options = all(QTY_OPTIONS);
+			WebElement max = options.get(options.size() - 1);
+			if (!"true".equals(max.getAttribute("checked"))) {
+				String sets = max.getText();
+				max.click();
+				tap(QTY_APPLY);
+				waitGone(QTY_OPTIONS);
+				log.info("Raised a cart item to " + sets + " sets");
+				return true;
+			}
+			tap(QTY_CLOSE);
+			waitGone(QTY_OPTIONS);
+		}
+		return false;
+	}
+
+	/** Removes the first item row (its cross; no confirmation) and waits for that row to go. */
+	public CartScreen removeFirstItem() {
+		toListTop();
+		WebElement cross = clickable(REMOVE_ITEM);
+		cross.click();
+		waitFor().withMessage("Cart item not removed").until(ExpectedConditions.stalenessOf(cross));
+		log.info("Removed a cart item");
+		return this;
+	}
+
+	/** Drags the list back to its top (UiScrollable gives up on this list over long distances). */
+	private void toListTop() {
+		for (int i = 0; i < MAX_ITEM_PAGES && !isPresent(id(LIST_TOP_ID)); i++) {
+			dragListBackward(LIST, 0.6);
+		}
+		visible(id(LIST_TOP_ID));
+	}
+
+	/**
+	 * The bill once its items total no longer reads {@code previousItemsTotal} (the cart re-fetches its bill after a
+	 * quantity change or removal). Fails if it still does after {@code BILL_UPDATE_TIMEOUT}.
+	 */
+	public Bill billAfterChange(BigDecimal previousItemsTotal) {
+		return waitFor(BILL_UPDATE_TIMEOUT).withMessage("Cart Total Price still " + previousItemsTotal).until(d -> {
+			Bill bill = bill();
+			return bill.required(Bill.Role.ITEMS_TOTAL).compareTo(previousItemsTotal) != 0 ? bill : null;
+		});
 	}
 
 	/**

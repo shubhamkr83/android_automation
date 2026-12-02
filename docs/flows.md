@@ -65,6 +65,9 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | CART-09 | Cart bill adds up | P1 | regression | Automated (`CartMathTest.cartBillAddsUp`) |
 | CART-10 | Cart item opens its product page | P1 | regression | Automated (`CartMathTest.cartItemOpensMatchingPdp`) |
 | CART-11 | Payment page bill adds up | P1 | regression | Automated (`CartMathTest.paymentPageBillAddsUp`; never taps Pay) |
+| CART-12 | Milestone coupons apply and drop with cart value | P1 | regression | Written (`MilestoneTest.milestoneCouponsApplyAndRemoveWithCartValue`); build-up to the ₹400 tier passed on device, full run not yet green (Home feed / cart load timeouts on a slow network) |
+| CART-13 | View Parcel amount matches the cart on every page | P1 | regression | Automated (`MilestoneTest.viewParcelAmountMatchesCartOnAllPages`) |
+| CART-14 | Milestone pill and Offers sheet beside View Parcel | P1 | regression | Automated (`MilestoneTest.milestoneDetailsShownBesideViewParcel`) |
 | ORD-01 | Orders list / empty state | P1 | smoke | Automated (`OrdersTest.ordersShowRowsOrEmptyState`) |
 | ORD-02 | Order detail | P1 | regression | Automated (`OrdersTest.orderDetailShowsStatus`) |
 | ORD-03 | Exchange request up to Submit | P2 | regression | Needs fixture |
@@ -839,6 +842,75 @@ Must check:
 
 Do NOT do: tap `mbPay` on payment details ⛔ ("Pay now" / "Confirm Order"; with NCash covering the bill it confirms the order at once). Never save an address.
 Source: `sellerprofile/presentation/view/PaymentDetailsFragment.kt:563-700,712-770`
+
+## Flow: CART-12 Milestone coupons apply and drop with cart value
+Suite: regression · Priority: P1 · Status: Written (`MilestoneTest.milestoneCouponsApplyAndRemoveWithCartValue`); not yet green end to end on device (2026-12-02 runs stopped on Home feed / cart load timeouts while the phone's network was slow, before the removal phase)
+Start from: Home with a cart item; the test empties the cart first
+Preconditions: logged in; cart writes allowed (add, quantity, remove)
+
+Milestone tiers (cart value = the cart's Total Price `tvMrpText`, the same figure as the View Parcel amount; `core/Milestones.TIERS`):
+
+| Tier | Cart value | Coupon on the bill |
+|---|---|---|
+| Free Delivery | ₹7,000 | none |
+| ₹250 OFF | ₹15,000 | `MILESTONE250` − ₹250 (seen) |
+| ₹400 OFF | ₹25,000 | `MILESTONE400` − ₹400 (seen) |
+| ₹600 OFF | ₹50,000 | − ₹600 |
+| ₹1,200 OFF | ₹1,00,000 | − ₹1,200 |
+| ₹3,200 OFF | ₹2,00,000 | − ₹3,200 |
+| ₹8,000 OFF | ₹5,00,000 | − ₹8,000 |
+
+Thresholds come from the Offers sheet's "Shop for ₹X more" lines; only the codes marked "seen" have been read off a bill, so the test asserts the coupon amount, not the code.
+
+Steps:
+1. Empty the cart (item row cross, no confirmation)
+2. Build up, at most 12 steps, until the Total Price reaches ₹50,000: on even steps raise the first raisable item row on the list's first screen to its highest quantity (`mbQty` → last radio in `chipgroupQty` → `mbApply`), otherwise relaunch, add an addable product from its page and open the cart from the page's pill
+3. After each step read the bill (`tvDiscountedAmount` "CODE Coupon Applied", `tvDiscountedAmountText` "- ₹N")
+4. Remove the first item row until the Total Price is below ₹15,000 (or the cart is empty), reading the bill after each removal
+
+Must check:
+- After every change the bill adds up (CART-09 rules) and shows exactly the coupon amount of the highest tier the Total Price has reached; no coupon row below ₹15,000
+- The build-up applied at least the ₹250 and ₹400 coupons (on device 2026-12-02: none at ₹990–₹9,855, ₹250 at ₹15,540–₹22,470, ₹400 at ₹27,700–₹40,440; the ₹600 tier and above were not reached)
+- Removals drop the coupon to a lower tier and finally to none
+
+Do NOT do: tap Place Order or Pay; tap anything in the Offers sheet; apply other coupons. Never tap Pay; never save an address.
+
+## Flow: CART-13 View Parcel amount matches the cart on every page
+Suite: regression · Priority: P1 · Status: Automated (`MilestoneTest.viewParcelAmountMatchesCartOnAllPages`)
+Start from: cart with at least 1 item (added from Home when empty)
+Preconditions: logged in; cart writes allowed
+
+Steps:
+1. Open the cart; read its item count and Total Price (`tvMrpText`)
+2. Open the first item's product page (`ivItem`) and read its cart pill
+3. Relaunch to Home; read the bottom cart bar (`view_cart_bar`: `tvCartLabel` "View Parcel", amount `tvCartItemCount`)
+4. Search "saree"; read the bar on the results
+5. Relaunch; Collections tab → first tile → read the bar on the listing
+
+Must check:
+- Home, search results and collection listing: View Parcel amount = cart Total Price
+- Product page: the pill shows the cart's item count. By design the product page pill shows only "View Parcel / NN item" (no amount and no milestone pill), so its amount is not checked
+
+Do NOT do: tap Add on the product page, tap Place Order. Never tap Pay; never save an address.
+Source: `CartBarController`, `res/layout/view_cart_bar.xml`
+
+## Flow: CART-14 Milestone pill and Offers sheet beside View Parcel
+Suite: regression · Priority: P1 · Status: Automated (`MilestoneTest.milestoneDetailsShownBesideViewParcel`)
+Start from: cart with at least 1 item
+Preconditions: logged in; cart writes allowed
+
+Steps:
+1. Read the cart's Total Price as in CART-13
+2. On Home, search results and a collection listing read the milestone pill left of View Parcel (`cvOfferCard`: `tvOfferTitle`, `tvOfferSubtitle`)
+3. Relaunch to Home; tap the "Offers" chip (`tvOffersChip`) → Offers sheet (`tvSheetTitle`); read each tier row (`tvTierTitle`, `tvTierSubtitle`); close with Back
+
+Must check:
+- Pill title = next tier not yet reached ("Unlock Free Delivery", "Unlock ₹250 OFF", …; "All rewards unlocked" past ₹5,00,000); subtitle "Shop for ₹X more" with X = that tier's threshold − cart Total Price (Indian digit grouping); identical on all three pages
+- Offers sheet: at least 3 rows in tier order; tiers from the next one up read "<headline>" / "Shop for ₹X more", reached tiers read "<gift> unlocked…"
+- Not on the product page (see CART-13: no milestone pill there by design)
+
+Do NOT do: tap anything in the Offers sheet. Never tap Pay; never save an address.
+Source: `CartBarController`, `CouponOfferBottomSheetFragment`
 
 ### Orders
 

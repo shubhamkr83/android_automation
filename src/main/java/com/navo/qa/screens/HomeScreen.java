@@ -230,6 +230,8 @@ public class HomeScreen extends BaseScreen {
 					return new ProductScreen().waitLoaded();
 				}
 			}
+			// The rating sheet can pop up over the feed at any time; swiping on it would not move the feed.
+			new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(1));
 			swipe(Direction.UP);
 		}
 		throw new IllegalStateException("No product card in the Home feed after " + MAX_FEED_SCROLLS + " scrolls");
