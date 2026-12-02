@@ -2,6 +2,8 @@ package com.navo.qa.tests.chat;
 
 import static org.testng.Assert.assertTrue;
 
+import java.time.Duration;
+
 import org.testng.annotations.Test;
 
 import com.navo.qa.core.AppControl;
@@ -24,6 +26,23 @@ public class ChatTest extends BaseTest {
 		// The conversation is kept between runs; the opening line is only at the top of a fresh session.
 		chat.startNewChatIfAvailable();
 		assertTrue(chat.showsHomeGreeting(), "Neha greeting for source home");
+
+		HomeScreen home = chat.close();
+		assertTrue(home.bottomNav().isShown(), "Back on Home after closing chat");
+	}
+
+	/** Debug builds answer canned keywords locally (no backend); "offer" returns the offers block. */
+	@Test(groups = { "regression" }, description = "CHAT-02: canned keyword 'offer' gets a new bot reply after the user's message")
+	public void cannedKeywordGetsBotReply() {
+		LoginFlow.ensureLoggedIn().waitLoaded();
+		AppControl.openDeepLink("https://bizup.app/chat?source=home");
+		ChatScreen chat = new ChatScreen().waitLoaded();
+		chat.startNewChatIfAvailable();
+		int before = chat.botReplyCount();
+
+		chat.sendCannedKeyword("offer");
+		assertTrue(chat.waitForBotReplyAbove(before, Duration.ofSeconds(20)),
+				"New bot reply after sending 'offer' (replies before: " + before + ")");
 
 		HomeScreen home = chat.close();
 		assertTrue(home.bottomNav().isShown(), "Back on Home after closing chat");

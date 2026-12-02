@@ -1,6 +1,7 @@
 package com.navo.qa.screens;
 
 import java.time.Duration;
+import java.util.Set;
 
 import org.openqa.selenium.By;
 
@@ -23,6 +24,21 @@ public class ChatScreen extends BaseScreen {
 	private static final By CLOSE_DIALOG_TITLE = id("tvDialogTitle");
 	/** Positive button of the Neha confirm dialog (both "close chat" and "new chat"). */
 	private static final By CLOSE_CONFIRM = id("btnDialogPositive");
+
+	private static final By MESSAGE_INPUT = id("messageInput");
+	private static final By SEND = id("sendButton");
+	/** Bot replies: a block ({@code item_chat_block}: offers, collections, trust...) or a card ({@code item_bot_card}). */
+	private static final By BOT_BLOCK = id("tvBlockTitle");
+	private static final By BOT_CARD = id("card");
+	/** Text of a user or bot bubble ({@code item_user_message} and {@code item_bot_message} share this id). */
+	private static final By BUBBLE_TEXT = id("textMessage");
+	/** Hint of {@code messageInput}; UiAutomator reports it as the text of an empty field. */
+	private static final String INPUT_HINT = "Type a message...";
+	/**
+	 * Keywords {@code ChatSampleResponder} answers locally in debug builds. Anything else goes to the chatbot backend
+	 * (logged server-side), so it is never sent from a test.
+	 */
+	private static final Set<String> CANNED_KEYWORDS = Set.of("offer", "refer", "expert", "trust", "video", "collection", "reorder");
 
 	public ChatScreen waitLoaded() {
 		visible(MESSAGES);
@@ -53,5 +69,37 @@ public class ChatScreen extends BaseScreen {
 		visible(CLOSE_DIALOG_TITLE);
 		tap(CLOSE_CONFIRM);
 		return new HomeScreen().waitLoaded();
+	}
+
+	/** Bot blocks and cards currently on screen (the list is virtualised, so this is the visible part). */
+	public int botReplyCount() {
+		return all(BOT_BLOCK).size() + all(BOT_CARD).size();
+	}
+
+	/**
+	 * Sends one of the debug canned keywords and waits until the input is cleared and the user's bubble shows it.
+	 * Anything outside the allow-list is rejected so free text can never reach the chatbot backend.
+	 */
+	public void sendCannedKeyword(String keyword) {
+		if (!CANNED_KEYWORDS.contains(keyword)) {
+			throw new IllegalArgumentException("Not a canned keyword: " + keyword + " (allowed: " + CANNED_KEYWORDS + ")");
+		}
+		type(MESSAGE_INPUT, keyword);
+		tap(SEND);
+		waitFor().until(d -> {
+			String shown = visible(MESSAGE_INPUT).getText();
+			return shown.isEmpty() || shown.equals(INPUT_HINT);
+		});
+		waitFor().until(d -> d.findElements(BUBBLE_TEXT).stream().anyMatch(e -> keyword.equals(e.getText())));
+	}
+
+	/** Waits up to {@code within} for the bot reply count to exceed {@code before}; false if it does not. */
+	public boolean waitForBotReplyAbove(int before, Duration within) {
+		try {
+			waitFor(within).until(d -> botReplyCount() > before);
+			return true;
+		} catch (org.openqa.selenium.TimeoutException e) {
+			return false;
+		}
 	}
 }
