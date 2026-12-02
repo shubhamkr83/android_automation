@@ -26,6 +26,8 @@ import com.navo.qa.screens.ReferScreen;
 import com.navo.qa.screens.SellInterestsScreen;
 import com.navo.qa.screens.SellRegistrationScreen;
 import com.navo.qa.screens.SellRegistrationScreen.RequiredField;
+import com.navo.qa.screens.TvScreen.Destination;
+import com.navo.qa.screens.VisitedVideosScreen;
 import com.navo.qa.tests.BaseTest;
 
 public class ProfileTest extends BaseTest {
@@ -186,6 +188,35 @@ public class ProfileTest extends BaseTest {
 		} else {
 			assertTrue(profile.parcelTapStaysOnProfile(Duration.ofSeconds(5)), "Parcel shortcut with no cart stays on Profile");
 		}
+	}
+
+	/** Needs watched videos on the test account; skips for one-day-delivery accounts, where Profile hides the card. */
+	@Test(groups = "regression", description = "TV-04: Profile View all lists visited videos; a video opens TV; Back returns")
+	public void visitedVideosOpenTv() {
+		ProfileScreen profile = LoginFlow.ensureLoggedIn().waitLoaded().openProfile().waitContent();
+		if (!profile.hasEntry(Entry.VISITED_VIDEOS)) {
+			throw new SkipException("Visited videos is hidden for this account (fragment_profile/mbViewAll: one-day-delivery)");
+		}
+		VisitedVideosScreen visited = profile.openVisitedVideos();
+		assertTrue(visited.hasVideos(), "Visited videos list shows a video (needs watched videos on the test account)");
+
+		// Fails unless the TV pager (view_pager_stories) shows.
+		visited.openFirstVideo();
+		visited.backFromTv();
+		assertTrue(visited.hasVideos(), "Visited videos list shown again after Back from TV");
+		visited.leave();
+	}
+
+	/** Skips when Profile hides the continue-watching strip (one-day-delivery) or the account has no journey. */
+	@Test(groups = "regression", description = "PROF-08: a continue-watching card opens its listing; Back returns to Profile")
+	public void continueWatchingOpensListing() {
+		ProfileScreen profile = LoginFlow.ensureLoggedIn().waitLoaded().openProfile().waitContent();
+		if (!profile.hasContinueWatching()) {
+			throw new SkipException("Continue watching is hidden or empty for this account (fragment_profile/rvVideos)");
+		}
+		Destination opened = profile.openContinueWatching();
+		assertTrue(profile.showsDestination(opened), "Continue-watching card opened a " + opened);
+		profile.backFromDestination();
 	}
 
 	@Test(groups = "regression", description = "PROF-09: Profile refer banner opens Refer & earn")

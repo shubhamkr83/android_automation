@@ -4,7 +4,11 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.DayOfWeek;
 import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.OffsetDateTime;
 import java.util.Arrays;
 import java.util.Optional;
 
@@ -298,6 +302,74 @@ public class HomeScreen extends BaseScreen {
 	/** Opens the cart from the cart bar's parcel pill, through the entry interruptions (see {@link CartScreen}). */
 	public CartScreen openCart() {
 		return CartScreen.enter(() -> tap(CART_PILL));
+	}
+
+	/**
+	 * Live video-call button ({@code home_page_fragment}, {@code visibility="gone"}): shown only when Remote Config
+	 * {@code home_live_option} is on, the user is not a repeat buyer and the VC popup was seen
+	 * ({@code HomePageFragmentLive.liveButton}). Inside expert hours a tap joins a real live call (Custom Tab), so
+	 * {@link #tapLiveOutsideHoursShowsAlert()} is the only way this screen taps it.
+	 */
+	private static final By LIVE = id("btnChat");
+	/** "Video call not available now / 10am-7pm (Mon-Sat)" bubble, shown for 1.5 s after an outside-hours tap. */
+	private static final By LIVE_ALERT = id("tvLiveAlert");
+	/** Text of the one-time Live coachmark ({@code deals_fragment_coachmark}) drawn over Home; Back dismisses it. */
+	private static final By LIVE_COACHMARK = id("ivDealsCoachmarkText");
+
+	/**
+	 * Safety margin before the 10:00 opening: the hours are read on the device before the tap, the app reads them
+	 * again at the tap ({@code isInTime()}), so a check at 09:59:59 must not let a tap through.
+	 */
+	static final int LIVE_OPENING_MARGIN_MINUTES = 10;
+
+	/** True when the Live button shows on Home (the app reveals it after the feed loads, so this waits a little). */
+	public boolean hasLiveButton() {
+		new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(1));
+		return isShown(LIVE, Duration.ofSeconds(10));
+	}
+
+	/** Device local time; the app's {@code isInTime()} reads the device clock in the device's own zone. */
+	public LocalDateTime deviceTime() {
+		return OffsetDateTime.parse(driver.getDeviceTime()).toLocalDateTime();
+	}
+
+	/**
+	 * True when a Live tap at {@code time} could join a real call: Mon-Sat 10:00-18:59 ({@code isInTime()}: hour
+	 * 10..18), widened by {@value #LIVE_OPENING_MARGIN_MINUTES} minutes before the opening.
+	 */
+	public static boolean withinLiveHours(LocalDateTime time) {
+		if (time.getDayOfWeek() == DayOfWeek.SUNDAY) {
+			return false;
+		}
+		LocalTime t = time.toLocalTime();
+		return !t.isBefore(LocalTime.of(10, 0).minusMinutes(LIVE_OPENING_MARGIN_MINUTES)) && t.isBefore(LocalTime.of(19, 0));
+	}
+
+	/**
+	 * Taps the Live button outside expert hours and reports whether the "not available now" bubble showed. Re-reads
+	 * the device time right before the tap and refuses (throws) inside hours, whatever the caller checked earlier.
+	 */
+	public boolean tapLiveOutsideHoursShowsAlert() {
+		if (isShown(LIVE_COACHMARK, Duration.ofSeconds(2))) {
+			back();
+			waitGone(LIVE_COACHMARK);
+		}
+		WebElement live = visible(LIVE);
+		// animateChatButton slides the button in from the right (1.6 s) and then shrinks it: wait until it stops.
+		Rectangle[] last = { null };
+		waitFor(Duration.ofSeconds(10)).withMessage("Live button kept moving").until(d -> {
+			Rectangle now = live.getRect();
+			boolean still = now.equals(last[0]);
+			last[0] = now;
+			return still;
+		});
+		LocalDateTime now = deviceTime();
+		if (withinLiveHours(now)) {
+			throw new IllegalStateException("Refusing to tap Live at device time " + now
+					+ ": inside expert hours it joins a real live call");
+		}
+		tap(LIVE);
+		return isShown(LIVE_ALERT, Duration.ofSeconds(3));
 	}
 
 	public BottomNav bottomNav() {

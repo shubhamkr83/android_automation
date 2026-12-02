@@ -4,9 +4,11 @@ import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertTrue;
 
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+import org.testng.SkipException;
 import org.testng.annotations.Test;
 
 import com.navo.qa.core.AppControl;
@@ -139,5 +141,24 @@ public class HomeTest extends BaseTest {
 		HomeScreen home = LoginFlow.ensureLoggedIn().waitLoaded();
 		ProductListingScreen listing = home.openRailCollection(); // waits for the feed first
 		assertTrue(listing.hasContent(), "Listing shows products or its empty state");
+	}
+
+	/**
+	 * Only the outside-hours path: inside expert hours (Mon-Sat 10:00-18:59 device time) the tap joins a real live
+	 * call, so the test skips there and {@link HomeScreen#tapLiveOutsideHoursShowsAlert()} refuses the tap as well.
+	 */
+	@Test(groups = { "regression" }, description = "HOME-09: Live button outside expert hours shows the not-available bubble")
+	public void liveButtonOutsideHoursShowsAlert() {
+		HomeScreen home = LoginFlow.ensureLoggedIn().waitLoaded().waitFeedLoaded();
+		if (!home.hasLiveButton()) {
+			throw new SkipException("Live button is hidden for this account (home_page_fragment/btnChat: Remote Config "
+					+ "home_live_option off, repeat buyer, or VC popup not seen)");
+		}
+		LocalDateTime now = home.deviceTime();
+		if (HomeScreen.withinLiveHours(now)) {
+			throw new SkipException("inside live hours: tapping would join a real call (device time " + now + ")");
+		}
+		assertTrue(home.tapLiveOutsideHoursShowsAlert(), "'Video call not available now' bubble (tvLiveAlert) after tapping Live");
+		assertTrue(home.isLoaded(Duration.ofSeconds(5)), "Still on Home after tapping Live outside hours");
 	}
 }

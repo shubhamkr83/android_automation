@@ -17,6 +17,7 @@ import org.openqa.selenium.Rectangle;
 
 import com.navo.qa.core.BaseScreen;
 import com.navo.qa.core.Pixels;
+import com.navo.qa.screens.TvScreen.Destination;
 
 /** Profile ({@code ProfileFragment}, {@code fragment_profile}), opened from the Home header avatar. */
 public class ProfileScreen extends BaseScreen {
@@ -90,7 +91,9 @@ public class ProfileScreen extends BaseScreen {
 		/** Parcel shortcut: opens the cart only when the app has a stored cart id ({@code ProfileFragment.kt:396-413}). */
 		PARCEL("mbParcel"),
 		/** Refer banner image; the {@code ivRefer} icon is {@code visibility="gone"}. */
-		REFER_BANNER("ivRefferBanner");
+		REFER_BANNER("ivRefferBanner"),
+		/** "View all" of the visited-videos card; gone for one-day-delivery users ({@code ProfileFragment.hideItem}). */
+		VISITED_VIDEOS("mbViewAll");
 
 		final String resourceId;
 		final By locator;
@@ -118,6 +121,57 @@ public class ProfileScreen extends BaseScreen {
 	/** True if the entry is displayed; call after {@link #hasEntry(Entry)} has scrolled it into view. */
 	public boolean isEntryShown(Entry entry) {
 		return isShown(entry.locator, Duration.ofSeconds(3));
+	}
+
+	public VisitedVideosScreen openVisitedVideos() {
+		tapEntry(Entry.VISITED_VIDEOS);
+		return new VisitedVideosScreen().waitLoaded();
+	}
+
+	/**
+	 * Continue-watching card ({@code card_last_visited_seller}) in {@code rvVideos}. Tapping the thumbnail reaches the
+	 * card's click listener, which opens the video's collection.
+	 */
+	private static final By CONTINUE_ITEM = descendant("rvVideos", "ivThumbnail");
+
+	/**
+	 * True when the continue-watching strip shows a card. The section ({@code tvSectionText}, {@code rvVideos}) is
+	 * gone for one-day-delivery users and when the journey-collections call returns nothing
+	 * ({@code ProfileFragment.kt:229-257}); the cards arrive after Profile opens, so this waits for them.
+	 */
+	public boolean hasContinueWatching() {
+		new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(1));
+		try {
+			scrollToId("tvSectionText");
+			scrollToId("rvVideos");
+		} catch (NoSuchElementException e) {
+			return false;
+		}
+		return isShown(CONTINUE_ITEM, Duration.ofSeconds(15));
+	}
+
+	/**
+	 * Taps the first continue-watching card; call after {@link #hasContinueWatching()}. A collection of type
+	 * "product" opens {@code NewProductFragment}, others {@code NewCollectionFragment} (both a product listing); a
+	 * product page is accepted too. Fails if nothing opens: the app ignores a card whose video has no collection.
+	 */
+	public Destination openContinueWatching() {
+		tap(CONTINUE_ITEM);
+		By seen = waitForAny(Duration.ofSeconds(20), ProductListingScreen.LANDMARK, ProductScreen.LANDMARK)
+				.orElseThrow(() -> new IllegalStateException("Tapping a continue-watching card opened nothing"));
+		return seen == ProductScreen.LANDMARK ? Destination.PRODUCT : Destination.LISTING;
+	}
+
+	/** True when the screen a continue-watching card opened ({@code destination}) shows its landmark. */
+	public boolean showsDestination(Destination destination) {
+		By landmark = destination == Destination.PRODUCT ? ProductScreen.LANDMARK : ProductListingScreen.LANDMARK;
+		return isShown(landmark, Duration.ofSeconds(10));
+	}
+
+	/** System back from the listing or product page a card opened; waits for Profile's content again. */
+	public ProfileScreen backFromDestination() {
+		back();
+		return waitContent();
 	}
 
 	public SellRegistrationScreen openSellOnNavo() {
