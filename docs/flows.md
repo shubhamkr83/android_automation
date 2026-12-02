@@ -26,7 +26,7 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | HOME-01 | Home loads and shows the feed | P1 | smoke | Automated (`HomeTest.homeShowsProfileAndBottomNav`) |
 | HOME-02 | Switch category Saree / Kurti / ReadyMade | P1 | smoke | Automated (`HomeTest.categoryChoicePersistsAcrossRestart`) |
 | HOME-03 | Open a product from the feed | P1 | smoke | Automated (`HomeTest.feedProductOpensProductPage`) |
-| HOME-04 | Open a collection from Home rails | P1 | regression | Implemented (`HomeTest.railItemOpensListing`), pending device run |
+| HOME-04 | Open a collection from Home rails | P1 | regression | Automated (`HomeTest.railItemOpensListing`) |
 | HOME-05 | Tap a banner | P2 | regression | Needs fixture |
 | HOME-06 | Open stories | P2 | regression | Planned |
 | HOME-07 | Header actions (search, profile, chat, wallet) | P2 | regression | Planned |
@@ -38,7 +38,7 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | SRCH-04 | Search deep link with query | P2 | regression | Planned |
 | SRCH-05 | Visual search (photo) | P2 | regression | Needs fixture |
 | COLL-01 | Collections tab → open collection | P1 | smoke | Automated (`CollectionsTest.collectionTileOpensListing`) |
-| COLL-02 | Listing: sort, filter, open product | P1 | regression | Implemented (`CollectionsTest.listingSortFilterAndOpenProduct`), pending device run |
+| COLL-02 | Listing: sort, filter, open product | P1 | regression | Automated (`CollectionsTest.listingSortFilterAndOpenProduct`) |
 | COLL-03 | Occasion page | P3 | regression | Needs fixture |
 | TV-01 | TV feed: swipe and open product | P1 | smoke | Automated (`TvTest.swipeAndOpenVideoProduct`) |
 | TV-02 | Contact seller from a video | P2 | regression | Manual only |
@@ -58,17 +58,17 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | CART-02 | Cart offers sheet | P2 | regression | Needs fixture |
 | CART-03 | Empty cart | P2 | regression | Planned |
 | CART-04 | Delivery address form (no save) | P1 | regression | Needs fixture (account without address) |
-| CART-05 | Apply / remove a coupon | P1 | regression | Needs fixture |
+| CART-05 | Apply / remove a coupon | P1 | regression | Implemented (`CartTest.couponApplyAndRemoveChangesTotal`); blocked: test account has no applicable coupon (needs fixture) |
 | CART-06 | Cart → payment details (last safe screen) | P1 | smoke | Automated (`CartTest.cartReachesPaymentDetailsAndBack`) |
 | CART-07 | Order confirmation after payment | P1 | regression | Needs fixture |
 | CART-08 | Cart help and back sheets | P3 | regression | Planned |
 | ORD-01 | Orders list / empty state | P1 | smoke | Automated (`OrdersTest.ordersShowRowsOrEmptyState`) |
-| ORD-02 | Order detail | P1 | regression | Needs fixture |
+| ORD-02 | Order detail | P1 | regression | Automated (`OrdersTest.orderDetailShowsStatus`) |
 | ORD-03 | Exchange request up to Submit | P2 | regression | Needs fixture |
 | ORD-04 | Wallet (read-only) | P2 | regression | Planned |
 | PROF-01 | Open Profile | P1 | smoke | Automated (`ProfileTest.profileShowsUserDetails`) |
-| PROF-02 | Switch language from Profile | P1 | regression | Planned |
-| PROF-03 | Edit details dialog (no save) | P1 | regression | Planned |
+| PROF-02 | Switch language from Profile | P1 | regression | Implemented (`ProfileTest.languageSwitchChangesStrings`); blocked by app bug #10 (language switch after cold start in English) |
+| PROF-03 | Edit details dialog (no save) | P1 | regression | Automated (`ProfileTest.editDetailsDialogValidates`) |
 | PROF-04 | Sell on Navo up to Finish | P2 | regression | Planned |
 | PROF-05 | KYC via WhatsApp (intent only) | P2 | regression | Planned |
 | PROF-06 | Join community (intent only) | P3 | regression | Needs fixture |
@@ -79,13 +79,13 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | SET-02 | Wallet from Settings | P2 | regression | Planned |
 | SET-03 | Help screen via chat link | P3 | regression | Planned |
 | CHAT-01 | Open chat, greeting per source | P1 | smoke | Automated (`ChatTest.homeChatShowsGreetingAndCloses`) |
-| CHAT-02 | Send message / canned keyword reply | P1 | regression | Planned |
+| CHAT-02 | Send message / canned keyword reply | P1 | regression | Automated (`ChatTest.cannedKeywordGetsBotReply`) |
 | CHAT-03 | Card links from chat | P2 | regression | Planned |
 | CHAT-04 | Expert hand-off card | P2 | regression | Planned |
 | CHAT-05 | New chat / close chat dialogs | P3 | regression | Planned |
 | CHAT-06 | Photo / mic in chat | P3 | regression | Manual only |
 | REF-01 | View and filter referrals | P2 | regression | Planned |
-| REF-02 | Invite a friend up to Send | P1 | regression | Planned |
+| REF-02 | Invite a friend up to Send | P1 | regression | Automated (`ReferTest.sendEnabledOnlyForValidNumber`) |
 | ENG-01 | In-app rating sheet | P2 | regression | Needs fixture |
 | ENG-02 | Video-call rating after order | P3 | regression | Needs fixture |
 | ENG-03 | Push notification → deep link | P2 | regression | Planned |
@@ -1202,3 +1202,6 @@ Fixtures to arrange with backend / product:
 7. Refer validation accepts numbers starting 1–5 (comment says 6–9).
 8. Help screen WhatsApp uses a hardcoded number instead of RC `whatsapp_number` (`HelpFragment.kt:77`).
 9. RC key `oms_exchange_allowed` declared but unused.
+10. **Language switch does not apply after a cold start in English** (seen on device, 4.1.4 debug on Galaxy A20):
+    Profile → Hindi saves the choice and reloads to Home, but text stays English (even on reopening Profile) until
+    the app is fully restarted. Switching after a cold start in Hindi works. Blocks PROF-02.
