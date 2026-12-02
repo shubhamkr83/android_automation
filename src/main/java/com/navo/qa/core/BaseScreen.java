@@ -96,11 +96,17 @@ public abstract class BaseScreen {
 	// ---- Waits ----
 
 	protected WebDriverWait waitFor() {
-		return new WebDriverWait(driver, timeout);
+		return waitFor(timeout);
 	}
 
+	/**
+	 * Waits ignore stale elements: lists and shimmers re-render while we poll, and a view removed between
+	 * findElements and isDisplayed must mean "try again", not fail the test (seen on device in the feed wait).
+	 */
 	protected WebDriverWait waitFor(Duration custom) {
-		return new WebDriverWait(driver, custom);
+		WebDriverWait wait = new WebDriverWait(driver, custom);
+		wait.ignoring(org.openqa.selenium.StaleElementReferenceException.class);
+		return wait;
 	}
 
 	protected WebElement visible(By locator) {

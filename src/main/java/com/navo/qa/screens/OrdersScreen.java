@@ -9,6 +9,8 @@ import com.navo.qa.core.BaseScreen;
 /** Orders tab ({@code MyPaymentFragment}, {@code fragment_post_order}): order rows, or the empty state. */
 public class OrdersScreen extends BaseScreen {
 
+	private static final String PKG = com.navo.qa.config.Config.get().appPackage();
+
 	public enum State {
 		ROWS, EMPTY
 	}
@@ -16,7 +18,14 @@ public class OrdersScreen extends BaseScreen {
 	/** "My Orders", hard-coded in the layout (not translated). */
 	private static final By TITLE = id("tvTitle");
 	/** Order row root ({@code group_order}) of {@code PostOrderAdapter}; the optional top banner is not a row. */
-	private static final By ROW = child("postOrderRecyclerView", "clSeller");
+	/**
+	 * An order row. Card layouts differ between builds: {@code group_order} (root {@code clSeller}) and the shipment
+	 * card {@code order_tab_layout} (its root LinearLayout is dropped from the UI tree, so its order id text is used)
+	 * in po_journey; a newer build seen on device lists checkouts in {@code rvCheckouts} ({@code checkoutHeaderRoot}).
+	 */
+	private static final By ROW = By.xpath("//*[@resource-id='" + PKG + ":id/postOrderRecyclerView']//*[@resource-id='"
+			+ PKG + ":id/clSeller' or @resource-id='" + PKG + ":id/tv_order_id'] | //*[@resource-id='" + PKG
+			+ ":id/rvCheckouts']//*[@resource-id='" + PKG + ":id/checkoutHeaderRoot']");
 	private static final By EMPTY = id("clEmptystate");
 
 	public OrdersScreen waitLoaded() {

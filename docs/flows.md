@@ -114,7 +114,7 @@ Infrastructure check `AppLaunchTest.appLaunches` (smoke) is not a user flow and 
 | Location prompt | No user location, or session 10 | To handle |
 | `HomePopupBottomSheet` | Feedback / advance-payment popup from API | To handle |
 | `OrderConfirmationBFragment` | Pending order confirmation | To handle |
-| `CustomInAppReviewBottomSheet` | Session/impression thresholds (ENG-01) | To handle (dismiss `btnCancel`) |
+| `CustomInAppReviewBottomSheet` | ~20 s after launch once thresholds are met (ENG-01) | Handled ("Not Now" `btnCancel`; also waited for around the category toggles) |
 | `AdBottomSheetFragment` | Opening cart at cart session 0, 4, 9 | Handled (`CartInterruptions`: `btnSkip`) |
 | `PreEnquiryDialogFragment` | Cart/enquiry entry when pre-enquiry not answered | Handled on cart entry (`CartInterruptions`: shop name + `mbSubmit`) |
 | `LowOrderBottomSheetFragment` | Cart total < minimum order (CART-06) | Handled (`CartInterruptions`: continue) |

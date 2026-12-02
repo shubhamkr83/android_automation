@@ -23,11 +23,18 @@ public class SystemDialogs extends BaseScreen {
 	public static final By UPDATE_REQUIRED = AppiumBy
 			.androidUIAutomator("new UiSelector().text(\"Update Required\")");
 
+	/**
+	 * "Not Now" on the in-app rating sheet ({@code CustomInAppReviewBottomSheet}, "Aapko Navo App Kaisa Laga"), which
+	 * the app shows ~20 s after launch once session thresholds are met (ENG-01). {@code btnCancel} exists only in
+	 * that layout. Never rate or submit.
+	 */
+	public static final By RATING_NOT_NOW = id("btnCancel");
+
 	/** Every blocker {@link #handle(By)} knows how to deal with; add these to a waitForAny alongside the target. */
-	public static final By[] BLOCKERS = { PERMISSION_ALLOW, UPDATE_LATER, UPDATE_REQUIRED };
+	public static final By[] BLOCKERS = { PERMISSION_ALLOW, UPDATE_LATER, UPDATE_REQUIRED, RATING_NOT_NOW };
 
 	public static boolean isBlocker(By seen) {
-		return seen == PERMISSION_ALLOW || seen == UPDATE_LATER || seen == UPDATE_REQUIRED;
+		return seen == PERMISSION_ALLOW || seen == UPDATE_LATER || seen == UPDATE_REQUIRED || seen == RATING_NOT_NOW;
 	}
 
 	/** Clears a blocker returned by waitForAny. A forced update cannot be cleared and fails with a clear message. */
@@ -39,5 +46,15 @@ public class SystemDialogs extends BaseScreen {
 		if (tapIfShown(blocker, Duration.ofSeconds(2))) {
 			log.info("Dismissed blocking dialog: {}", blocker);
 		}
+	}
+
+	/** Dismisses the rating sheet if it is showing; it can pop up over Home at any time after launch. */
+	public boolean dismissRatingIfShown(Duration within) {
+		boolean tapped = tapIfShown(RATING_NOT_NOW, within);
+		if (tapped) {
+			log.info("Dismissed the in-app rating sheet (Not Now)");
+			waitGone(RATING_NOT_NOW);
+		}
+		return tapped;
 	}
 }

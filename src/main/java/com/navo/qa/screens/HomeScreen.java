@@ -118,6 +118,7 @@ public class HomeScreen extends BaseScreen {
 	 * still does not load.
 	 */
 	public HomeScreen waitFeedLoaded() {
+		new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(1));
 		if (feedLoaded(FEED_LOAD_TIMEOUT)) {
 			return this;
 		}
@@ -142,8 +143,28 @@ public class HomeScreen extends BaseScreen {
 		}
 	}
 
+	private static final By SAREE_BUTTON = id("btnSaree");
+
+	/**
+	 * Waits until {@code toggle} is visible, dismissing the in-app rating sheet if it shows first. The sheet appears
+	 * ~20 s after each launch, possibly in the middle of a wait (seen on device), and hides the toggles.
+	 */
+	private void showToggles(By toggle) {
+		SystemDialogs dialogs = new SystemDialogs();
+		for (int i = 0; i < 3; i++) {
+			By seen = waitForAny(Duration.ofSeconds(20), toggle, SystemDialogs.RATING_NOT_NOW).orElseThrow(
+					() -> new IllegalStateException("Category toggles not shown on Home"));
+			if (seen == toggle) {
+				return;
+			}
+			dialogs.dismissRatingIfShown(Duration.ofSeconds(1));
+		}
+		throw new IllegalStateException("Rating sheet kept covering Home");
+	}
+
 	/** The toggle that looks selected, or empty if none clearly does. */
 	public Optional<Category> selectedCategory() {
+		showToggles(SAREE_BUTTON);
 		// One full screenshot, cropped to each whole pill. Per-element screenshots of the small labels came back
 		// almost white on device (~249 for all three), so they could not tell the pills apart.
 		BufferedImage screen = screenshot();
@@ -180,6 +201,7 @@ public class HomeScreen extends BaseScreen {
 
 	/** Taps the category (a no-op in the app if it is already selected) and waits until it shows as selected. */
 	public HomeScreen selectCategory(Category category) {
+		showToggles(category.button);
 		tap(category.button);
 		waitFor().until(d -> selectedCategory().filter(category::equals).isPresent());
 		return this;
