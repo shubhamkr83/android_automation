@@ -1,15 +1,18 @@
 package com.navo.qa.screens;
 
+import java.time.Duration;
+
 import org.openqa.selenium.By;
 
 import com.navo.qa.core.BaseScreen;
 
-/** Settings ({@code SettingFragment}). */
+/** Settings ({@code SettingFragment}, {@code fragment_setting}). */
 public class SettingsScreen extends BaseScreen {
 
 	private static final By LOGOUT = id("btnLogout");
 	/** Positive button of the "Logout / Are you sure?" AlertDialog. */
 	private static final By DIALOG_YES = By.id("android:id/button1");
+	private static final By WALLET = id("tvWallet");
 
 	public SettingsScreen waitLoaded() {
 		visible(LOGOUT);
@@ -21,5 +24,30 @@ public class SettingsScreen extends BaseScreen {
 		tap(LOGOUT);
 		tap(DIALOG_YES);
 		return new LanguageScreen().waitLoaded();
+	}
+
+	/**
+	 * Opens a static page row of {@code lvSetting}. The rows ({@code setting_list_item}, id {@code text1}) have no
+	 * ids of their own, so they are found by their hard-coded English text ({@code SettingFragment.kt:63-72}).
+	 */
+	public WebPageScreen openPage(String rowText) {
+		new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(1));
+		By row = text(rowText);
+		if (!isShown(row, Duration.ofSeconds(3))) {
+			scrollToText(rowText);
+		}
+		tap(row);
+		return new WebPageScreen().waitLoaded();
+	}
+
+	/** App version name ({@code ivVersion}, set from {@code getAppVersion} in {@code onViewCreated}). */
+	public String versionText() {
+		return scrollToId("ivVersion").getText();
+	}
+
+	public WalletScreen openWallet() {
+		new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(1));
+		tap(WALLET);
+		return new WalletScreen().waitLoaded();
 	}
 }

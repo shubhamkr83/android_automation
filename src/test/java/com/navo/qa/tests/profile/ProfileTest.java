@@ -6,17 +6,26 @@ import static org.testng.Assert.assertTrue;
 
 import java.time.Duration;
 import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
+import org.testng.SkipException;
 import org.testng.annotations.Test;
 
 import com.navo.qa.core.AppControl;
 import com.navo.qa.flows.LoginFlow;
 import com.navo.qa.screens.AddressFormDialog;
-import com.navo.qa.screens.AddressFormDialog.RequiredField;
+import com.navo.qa.screens.CartScreen;
+import com.navo.qa.screens.HomeScreen;
 import com.navo.qa.screens.ProfileScreen;
+import com.navo.qa.screens.ProfileScreen.Entry;
 import com.navo.qa.screens.ProfileScreen.Field;
 import com.navo.qa.screens.ProfileScreen.Language;
+import com.navo.qa.screens.ReferScreen;
+import com.navo.qa.screens.SellInterestsScreen;
+import com.navo.qa.screens.SellRegistrationScreen;
+import com.navo.qa.screens.SellRegistrationScreen.RequiredField;
 import com.navo.qa.tests.BaseTest;
 
 public class ProfileTest extends BaseTest {
@@ -101,9 +110,81 @@ public class ProfileTest extends BaseTest {
 
 		assertTrue(form.hasSaveButton(), "Save button shown on the address form");
 		assertEquals(form.requiredFieldsNotShown(), Collections.emptyList(), "Required fields shown on the address form");
-		assertEquals(form.emptyFieldsAfter(Duration.ofSeconds(15), RequiredField.SAVED_ADDRESS), Collections.emptyList(),
+		assertEquals(form.emptyFieldsAfter(Duration.ofSeconds(15), AddressFormDialog.RequiredField.SAVED_ADDRESS), Collections.emptyList(),
 				"Saved-address fields prefilled from the account");
 
 		form.close().waitContent();
+	}
+
+	/**
+	 * Stops before registering: Finish is tapped only with no interest selected. Dummy values go only into required
+	 * fields the account leaves empty; when none is empty, the shop name is cleared in the form to exercise the
+	 * validation and then typed back (Next saves nothing).
+	 */
+	@Test(groups = "regression", description = "PROF-04: Sell on Navo validates the form and the interests step without registering")
+	public void sellOnNavoValidatesWithoutRegistering() {
+		ProfileScreen profile = LoginFlow.ensureLoggedIn().waitLoaded().openProfile().waitContent();
+		SellRegistrationScreen form = profile.openSellOnNavo();
+
+		List<RequiredField> empty = form.emptyRequiredFields();
+		String clearedShop = null;
+		if (empty.isEmpty()) {
+			clearedShop = form.text(RequiredField.SHOP);
+			form.enter(RequiredField.SHOP, "");
+		}
+		assertTrue(form.nextShowsRequiredInfoToast(), "'Please enter required info' toast with an empty required field "
+				+ (empty.isEmpty() ? "(shop name cleared)" : empty));
+
+		if (clearedShop != null) {
+			form.enter(RequiredField.SHOP, clearedShop);
+		}
+		for (RequiredField field : empty) {
+			form.enter(field, DUMMY.get(field));
+		}
+		assertEquals(form.emptyRequiredFields(), Collections.emptyList(), "Required fields filled before Next");
+
+		SellInterestsScreen interests = form.next();
+		assertTrue(interests.finishWithoutInterestShowsToast(), "'Select at least 1 interest' toast on Finish with none selected");
+
+		interests.backToRegistration().back();
+		profile.waitLoaded();
+	}
+
+	private static final Map<RequiredField, String> DUMMY = Map.of(RequiredField.NAME, "QA Test", RequiredField.SHOP,
+			"QA Shop", RequiredField.CITY, "Delhi");
+
+	/** Shown-check only: tapping KYC opens WhatsApp, which the tests never do. */
+	@Test(groups = "regression", description = "PROF-05: KYC button shown on Profile (not tapped)")
+	public void kycButtonShown() {
+		ProfileScreen profile = LoginFlow.ensureLoggedIn().waitLoaded().openProfile().waitContent();
+		assertTrue(profile.hasEntry(Entry.KYC), "KYC button (mbKyc) shown on Profile");
+	}
+
+	/**
+	 * Whether the account has a cart is read from Home's cart pill (shown only when the server cart has items). The
+	 * shortcut itself checks the locally stored cart id, so a pill/id mismatch fails here. Never taps Place Order.
+	 */
+	@Test(groups = "regression", description = "PROF-07: Parcel shortcut opens the cart when there is one, else does nothing")
+	public void parcelShortcutOpensCart() {
+		HomeScreen home = LoginFlow.ensureLoggedIn().waitLoaded();
+		boolean hasCart = home.hasCartPill(Duration.ofSeconds(10));
+		ProfileScreen profile = home.openProfile().waitContent();
+		if (!profile.hasEntry(Entry.PARCEL)) {
+			throw new SkipException("Parcel shortcut (mbParcel) not shown on this build: visibility=gone in fragment_profile");
+		}
+
+		if (hasCart) {
+			CartScreen cart = profile.openParcelCart();
+			assertTrue(cart.hasItems(), "Cart opened from the parcel shortcut lists items");
+		} else {
+			assertTrue(profile.parcelTapStaysOnProfile(Duration.ofSeconds(5)), "Parcel shortcut with no cart stays on Profile");
+		}
+	}
+
+	@Test(groups = "regression", description = "PROF-09: Profile refer banner opens Refer & earn")
+	public void referBannerOpensReferEarn() {
+		ProfileScreen profile = LoginFlow.ensureLoggedIn().waitLoaded().openProfile().waitContent();
+		ReferScreen refer = profile.openReferBanner();
+		assertTrue(refer.hasCountPill(), "Refer & earn shows its referral count pill");
 	}
 }

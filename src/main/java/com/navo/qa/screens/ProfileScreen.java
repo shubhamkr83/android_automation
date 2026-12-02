@@ -11,6 +11,7 @@ import java.util.Optional;
 import javax.imageio.ImageIO;
 
 import org.openqa.selenium.By;
+import org.openqa.selenium.NoSuchElementException;
 import org.openqa.selenium.OutputType;
 import org.openqa.selenium.Rectangle;
 
@@ -78,6 +79,75 @@ public class ProfileScreen extends BaseScreen {
 	/** Scrolls the field into view and returns its text. */
 	public String fieldText(Field field) {
 		return scrollToId(field.resourceId).getText();
+	}
+
+	/** Profile entry points below the user card. */
+	public enum Entry {
+		/** "Sell on Navo": opens the seller registration ({@code EditProfileActivity}). */
+		SELL("mbSell"),
+		/** KYC via WhatsApp: shown-check only, NEVER tapped (it opens WhatsApp). */
+		KYC("mbKyc"),
+		/** Parcel shortcut: opens the cart only when the app has a stored cart id ({@code ProfileFragment.kt:396-413}). */
+		PARCEL("mbParcel"),
+		/** Refer banner image; the {@code ivRefer} icon is {@code visibility="gone"}. */
+		REFER_BANNER("ivRefferBanner");
+
+		final String resourceId;
+		final By locator;
+
+		Entry(String resourceId) {
+			this.resourceId = resourceId;
+			this.locator = id(resourceId);
+		}
+	}
+
+	/**
+	 * True if the entry can be scrolled into view. {@code mbKyc} and {@code mbParcel} are {@code visibility="gone"}
+	 * in the 4.1.4 source layout with no code that shows them, so a build may not have them.
+	 */
+	public boolean hasEntry(Entry entry) {
+		new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(1));
+		try {
+			scrollToId(entry.resourceId);
+			return true;
+		} catch (NoSuchElementException e) {
+			return false;
+		}
+	}
+
+	public SellRegistrationScreen openSellOnNavo() {
+		tapEntry(Entry.SELL);
+		return new SellRegistrationScreen().waitLoaded();
+	}
+
+	public ReferScreen openReferBanner() {
+		tapEntry(Entry.REFER_BANNER);
+		return new ReferScreen().waitLoaded();
+	}
+
+	/** Taps the parcel shortcut expecting the cart, answering the cart-entry dialogs on the way. */
+	public CartScreen openParcelCart() {
+		return CartScreen.enter(() -> tapEntry(Entry.PARCEL));
+	}
+
+	/**
+	 * Taps the parcel shortcut expecting nothing to happen (no stored cart). True if, after {@code within}, neither
+	 * the cart nor a cart-entry dialog showed and Profile is still on screen.
+	 */
+	public boolean parcelTapStaysOnProfile(Duration within) {
+		tapEntry(Entry.PARCEL);
+		By[] cartSigns = Arrays.copyOf(CartInterruptions.ON_ENTRY, CartInterruptions.ON_ENTRY.length + 1);
+		cartSigns[cartSigns.length - 1] = CartScreen.LANDMARK;
+		return waitForAny(within, cartSigns).isEmpty() && isShown(TITLE, Duration.ofSeconds(3));
+	}
+
+	private void tapEntry(Entry entry) {
+		if (entry == Entry.KYC) {
+			throw new IllegalArgumentException("mbKyc opens WhatsApp and is never tapped");
+		}
+		new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(1));
+		scrollToId(entry.resourceId);
+		tap(entry.locator);
 	}
 
 	public SettingsScreen openSettings() {

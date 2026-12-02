@@ -1,0 +1,90 @@
+package com.navo.qa.screens;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebElement;
+
+import com.navo.qa.core.BaseScreen;
+
+/**
+ * "Sell on Navo" registration ({@code EditProfileActivity} → {@code UpdateProfileFragment}, {@code fragment_register}),
+ * opened from Profile's {@code mbSell}. Next ({@code btnNext}) only validates and moves on to the interests screen
+ * ({@code UpdateProfileFragment.kt:121-144}); nothing is saved before Finish on interests.
+ */
+public class SellRegistrationScreen extends BaseScreen {
+
+	private static final By NEXT = id("btnNext");
+	/** Toasts are exposed by UiAutomator2 as {@code android.widget.Toast} nodes while they show. */
+	private static final By TOAST = By.xpath("//android.widget.Toast");
+	/** {@code @string/enter_info} in {@code values-en} and {@code values} (Hindi). */
+	private static final Set<String> ENTER_INFO = Set.of("Please enter required info.", "प्लीज जरूरी इनफो डालो।");
+	private static final Duration TOAST_TIMEOUT = Duration.ofSeconds(5);
+
+	/** Fields Next requires (name, shop name, city); the app prefills them from the saved user. */
+	public enum RequiredField {
+		NAME("etName"), SHOP("etBizName"), CITY("etCity");
+
+		final String resourceId;
+		final By locator;
+
+		RequiredField(String resourceId) {
+			this.resourceId = resourceId;
+			this.locator = id(resourceId);
+		}
+	}
+
+	public SellRegistrationScreen waitLoaded() {
+		visible(RequiredField.SHOP.locator);
+		visible(NEXT);
+		return this;
+	}
+
+	/**
+	 * Required fields with no text. A {@code TextInputEditText} reports its hint as text while empty, so a field whose
+	 * text equals its hint counts as empty.
+	 */
+	public List<RequiredField> emptyRequiredFields() {
+		List<RequiredField> empty = new ArrayList<>();
+		for (RequiredField field : RequiredField.values()) {
+			if (isEmpty(scrollToId(field.resourceId))) {
+				empty.add(field);
+			}
+		}
+		return empty;
+	}
+
+	private static boolean isEmpty(WebElement field) {
+		String text = field.getText() == null ? "" : field.getText().trim();
+		String hint = field.getAttribute("hint");
+		return text.isEmpty() || (hint != null && text.equals(hint.trim()));
+	}
+
+	/** The field's current text (the hint when empty). */
+	public String text(RequiredField field) {
+		return scrollToId(field.resourceId).getText();
+	}
+
+	/** Replaces the field's text (in the form only: nothing is saved before Finish). */
+	public SellRegistrationScreen enter(RequiredField field, String value) {
+		scrollToId(field.resourceId);
+		type(field.locator, value);
+		hideKeyboard();
+		return this;
+	}
+
+	/** Taps Next while a required field is empty; true if the "enter required info" toast shows. */
+	public boolean nextShowsRequiredInfoToast() {
+		tap(NEXT);
+		return isShown(TOAST, TOAST_TIMEOUT) && ENTER_INFO.contains(textOf(TOAST).trim());
+	}
+
+	/** Taps Next with every required field filled; the app moves to the interests screen. */
+	public SellInterestsScreen next() {
+		tap(NEXT);
+		return new SellInterestsScreen().waitLoaded();
+	}
+}

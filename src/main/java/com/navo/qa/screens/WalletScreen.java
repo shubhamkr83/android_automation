@@ -33,4 +33,9 @@ public class WalletScreen extends BaseScreen {
 	public boolean isLoaded(Duration within) {
 		return isShown(LANDMARK, within);
 	}
+
+	/** Text of the wallet balance ({@code tvWalletBalance}). */
+	public String balanceText() {
+		return visible(LANDMARK).getText();
+	}
 }

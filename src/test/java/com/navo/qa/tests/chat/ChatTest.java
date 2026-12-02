@@ -10,6 +10,7 @@ import com.navo.qa.core.AppControl;
 import com.navo.qa.flows.LoginFlow;
 import com.navo.qa.screens.ChatScreen;
 import com.navo.qa.screens.HomeScreen;
+import com.navo.qa.screens.ReferScreen;
 import com.navo.qa.tests.BaseTest;
 
 public class ChatTest extends BaseTest {
@@ -46,5 +47,33 @@ public class ChatTest extends BaseTest {
 
 		HomeScreen home = chat.close();
 		assertTrue(home.bottomNav().isShown(), "Back on Home after closing chat");
+	}
+
+	/** "refer" gets a link card to {@code https://bizup.app/refer-earn} ({@code ChatSampleResponder.kt:58-61}). */
+	@Test(groups = { "regression" }, description = "CHAT-03: 'refer' link card opens Refer & earn")
+	public void referCardLinkOpensReferEarn() {
+		LoginFlow.ensureLoggedIn().waitLoaded();
+		AppControl.openDeepLink("https://bizup.app/chat?source=home");
+		ChatScreen chat = new ChatScreen().waitLoaded();
+		chat.startNewChatIfAvailable();
+
+		chat.sendCannedKeyword("refer");
+		assertTrue(chat.linkCardLabel().contains("Refer"), "Link card offers Refer & earn");
+		ReferScreen refer = chat.openReferLinkCard();
+		assertTrue(refer.hasCountPill(), "Refer & earn shows its referral count pill");
+	}
+
+	/** Only "Call me" is tapped; the card's WhatsApp and video-call actions never are. */
+	@Test(groups = { "regression" }, description = "CHAT-04: 'expert' card renders; Call me gets a local reply")
+	public void expertCardShowsCallMeReply() {
+		LoginFlow.ensureLoggedIn().waitLoaded();
+		AppControl.openDeepLink("https://bizup.app/chat?source=home");
+		ChatScreen chat = new ChatScreen().waitLoaded();
+		chat.startNewChatIfAvailable();
+
+		chat.sendCannedKeyword("expert");
+		assertTrue(chat.showsExpertCard(), "Expert card with name and two actions");
+		chat.tapExpertCallMe();
+		assertTrue(chat.showsCallbackReply(), "'expert will call you' reply after Call me");
 	}
 }

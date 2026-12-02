@@ -43,6 +43,24 @@ public class ChatScreen extends BaseScreen {
 	 */
 	private static final Set<String> CANNED_KEYWORDS = Set.of("offer", "refer", "expert", "trust", "video", "collection", "reorder");
 
+	/** Link card ({@code item_chat_navigate}): the whole row opens the CTA link through {@code ChatLinkRouter}. */
+	private static final By LINK_CARD = id("navRow");
+	private static final By LINK_LABEL = id("tvNavLabel");
+	/**
+	 * Expert hand-off card ({@code item_chat_expert}). Outside a video-call window (the sample expert has no
+	 * {@code videoCallLink}) the primary action is WhatsApp and the secondary one "Call me" ({@code ChatAdapter.kt:550-566}).
+	 * Only the secondary action is ever tapped, and only after its label reads {@link #CALL_ME_LABEL}.
+	 */
+	private static final By EXPERT_NAME = id("tvExpertName");
+	private static final By EXPERT_PRIMARY = id("btnExpertPrimary");
+	private static final By EXPERT_SECONDARY = id("btnExpertSecondary");
+	private static final By EXPERT_SECONDARY_LABEL = id("tvExpertSecondary");
+	/** {@code @string/neha_call_me}; defined only in the default {@code values}, so the same in both languages. */
+	private static final String CALL_ME_LABEL = "Mujhe call karein";
+	/** Local reply of {@code ChatViewModel.requestCallback()} ("Theek hai! Hamare expert aapko jaldi call karenge."). */
+	private static final By CALLBACK_REPLY = textContains("aapko jaldi call");
+	private static final Duration REPLY_TIMEOUT = Duration.ofSeconds(20);
+
 	public ChatScreen waitLoaded() {
 		visible(MESSAGES);
 		return this;
@@ -96,6 +114,42 @@ public class ChatScreen extends BaseScreen {
 		tap(SEND);
 		waitFor().until(d -> !keyword.equals(visible(MESSAGE_INPUT).getText().trim()));
 		waitFor().until(d -> d.findElements(BUBBLE_TEXT).stream().anyMatch(e -> keyword.equals(e.getText())));
+	}
+
+	/** Label of the link card that appeared after the last canned keyword; waits for the card. */
+	public String linkCardLabel() {
+		visible(LINK_CARD);
+		return textOf(LINK_LABEL);
+	}
+
+	/** Taps the link card whose CTA is the Refer &amp; earn page ("refer" keyword) and waits for that screen. */
+	public ReferScreen openReferLinkCard() {
+		tap(LINK_CARD);
+		return new ReferScreen().waitLoaded();
+	}
+
+	/** True when the expert card shows with its name and both action buttons (nothing is tapped). */
+	public boolean showsExpertCard() {
+		return isShown(EXPERT_NAME, REPLY_TIMEOUT) && isShown(EXPERT_PRIMARY, Duration.ofSeconds(3))
+				&& isShown(EXPERT_SECONDARY, Duration.ofSeconds(3));
+	}
+
+	/**
+	 * Taps the expert card's "Call me" action. Refuses (throws without tapping) when the secondary action is not
+	 * "Call me": in a video-call window the buttons are video call and WhatsApp, which must never be tapped.
+	 */
+	public void tapExpertCallMe() {
+		String label = textOf(EXPERT_SECONDARY_LABEL).trim();
+		if (!CALL_ME_LABEL.equals(label)) {
+			throw new IllegalStateException("Expert card's second action reads '" + label + "', not '" + CALL_ME_LABEL
+					+ "'; not tapping (video call / WhatsApp actions are off limits)");
+		}
+		tap(EXPERT_SECONDARY);
+	}
+
+	/** True once the local "expert will call you" reply shows. */
+	public boolean showsCallbackReply() {
+		return isShown(CALLBACK_REPLY, REPLY_TIMEOUT);
 	}
 
 	/** Waits up to {@code within} for the bot reply count to exceed {@code before}; false if it does not. */
