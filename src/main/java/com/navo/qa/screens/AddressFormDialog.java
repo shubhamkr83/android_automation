@@ -1,0 +1,77 @@
+package com.navo.qa.screens;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.openqa.selenium.By;
+import org.openqa.selenium.TimeoutException;
+
+import com.navo.qa.core.BaseScreen;
+
+/**
+ * Address form ({@code AddressFormDialogFragment}, {@code address_form_layout}), opened from Profile's edit-details
+ * pencil. Read-only: never tap Save ({@code btnSaveContinue}), which updates the account's address. The form has no
+ * close icon of its own (only the shop-name step has {@code ivCloseShopName}); the dialog is cancelable, so Back
+ * closes it without saving.
+ */
+public class AddressFormDialog extends BaseScreen {
+
+	/** Save button: asserted present, never tapped. */
+	private static final By SAVE = id("btnSaveContinue");
+
+	/**
+	 * The fields Save requires ({@code AddressFormDialogFragment.kt:161}). Prefilled from the account: shop from
+	 * {@code userPreferences.shopName}, the rest from the saved cart address ({@code observeCartAddress}); city and
+	 * state are then refreshed from the pincode serviceability check.
+	 */
+	public enum RequiredField {
+		SHOP("etShop"), ROAD("etRoad"), PINCODE("etPincode"), CITY("etCity"), STATE("etState");
+
+		final By locator;
+
+		RequiredField(String resourceId) {
+			this.locator = id(resourceId);
+		}
+	}
+
+	public AddressFormDialog waitLoaded() {
+		visible(RequiredField.ROAD.locator);
+		return this;
+	}
+
+	public boolean hasSaveButton() {
+		return isShown(SAVE, Duration.ofSeconds(5));
+	}
+
+	/**
+	 * Waits up to {@code within} for every required field to show text (the prefill arrives from an API call), then
+	 * returns the ones still empty. The fields have no hint, so an empty field reads as "".
+	 */
+	public List<RequiredField> emptyRequiredFieldsAfter(Duration within) {
+		try {
+			waitFor(within).until(d -> emptyRequiredFields().isEmpty());
+		} catch (TimeoutException e) {
+			// Not a failure here: the caller asserts on the returned list, which names the empty fields.
+		}
+		return emptyRequiredFields();
+	}
+
+	private List<RequiredField> emptyRequiredFields() {
+		List<RequiredField> empty = new ArrayList<>();
+		for (RequiredField field : RequiredField.values()) {
+			if (textOf(field.locator).trim().isEmpty()) {
+				empty.add(field);
+			}
+		}
+		return empty;
+	}
+
+	/** Closes the form with Back (no save) and returns Profile. */
+	public ProfileScreen close() {
+		hideKeyboard();
+		back();
+		waitGone(RequiredField.ROAD.locator);
+		return new ProfileScreen().waitLoaded();
+	}
+}
