@@ -36,6 +36,10 @@ public final class DriverFactory {
 		AndroidDriver driver = platform == Platform.BROWSERSTACK ? createBrowserStack() : createLocal(cfg);
 		// Explicit waits only (see BaseScreen); an implicit wait would silently stretch every negative check.
 		driver.manage().timeouts().implicitlyWait(Duration.ZERO);
+		// Listing pages run per-second countdown timers and marquees, so the UI is never idle: UiAutomator then waits
+		// its full idle timeout before every lookup, misses elements and eventually crashes ("could not get idle
+		// state", "socket hang up" on device). Explicit waits in BaseScreen handle settling instead.
+		driver.setSetting(io.appium.java_client.Setting.WAIT_FOR_IDLE_TIMEOUT, 0);
 		log.info("Driver started on {} (session {})", platform, driver.getSessionId());
 		return driver;
 	}
