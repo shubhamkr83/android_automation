@@ -13,6 +13,7 @@ import org.testng.annotations.Test;
 import com.navo.qa.core.AppControl;
 import com.navo.qa.flows.LoginFlow;
 import com.navo.qa.screens.AddressFormDialog;
+import com.navo.qa.screens.AddressFormDialog.RequiredField;
 import com.navo.qa.screens.ProfileScreen;
 import com.navo.qa.screens.ProfileScreen.Field;
 import com.navo.qa.screens.ProfileScreen.Language;
@@ -37,6 +38,11 @@ public class ProfileTest extends BaseTest {
 	/**
 	 * The app language is saved on the device, so a run that stops in Hindi would break every later test that reads
 	 * English text: English is restored on failure, and a restore failure is attached to the original one.
+	 *
+	 * <p>Known app defect (build 4.1.4, seen on device Dec 2026): when the app was cold-started in English, tapping
+	 * Hindi saves the choice and relaunches to Home, but the static strings stay English (Profile still reads "Your
+	 * Profile", also after reopening it) until the next cold start. Switching after a Hindi cold start works. This
+	 * test then fails at "Profile title after choosing Hindi", which is the defect, not a wait problem.
 	 */
 	@Test(groups = "regression", description = "PROF-02: Hindi from Profile re-renders strings; English switches back")
 	public void languageSwitchChangesStrings() {
@@ -83,7 +89,10 @@ public class ProfileTest extends BaseTest {
 	/**
 	 * Validation is not exercised: the form checks its required fields only inside the Save click handler
 	 * ({@code AddressFormDialogFragment.kt:154-165}, a toast), and Save ({@code btnSaveContinue}) must never be
-	 * tapped. The test checks the dialog opens with every required field prefilled and closes without saving.
+	 * tapped. The test checks the dialog shows every required field and Save, that the fields the account has data
+	 * for (its saved delivery address) are prefilled, and that it closes without saving. Shop name is only required
+	 * to be shown: it is prefilled from the locally stored shop name, which the test account does not have (empty
+	 * on device, Dec 2026), and the account's data is not the test's to change.
 	 */
 	@Test(groups = "regression", description = "PROF-03: Edit details opens the address form prefilled; closes without saving")
 	public void editDetailsDialogValidates() {
@@ -91,8 +100,9 @@ public class ProfileTest extends BaseTest {
 		AddressFormDialog form = profile.openEditDetails();
 
 		assertTrue(form.hasSaveButton(), "Save button shown on the address form");
-		assertEquals(form.emptyRequiredFieldsAfter(Duration.ofSeconds(15)), Collections.emptyList(),
-				"Required fields prefilled from the account (shop name and saved address)");
+		assertEquals(form.requiredFieldsNotShown(), Collections.emptyList(), "Required fields shown on the address form");
+		assertEquals(form.emptyFieldsAfter(Duration.ofSeconds(15), RequiredField.SAVED_ADDRESS), Collections.emptyList(),
+				"Saved-address fields prefilled from the account");
 
 		form.close().waitContent();
 	}

@@ -30,10 +30,13 @@ public class ChatScreen extends BaseScreen {
 	/** Bot replies: a block ({@code item_chat_block}: offers, collections, trust...) or a card ({@code item_bot_card}). */
 	private static final By BOT_BLOCK = id("tvBlockTitle");
 	private static final By BOT_CARD = id("card");
+	/**
+	 * Thumbs up/down row under each bot text answer (seen on build 4.1.4: "offer" gets a text bubble with this row,
+	 * then the offers block). The opening line has none, so a fresh chat starts at zero.
+	 */
+	private static final By BOT_FEEDBACK = id("feedbackRow");
 	/** Text of a user or bot bubble ({@code item_user_message} and {@code item_bot_message} share this id). */
 	private static final By BUBBLE_TEXT = id("textMessage");
-	/** Hint of {@code messageInput}; UiAutomator reports it as the text of an empty field. */
-	private static final String INPUT_HINT = "Type a message...";
 	/**
 	 * Keywords {@code ChatSampleResponder} answers locally in debug builds. Anything else goes to the chatbot backend
 	 * (logged server-side), so it is never sent from a test.
@@ -71,14 +74,19 @@ public class ChatScreen extends BaseScreen {
 		return new HomeScreen().waitLoaded();
 	}
 
-	/** Bot blocks and cards currently on screen (the list is virtualised, so this is the visible part). */
+	/**
+	 * Bot answers, blocks and cards currently on screen (the list is virtualised, so this is the visible part). After
+	 * a new chat only the opener is listed, so anything counted after sending appeared after the user's bubble.
+	 */
 	public int botReplyCount() {
-		return all(BOT_BLOCK).size() + all(BOT_CARD).size();
+		return all(BOT_FEEDBACK).size() + all(BOT_BLOCK).size() + all(BOT_CARD).size();
 	}
 
 	/**
 	 * Sends one of the debug canned keywords and waits until the input is cleared and the user's bubble shows it.
-	 * Anything outside the allow-list is rejected so free text can never reach the chatbot backend.
+	 * Anything outside the allow-list is rejected so free text can never reach the chatbot backend. "Cleared" means
+	 * the field no longer holds the keyword: an empty field reports its hint as text, and the hint differs by build
+	 * ("Message likhein…" on 4.1.4).
 	 */
 	public void sendCannedKeyword(String keyword) {
 		if (!CANNED_KEYWORDS.contains(keyword)) {
@@ -86,10 +94,7 @@ public class ChatScreen extends BaseScreen {
 		}
 		type(MESSAGE_INPUT, keyword);
 		tap(SEND);
-		waitFor().until(d -> {
-			String shown = visible(MESSAGE_INPUT).getText();
-			return shown.isEmpty() || shown.equals(INPUT_HINT);
-		});
+		waitFor().until(d -> !keyword.equals(visible(MESSAGE_INPUT).getText().trim()));
 		waitFor().until(d -> d.findElements(BUBBLE_TEXT).stream().anyMatch(e -> keyword.equals(e.getText())));
 	}
 

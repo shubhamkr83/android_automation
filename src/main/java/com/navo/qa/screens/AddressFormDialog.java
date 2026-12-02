@@ -2,7 +2,10 @@ package com.navo.qa.screens;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.TimeoutException;
@@ -28,6 +31,12 @@ public class AddressFormDialog extends BaseScreen {
 	public enum RequiredField {
 		SHOP("etShop"), ROAD("etRoad"), PINCODE("etPincode"), CITY("etCity"), STATE("etState");
 
+		/**
+		 * Fields prefilled from the account's saved delivery address. Shop is not among them: it comes from the
+		 * locally stored shop name, which an account may not have.
+		 */
+		public static final Set<RequiredField> SAVED_ADDRESS = EnumSet.of(ROAD, PINCODE, CITY, STATE);
+
 		final By locator;
 
 		RequiredField(String resourceId) {
@@ -44,22 +53,33 @@ public class AddressFormDialog extends BaseScreen {
 		return isShown(SAVE, Duration.ofSeconds(5));
 	}
 
+	/** Required fields that are not on screen (absent or not displayed). */
+	public List<RequiredField> requiredFieldsNotShown() {
+		List<RequiredField> missing = new ArrayList<>();
+		for (RequiredField field : RequiredField.values()) {
+			if (all(field.locator).stream().noneMatch(e -> e.isDisplayed())) {
+				missing.add(field);
+			}
+		}
+		return missing;
+	}
+
 	/**
-	 * Waits up to {@code within} for every required field to show text (the prefill arrives from an API call), then
+	 * Waits up to {@code within} for each of {@code fields} to show text (the prefill arrives from an API call), then
 	 * returns the ones still empty. The fields have no hint, so an empty field reads as "".
 	 */
-	public List<RequiredField> emptyRequiredFieldsAfter(Duration within) {
+	public List<RequiredField> emptyFieldsAfter(Duration within, Collection<RequiredField> fields) {
 		try {
-			waitFor(within).until(d -> emptyRequiredFields().isEmpty());
+			waitFor(within).until(d -> emptyFields(fields).isEmpty());
 		} catch (TimeoutException e) {
 			// Not a failure here: the caller asserts on the returned list, which names the empty fields.
 		}
-		return emptyRequiredFields();
+		return emptyFields(fields);
 	}
 
-	private List<RequiredField> emptyRequiredFields() {
+	private List<RequiredField> emptyFields(Collection<RequiredField> fields) {
 		List<RequiredField> empty = new ArrayList<>();
-		for (RequiredField field : RequiredField.values()) {
+		for (RequiredField field : fields) {
 			if (textOf(field.locator).trim().isEmpty()) {
 				empty.add(field);
 			}
