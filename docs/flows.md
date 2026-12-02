@@ -66,8 +66,8 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | CART-10 | Cart item opens its product page | P1 | regression | Automated (`CartMathTest.cartItemOpensMatchingPdp`) |
 | CART-11 | Payment page bill adds up | P1 | regression | Automated (`CartMathTest.paymentPageBillAddsUp`; never taps Pay) |
 | CART-12 | Milestone coupons apply and drop with cart value | P1 | regression | Written (`MilestoneTest.milestoneCouponsApplyAndRemoveWithCartValue`); build-up to the ₹400 tier passed on device, full run not yet green (Home feed / cart load timeouts on a slow network) |
-| CART-13 | View Parcel amount matches the cart on every page | P1 | regression | Automated (`MilestoneTest.viewParcelAmountMatchesCartOnAllPages`) |
-| CART-14 | Milestone pill and Offers sheet beside View Parcel | P1 | regression | Automated (`MilestoneTest.milestoneDetailsShownBesideViewParcel`) |
+| CART-13 | View Parcel amount matches the cart on every page | P1 | regression | Automated (`MilestoneTest.viewParcelAmountMatchesCartOnAllPages`); FAILING on app bug #11 (discounted cart) |
+| CART-14 | Milestone pill and Offers sheet beside View Parcel | P1 | regression | Automated (`MilestoneTest.milestoneDetailsShownBesideViewParcel`); FAILING on app bug #12 (discounted cart) |
 | ORD-01 | Orders list / empty state | P1 | smoke | Automated (`OrdersTest.ordersShowRowsOrEmptyState`) |
 | ORD-02 | Order detail | P1 | regression | Automated (`OrdersTest.orderDetailShowsStatus`) |
 | ORD-03 | Exchange request up to Submit | P2 | regression | Needs fixture |
@@ -878,7 +878,7 @@ Must check:
 Do NOT do: tap Place Order or Pay; tap anything in the Offers sheet; apply other coupons. Never tap Pay; never save an address.
 
 ## Flow: CART-13 View Parcel amount matches the cart on every page
-Suite: regression · Priority: P1 · Status: Automated (`MilestoneTest.viewParcelAmountMatchesCartOnAllPages`)
+Suite: regression · Priority: P1 · Status: Automated (`MilestoneTest.viewParcelAmountMatchesCartOnAllPages`); FAILING on app bug #11 (discounted cart)
 Start from: cart with at least 1 item (added from Home when empty)
 Preconditions: logged in; cart writes allowed
 
@@ -897,7 +897,7 @@ Do NOT do: tap Add on the product page, tap Place Order. Never tap Pay; never sa
 Source: `CartBarController`, `res/layout/view_cart_bar.xml`
 
 ## Flow: CART-14 Milestone pill and Offers sheet beside View Parcel
-Suite: regression · Priority: P1 · Status: Automated (`MilestoneTest.milestoneDetailsShownBesideViewParcel`)
+Suite: regression · Priority: P1 · Status: Automated (`MilestoneTest.milestoneDetailsShownBesideViewParcel`); FAILING on app bug #12 (discounted cart)
 Start from: cart with at least 1 item
 Preconditions: logged in; cart writes allowed
 
@@ -1336,3 +1336,9 @@ Fixtures to arrange with backend / product:
 10. **Language switch does not apply after a cold start in English** (seen on device, 4.1.4 debug on Galaxy A20):
     Profile → Hindi saves the choice and reloads to Home, but text stays English (even on reopening Profile) until
     the app is fully restarted. Switching after a cold start in Hindi works. Blocks PROF-02.
+11. **"View Parcel" amount differs between pages when an item is discounted** (seen on device 2026-12-03, 4.1.4 debug):
+    with a 10%-off item in the cart, the cart Total Price (MRP) is ₹18,630 and Home's "View Parcel" shows ₹18,630, but
+    Search's "View Parcel" shows ₹17,466 (sum of discounted item lines). Product decision: the MRP Total is correct.
+    Caught by CART-13.
+12. **Milestone pill counts from the discounted total, not the MRP Total**: Home showed "Unlock extra ₹400 OFF / Shop
+    for ₹7,534 more" (₹25,000 − ₹17,466) beside a "View Parcel ₹18,630" pill. Expected ₹6,370 more. Caught by CART-14.
