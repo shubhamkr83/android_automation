@@ -1,6 +1,7 @@
 package com.navo.qa.core;
 
 import java.math.BigDecimal;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Matcher;
@@ -105,6 +106,25 @@ public final class Milestones {
 			throw new IllegalStateException("Bill shows " + found.size() + " coupon lines: " + bill);
 		}
 		return found.stream().findFirst();
+	}
+
+	/**
+	 * Checks the coupon amounts (0 = none) seen while items were removed, starting with the one before the first
+	 * removal: they must never rise, and if the first was a coupon, a strictly lower tier (or none) must show up.
+	 * Returns the problem, or empty when the sequence is fine.
+	 */
+	public static Optional<String> removalProblem(List<Integer> couponsSeen) {
+		for (int i = 1; i < couponsSeen.size(); i++) {
+			if (couponsSeen.get(i) > couponsSeen.get(i - 1)) {
+				return Optional.of("Coupon rose from " + couponsSeen.get(i - 1) + " to " + couponsSeen.get(i)
+						+ " while removing items: " + couponsSeen);
+			}
+		}
+		if (!couponsSeen.isEmpty() && couponsSeen.get(0) > 0 && Collections.min(couponsSeen) >= couponsSeen.get(0)) {
+			return Optional.of("Coupon never dropped below " + couponsSeen.get(0) + " while removing items: "
+					+ couponsSeen);
+		}
+		return Optional.empty();
 	}
 
 	/** Indian digit grouping as the app shows rupees: 195860 → "1,95,860", 4140 → "4,140". */

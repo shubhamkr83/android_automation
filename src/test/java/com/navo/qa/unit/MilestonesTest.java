@@ -1,6 +1,7 @@
 package com.navo.qa.unit;
 
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertTrue;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -85,5 +86,15 @@ public class MilestonesTest {
 		assertEquals(Milestones.formatInr(10_860), "10,860");
 		assertEquals(Milestones.formatInr(1_95_860), "1,95,860");
 		assertEquals(Milestones.formatInr(12_34_56_789), "12,34,56,789");
+	}
+
+	@Test
+	public void removalSequenceMustNotRiseAndMustDropFromItsTopCoupon() {
+		assertEquals(Milestones.removalProblem(List.of(400, 400, 250, 0)), Optional.empty());
+		assertEquals(Milestones.removalProblem(List.of(250, 250, 0)), Optional.empty());
+		assertEquals(Milestones.removalProblem(List.of(0, 0)), Optional.empty());
+		assertTrue(Milestones.removalProblem(List.of(400, 250, 400, 0)).isPresent(), "a rise fails");
+		assertTrue(Milestones.removalProblem(List.of(0, 250)).isPresent(), "a rise from none fails");
+		assertTrue(Milestones.removalProblem(List.of(400, 400, 400)).isPresent(), "no drop fails");
 	}
 }

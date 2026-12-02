@@ -10,7 +10,7 @@ and produce an Extent HTML report with an optional email summary.
 
 ## Coverage
 
-Full catalogue of app flows (73, with priority, suite, status, last safe step and source references): [docs/flows.md](docs/flows.md).
+Full catalogue of app flows (76, with priority, suite, status, last safe step and source references): [docs/flows.md](docs/flows.md).
 
 | Test | Flow | Suite |
 |---|---|---|

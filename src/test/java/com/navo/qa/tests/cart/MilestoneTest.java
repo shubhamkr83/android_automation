@@ -57,13 +57,13 @@ public class MilestoneTest extends BaseTest {
 
 		TreeSet<Integer> applied = new TreeSet<>();
 		cart = addProductAndOpenCart();
-		BigDecimal value = checkCoupon(cart.bill(), applied, "after adding the first product");
+		BigDecimal value = checkCoupon(cart.billWithSettledCoupon(), applied, "after adding the first product");
 		for (int step = 2; step <= MAX_BUILD_STEPS && value.compareTo(BUILD_TARGET) < 0; step++) {
 			if (step % 2 == 0 && cart.raiseAQuantityToMax()) {
 				value = checkCoupon(cart.billAfterChange(value), applied, "step " + step + ": quantity raised");
 			} else {
 				cart = addProductAndOpenCart();
-				value = checkCoupon(cart.bill(), applied, "step " + step + ": product added");
+				value = checkCoupon(cart.billWithSettledCoupon(), applied, "step " + step + ": product added");
 			}
 		}
 		assertTrue(applied.containsAll(REQUIRED_COUPONS), "Build-up reached tiers " + REQUIRED_COUPONS
@@ -71,20 +71,22 @@ public class MilestoneTest extends BaseTest {
 
 		BigDecimal firstThreshold = BigDecimal.valueOf(Milestones.TIERS.stream().filter(Tier::isCoupon)
 				.findFirst().orElseThrow().threshold());
-		Optional<Tier> top = Milestones.couponFor(value);
-		boolean downgraded = false;
+		List<Integer> couponsSeen = new ArrayList<>();
+		couponsSeen.add(Milestones.couponFor(value).map(Tier::discount).orElse(0));
 		for (int removed = 1; value.compareTo(firstThreshold) >= 0; removed++) {
 			if (cart.billItemCount() == 1) {
 				cart.removeFirstItem();
 				assertTrue(cart.hasEmptyState(), "Cart empty after removing its last item");
 				value = BigDecimal.ZERO;
+				couponsSeen.add(0);
 				break;
 			}
 			cart.removeFirstItem();
-			value = checkCoupon(cart.billAfterChange(value), new TreeSet<>(), "removal " + removed);
-			downgraded |= !Milestones.couponFor(value).equals(top);
+			Bill bill = cart.billAfterChange(value);
+			value = checkCoupon(bill, new TreeSet<>(), "removal " + removed);
+			couponsSeen.add(Milestones.appliedCoupon(bill).map(c -> c.amount().intValueExact()).orElse(0));
 		}
-		assertTrue(downgraded || value.signum() == 0, "Removals dropped the cart below its top coupon tier");
+		assertEquals(Milestones.removalProblem(couponsSeen), Optional.empty(), "Coupons seen while removing items");
 		assertTrue(value.compareTo(firstThreshold) < 0, "Removals took the cart below the first coupon tier");
 	}
 
@@ -169,7 +171,7 @@ public class MilestoneTest extends BaseTest {
 		CartScreen cart = CartFlow.cartWithItems(1);
 		int items = cart.itemCount();
 		BigDecimal value = cart.bill().required(Bill.Role.ITEMS_TOTAL);
-		cart.items(); // back to the list top, where the first item's image is
+		cart.toListTop(); // reading the bill left the list at its end; the first item's image is at the top
 		ProductScreen product = cart.openFirstItemProduct();
 		return new CartReading(value, items, product.cartItemsShown(items));
 	}

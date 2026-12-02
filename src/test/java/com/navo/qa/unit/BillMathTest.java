@@ -37,6 +37,9 @@ public class BillMathTest {
 		assertEquals(BillMath.signedAmount("−₹12.5"), new BigDecimal("-12.5"));
 		assertEquals(BillMath.signedAmount("FREE"), BigDecimal.ZERO);
 		assertEquals(BillMath.signedAmount("₹0"), BigDecimal.ZERO);
+		assertEquals(BillMath.signedAmount("₹-250"), new BigDecimal("-250"));
+		assertEquals(BillMath.signedAmount("₹1,00,000"), new BigDecimal("100000"));
+		assertEquals(BillMath.signedAmount("- ₹1,95,860.50"), new BigDecimal("-195860.50"));
 	}
 
 	@Test
@@ -44,6 +47,9 @@ public class BillMathTest {
 		assertThrows(IllegalArgumentException.class, () -> BillMath.signedAmount("Apply"));
 		assertThrows(IllegalArgumentException.class, () -> BillMath.signedAmount(""));
 		assertThrows(IllegalArgumentException.class, () -> BillMath.signedAmount(null));
+		assertThrows(IllegalArgumentException.class, () -> BillMath.signedAmount("₹130 / 10 Pcs"));
+		assertThrows(IllegalArgumentException.class, () -> BillMath.signedAmount("₹100 ₹200"));
+		assertThrows(IllegalArgumentException.class, () -> BillMath.signedAmount("₹"));
 	}
 
 	@Test

@@ -3,6 +3,8 @@ package com.navo.qa.core;
 import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Bill arithmetic, kept free of the driver so it can be unit-tested. Amounts are compared within
@@ -13,12 +15,15 @@ public final class BillMath {
 	/** Rounding allowance between a shown total and the sum of the shown lines. */
 	public static final BigDecimal TOLERANCE = BigDecimal.ONE;
 	private static final String FREE = "FREE";
+	/** One amount: an optional minus before or after the rupee sign, then digits with optional grouping and decimals. */
+	private static final Pattern AMOUNT = Pattern
+			.compile("^([-−])?\\s*₹?\\s*([-−])?(\\d[\\d,]*(?:\\.\\d+)?)$");
 
 	private BillMath() {
 	}
 
 	/**
-	 * Signed amount of a bill value as shown: "₹1,300" = 1300, "- ₹250" / "-₹250" / "−₹250" = -250, "FREE" = 0.
+	 * Signed amount of a bill value as shown: "₹1,300" = 1300, "- ₹250" / "-₹250" / "−₹250" = -250, "₹-250" = -250, "FREE" = 0.
 	 * Fails on text that is none of these, so an unexpected value cannot be read as zero.
 	 */
 	public static BigDecimal signedAmount(String shown) {
@@ -26,12 +31,12 @@ public final class BillMath {
 		if (FREE.equalsIgnoreCase(text)) {
 			return BigDecimal.ZERO;
 		}
-		String number = text.replaceAll("[^0-9.]", "").replaceAll("^\\.+|\\.+$", "");
-		if (!number.matches("\\d+(\\.\\d+)?")) {
+		Matcher m = AMOUNT.matcher(text);
+		if (!m.matches()) {
 			throw new IllegalArgumentException("Not a bill amount: '" + shown + "'");
 		}
-		BigDecimal amount = new BigDecimal(number);
-		return text.startsWith("-") || text.startsWith("−") ? amount.negate() : amount;
+		BigDecimal amount = new BigDecimal(m.group(3).replace(",", ""));
+		return m.group(1) != null || m.group(2) != null ? amount.negate() : amount;
 	}
 
 	public static BigDecimal sum(Collection<BigDecimal> amounts) {

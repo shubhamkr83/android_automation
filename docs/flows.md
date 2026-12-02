@@ -802,6 +802,7 @@ Steps:
 Must check:
 - Each line amount = price × pieces × sets; line amounts sum to Total Price; item rows read = bill item count `(N items)`
 - Total Price + delivery − discounts/coupons = Gross Amount; Gross + GST = Final Amount (±₹1; GST rate never assumed)
+- Note: "items + adjustments = Gross" checks the app's own on-device arithmetic; only Final Amount (server `totalPayable`) is independent
 - Any other ₹ value in the bill block fails the test as an unmapped row
 
 Do NOT do: tap Place Order, change quantities, apply coupons. Never tap Pay; never save an address.
@@ -838,6 +839,7 @@ Steps:
 
 Must check:
 - Bill rows add up as in CART-09 (±₹1); header total = cart Final Amount
+- Note: "items + adjustments = Gross" checks the app's own on-device arithmetic; only Final (server `totalPayable`) is independent
 - Advance (0 when hidden) + Pay on Delivery = total − NCash; "To Pay" = advance when both show
 
 Do NOT do: tap `mbPay` on payment details ⛔ ("Pay now" / "Confirm Order"; with NCash covering the bill it confirms the order at once). Never save an address.

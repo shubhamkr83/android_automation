@@ -19,6 +19,8 @@ import org.openqa.selenium.support.ui.ExpectedConditions;
 import com.navo.qa.core.BaseScreen;
 import com.navo.qa.core.Bill;
 import com.navo.qa.core.BillMath;
+import com.navo.qa.core.Milestones;
+import com.navo.qa.core.Milestones.Tier;
 
 /**
  * Cart ({@code PaymentWebviewFragment}, {@code webview_fragment}): a native list ({@code rvHome}, item rows
@@ -530,7 +532,7 @@ public class CartScreen extends BaseScreen {
 	}
 
 	/** Drags the list back to its top (UiScrollable gives up on this list over long distances). */
-	private void toListTop() {
+	public void toListTop() {
 		for (int i = 0; i < MAX_ITEM_PAGES && !isPresent(id(LIST_TOP_ID)); i++) {
 			dragListBackward(LIST, 0.6);
 		}
@@ -539,13 +541,29 @@ public class CartScreen extends BaseScreen {
 
 	/**
 	 * The bill once its items total no longer reads {@code previousItemsTotal} (the cart re-fetches its bill after a
-	 * quantity change or removal). Fails if it still does after {@code BILL_UPDATE_TIMEOUT}.
+	 * quantity change or removal) and its coupon is the one Milestones expects for that total (the coupon can arrive
+	 * in a later response). Fails if that is not so after {@code BILL_UPDATE_TIMEOUT}.
 	 */
 	public Bill billAfterChange(BigDecimal previousItemsTotal) {
-		return waitFor(BILL_UPDATE_TIMEOUT).withMessage("Cart Total Price still " + previousItemsTotal).until(d -> {
+		return waitFor(BILL_UPDATE_TIMEOUT).withMessage("Cart bill still on Total Price " + previousItemsTotal
+				+ " or without its milestone coupon").until(d -> {
+					Bill bill = bill();
+					return bill.required(Bill.Role.ITEMS_TOTAL).compareTo(previousItemsTotal) != 0
+							&& couponSettled(bill) ? bill : null;
+				});
+	}
+
+	/** The bill once its coupon is the one Milestones expects for its Total Price (see billAfterChange). */
+	public Bill billWithSettledCoupon() {
+		return waitFor(BILL_UPDATE_TIMEOUT).withMessage("Cart bill never showed its milestone coupon").until(d -> {
 			Bill bill = bill();
-			return bill.required(Bill.Role.ITEMS_TOTAL).compareTo(previousItemsTotal) != 0 ? bill : null;
+			return couponSettled(bill) ? bill : null;
 		});
+	}
+
+	private static boolean couponSettled(Bill bill) {
+		Optional<Integer> expected = Milestones.couponFor(bill.required(Bill.Role.ITEMS_TOTAL)).map(Tier::discount);
+		return Milestones.appliedCoupon(bill).map(c -> c.amount().intValueExact()).equals(expected);
 	}
 
 	/**
