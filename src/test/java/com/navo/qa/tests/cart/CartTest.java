@@ -3,6 +3,7 @@ package com.navo.qa.tests.cart;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertTrue;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.OptionalInt;
 
@@ -69,5 +70,34 @@ public class CartTest extends BaseTest {
 
 		cart = details.editItems();
 		assertTrue(cart.hasPlaceOrder(), "Back in the cart after Edit items");
+	}
+
+	@Test(groups = { "regression" }, description = "CART-05: applying a coupon lowers the cart's payable total; removing it restores the total")
+	public void couponApplyAndRemoveChangesTotal() {
+		CartScreen cart = CartFlow.homeWithCartItem().openCart();
+		assertTrue(cart.hasItems(), "Cart lists at least one item");
+
+		CartScreen.CouponStrip strip = cart.couponStrip();
+		if (strip == CartScreen.CouponStrip.APPLIED) {
+			// Left applied by an earlier, interrupted run: start from the un-couponed total.
+			cart.removeCoupon();
+			strip = cart.couponStrip();
+		}
+		if (strip != CartScreen.CouponStrip.APPLY) {
+			throw new IllegalStateException("no applicable coupon for test account");
+		}
+		BigDecimal before = cart.payableTotal();
+
+		// The coupon page is reachable only with more than one eligible coupon; one coupon is applied from the strip.
+		String applied = cart.hasCouponPage() ? cart.openCouponPage().applyFirst() : cart.applyCouponInline();
+		assertTrue(applied.contains("applied"), "Success dialog names the applied coupon: " + applied);
+		cart.waitLoaded();
+		BigDecimal discounted = cart.payableTotalChangedFrom(before);
+		assertTrue(discounted.compareTo(before) < 0, "Payable total drops after apply: " + before + " -> " + discounted);
+		assertEquals(cart.couponStrip(), CartScreen.CouponStrip.APPLIED, "Coupon strip shows APPLIED");
+
+		cart.removeCoupon();
+		BigDecimal restored = cart.payableTotalChangedFrom(discounted);
+		assertEquals(restored.compareTo(before), 0, "Payable total restored after remove: " + before + " -> " + restored);
 	}
 }

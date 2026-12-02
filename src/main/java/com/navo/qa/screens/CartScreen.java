@@ -1,9 +1,12 @@
 package com.navo.qa.screens;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.Optional;
 
 import org.openqa.selenium.By;
+import org.openqa.selenium.TimeoutException;
 
 import com.navo.qa.core.BaseScreen;
 
@@ -32,6 +35,30 @@ public class CartScreen extends BaseScreen {
 	private static final By PLACE_ORDER = id("mbPay");
 	private static final By ITEM = LANDMARK;
 	private static final By BACK = id("tvBack");
+
+	/**
+	 * Payable total of the bill row ({@code payment_billing_layout}, label "Final Amount"): {@code tvTotalAmountText}
+	 * = {@code entity.totalPayable}, re-fetched by the cart after every coupon apply / remove.
+	 */
+	private static final By PAYABLE_TOTAL = descendant("rvHome", "tvTotalAmountText");
+	/**
+	 * Coupon strip ({@code payment_coupon_strip_layout}, {@code CouponStripViewHolder}), inserted just above the bill
+	 * row when the cart has an eligible or an applied coupon. Its pill reads APPLY (applies the best coupon inline) or
+	 * APPLIED (removes it).
+	 */
+	private static final By COUPON_ACTION = descendant("rvHome", "tvCouponStripAction");
+	/** "View all coupons": shown only when more than one coupon is eligible; opens the coupon page. */
+	private static final By COUPON_VIEW_ALL = descendant("rvHome", "tvViewAllCoupons");
+	private static final String COUPON_APPLY_LABEL = "APPLY";
+	private static final String COUPON_APPLIED_LABEL = "APPLIED";
+	private static final Duration COUPON_TIMEOUT = Duration.ofSeconds(30);
+	private static final int COUPON_TOTAL_SECONDS = 30;
+
+	/** What the coupon strip offers. */
+	public enum CouponStrip {
+		/** No strip: nothing eligible and nothing applied (or the coupon lookup failed). */
+		NONE, APPLY, APPLIED
+	}
 
 	/** Label of {@code mbPay} when the account has no saved address ({@code updateSegment2ButtonForAddress}). */
 	private static final String ADD_ADDRESS_LABEL = "Add Address";
@@ -115,5 +142,104 @@ public class CartScreen extends BaseScreen {
 			log.info("Closed the cart back sheet");
 			back();
 		}
+	}
+
+	// ---- Coupons (CART-05). Never taps Place Order. ----
+
+	/** The bill's payable total, scrolling the bill row into view. */
+	public BigDecimal payableTotal() {
+		return waitFor().until(d -> parseRupees(scrollToId("tvTotalAmountText").getText()).orElse(null));
+	}
+
+	/**
+	 * Waits until the payable total differs from {@code previous} (the cart re-fetches its bill after a coupon change)
+	 * and returns it; returns the unchanged total if it did not change within {@value #COUPON_TOTAL_SECONDS} s.
+	 */
+	public BigDecimal payableTotalChangedFrom(BigDecimal previous) {
+		try {
+			return waitFor(Duration.ofSeconds(COUPON_TOTAL_SECONDS)).until(d -> {
+				BigDecimal now = parseRupees(scrollToId("tvTotalAmountText").getText()).orElse(null);
+				return now != null && now.compareTo(previous) != 0 ? now : null;
+			});
+		} catch (TimeoutException e) {
+			return payableTotal();
+		}
+	}
+
+	/**
+	 * State of the coupon strip. The strip sits directly above the bill row, so it is in view once the bill is; it is
+	 * given a few seconds because the coupon lookup races the cart load.
+	 */
+	public CouponStrip couponStrip() {
+		SystemDialogs dialogs = new SystemDialogs();
+		By seen = SystemDialogs.RATING_NOT_NOW;
+		for (int i = 0; i < 3 && seen == SystemDialogs.RATING_NOT_NOW; i++) {
+			dialogs.dismissRatingIfShown(Duration.ofSeconds(1));
+			payableTotal();
+			seen = waitForAny(Duration.ofSeconds(10), COUPON_ACTION, SystemDialogs.RATING_NOT_NOW).orElse(null);
+		}
+		if (seen == null) {
+			return CouponStrip.NONE;
+		}
+		if (seen != COUPON_ACTION) {
+			throw new IllegalStateException("Rating sheet kept covering the cart");
+		}
+		String label = textOf(COUPON_ACTION).trim();
+		if (COUPON_APPLIED_LABEL.equalsIgnoreCase(label)) {
+			return CouponStrip.APPLIED;
+		}
+		if (COUPON_APPLY_LABEL.equalsIgnoreCase(label)) {
+			return CouponStrip.APPLY;
+		}
+		throw new IllegalStateException("Coupon strip pill reads '" + label + "'");
+	}
+
+	/** True when the strip offers "View all coupons" (more than one eligible coupon). */
+	public boolean hasCouponPage() {
+		return isShown(COUPON_VIEW_ALL, Duration.ofSeconds(3));
+	}
+
+	/** Opens the coupon page from the strip's "View all coupons". */
+	public CouponPageScreen openCouponPage() {
+		tap(COUPON_VIEW_ALL);
+		return new CouponPageScreen().waitLoaded();
+	}
+
+	/**
+	 * Applies the strip's best coupon inline (APPLY), waits for the success dialog to show and close, and returns its
+	 * text ("'CODE' applied").
+	 */
+	public String applyCouponInline() {
+		requireCouponLabel(COUPON_APPLY_LABEL);
+		tap(COUPON_ACTION);
+		String shown = new CouponSuccessDialog().waitShownThenClosed();
+		waitLoaded();
+		return shown;
+	}
+
+	/** Removes the applied coupon (taps the APPLIED pill) and waits until the strip offers APPLY again. */
+	public CartScreen removeCoupon() {
+		requireCouponLabel(COUPON_APPLIED_LABEL);
+		tap(COUPON_ACTION);
+		waitFor(COUPON_TIMEOUT).until(d -> COUPON_APPLY_LABEL.equalsIgnoreCase(
+				scrollToId("tvCouponStripAction").getText().trim()));
+		return this;
+	}
+
+	private void requireCouponLabel(String expected) {
+		payableTotal();
+		String label = textOf(COUPON_ACTION).trim();
+		if (!expected.equalsIgnoreCase(label)) {
+			throw new IllegalStateException("Coupon strip pill reads '" + label + "', expected " + expected);
+		}
+	}
+
+	/** Amount of a rupee label such as "₹1,23,456" or "₹999.5"; empty when it has no digits. */
+	public static Optional<BigDecimal> parseRupees(String text) {
+		String number = text == null ? "" : text.replaceAll("[^0-9.]", "");
+		if (!number.matches(".*\\d.*")) {
+			return Optional.empty();
+		}
+		return Optional.of(new BigDecimal(number.replaceAll("^\\.+|\\.+$", "")));
 	}
 }
