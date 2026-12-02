@@ -26,7 +26,7 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | HOME-01 | Home loads and shows the feed | P1 | smoke | Automated (`HomeTest.homeShowsProfileAndBottomNav`) |
 | HOME-02 | Switch category Saree / Kurti / ReadyMade | P1 | smoke | Automated (`HomeTest.categoryChoicePersistsAcrossRestart`) |
 | HOME-03 | Open a product from the feed | P1 | smoke | Automated (`HomeTest.feedProductOpensProductPage`) |
-| HOME-04 | Open a collection from Home rails | P1 | regression | Planned |
+| HOME-04 | Open a collection from Home rails | P1 | regression | Implemented (`HomeTest.railItemOpensListing`), pending device run |
 | HOME-05 | Tap a banner | P2 | regression | Needs fixture |
 | HOME-06 | Open stories | P2 | regression | Planned |
 | HOME-07 | Header actions (search, profile, chat, wallet) | P2 | regression | Planned |
@@ -38,7 +38,7 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | SRCH-04 | Search deep link with query | P2 | regression | Planned |
 | SRCH-05 | Visual search (photo) | P2 | regression | Needs fixture |
 | COLL-01 | Collections tab → open collection | P1 | smoke | Automated (`CollectionsTest.collectionTileOpensListing`) |
-| COLL-02 | Listing: sort, filter, open product | P1 | regression | Planned |
+| COLL-02 | Listing: sort, filter, open product | P1 | regression | Implemented (`CollectionsTest.listingSortFilterAndOpenProduct`), pending device run |
 | COLL-03 | Occasion page | P3 | regression | Needs fixture |
 | TV-01 | TV feed: swipe and open product | P1 | smoke | Automated (`TvTest.swipeAndOpenVideoProduct`) |
 | TV-02 | Contact seller from a video | P2 | regression | Manual only |
@@ -57,7 +57,7 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | CART-01 | Open the cart | P1 | smoke | Automated (`CartTest.homeCartPillOpensCart`) |
 | CART-02 | Cart offers sheet | P2 | regression | Needs fixture |
 | CART-03 | Empty cart | P2 | regression | Planned |
-| CART-04 | Delivery address form (no save) | P1 | regression | Planned |
+| CART-04 | Delivery address form (no save) | P1 | regression | Needs fixture (account without address) |
 | CART-05 | Apply / remove a coupon | P1 | regression | Needs fixture |
 | CART-06 | Cart → payment details (last safe screen) | P1 | smoke | Automated (`CartTest.cartReachesPaymentDetailsAndBack`) |
 | CART-07 | Order confirmation after payment | P1 | regression | Needs fixture |
@@ -282,7 +282,8 @@ Suite: regression · Priority: P1 · Status: Planned
 Start from: logged in, Home
 
 Steps:
-1. Tap an item in the top strip (`rvItems`) or a featured / brand / new collection card → collection listing
+1. Tap an item in the top strip (`rvItems` > `ivImage`, `top_sample_products`) or a featured collection cover
+   (`ivFullImage`, `collection_group_items`) / brand / new collection card → listing
 
 Must check:
 - Listing grid loads (NewCollectionFragment or NewProductFragment by item type)
@@ -458,14 +459,15 @@ Suite: regression · Priority: P1 · Status: Planned
 Start from: a collection listing
 
 Steps:
-1. Tap `mbSort` → sort sheet → pick option → list reorders
-2. Tap `mbFilters` → filter sheet → apply → list filters
+1. Tap `mbSort` → sort sheet (`tvSort`) → pick option (e.g. `tvlowToHigh`) → `mbApply` → list reloads page 1, `ivAppliedSort` shown
+2. Tap `mbFilters` → filter sheet (`tvFilters`) → pick a chip (`chipgroupPrice` / `chipgroup`, chips have no id) → `mbApply` → list reloads, `ivAppliedFilters` shown
 3. Tap a product → product page
 
 Must check:
 - Sort and filter change the list; empty filter shows `emptyStateContainer`; product page opens
+- The sheets change nothing until `mbApply` (picking an option only re-colours it)
 
-Source: `NewCollectionFragment.kt:503,694,882`, `homepage/.../NewProductFragment.kt:664`
+Source: `NewCollectionFragment.kt:694,900-1030,1213-1243`, `sellerprofile/presentation/view/SortBottomSheetFragment.kt`, `FilterBottomDialogSheetFragment.kt`, `homepage/.../NewProductFragment.kt:664`
 
 ## Flow: COLL-03 Occasion page
 Suite: regression · Priority: P3 · Status: Needs fixture

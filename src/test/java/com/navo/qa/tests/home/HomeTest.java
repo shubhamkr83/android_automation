@@ -15,6 +15,7 @@ import com.navo.qa.screens.BottomNav;
 import com.navo.qa.screens.BottomNav.Tab;
 import com.navo.qa.screens.HomeScreen;
 import com.navo.qa.screens.HomeScreen.Category;
+import com.navo.qa.screens.ProductListingScreen;
 import com.navo.qa.screens.ProductScreen;
 import com.navo.qa.tests.BaseTest;
 
@@ -103,5 +104,12 @@ public class HomeTest extends BaseTest {
 		product.back();
 		assertTrue(home.isLoaded(Duration.ofSeconds(10)), "Back on Home");
 		assertTrue(home.hasFeedItems(), "Home feed intact");
+	}
+
+	@Test(groups = { "regression" }, description = "HOME-04: a Home rail item (top strip or featured collection) opens its listing")
+	public void railItemOpensListing() {
+		HomeScreen home = LoginFlow.ensureLoggedIn().waitLoaded();
+		ProductListingScreen listing = home.openRailCollection(); // waits for the feed first
+		assertTrue(listing.hasContent(), "Listing shows products or its empty state");
 	}
 }

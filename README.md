@@ -32,6 +32,8 @@ Full catalogue of app flows (70, with priority, suite, status, last safe step an
 | `CartTest.productPageOpensCart` | PDP-02 | smoke, regression |
 | `CartTest.homeCartPillOpensCart` | CART-01 (also HOME-08) | smoke, regression |
 | `CartTest.cartReachesPaymentDetailsAndBack` | CART-06 | smoke, regression |
+| `HomeTest.railItemOpensListing` | HOME-04 | regression |
+| `CollectionsTest.listingSortFilterAndOpenProduct` | COLL-02 | regression |
 
 Login journey modelled (debug build): `LanguageScreen` → `LoginLandingScreen` → `PhoneNumberSheet` → `HomeScreen`,
 driven by `flows/LoginFlow`. Tests that just need a logged-in app call `LoginFlow.ensureLoggedIn()`.

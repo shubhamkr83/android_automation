@@ -230,6 +230,40 @@ public class HomeScreen extends BaseScreen {
 		throw new IllegalStateException("No product card in the Home feed after " + MAX_FEED_SCROLLS + " scrolls");
 	}
 
+	/**
+	 * Top product strip item ({@code top_sample_products}: the round {@code ivImage} carries the click), in the feed's
+	 * {@code product_filter} slot or the sticky strip; both are a {@code rvItems}. Collection-type items open
+	 * {@code NewCollectionFragment}, the rest {@code NewProductFragment}: both are a {@link ProductListingScreen}.
+	 */
+	private static final By RAIL_ITEM = descendant("rvItems", "ivImage");
+	/** Featured collection cover ({@code collection_group_items}); opens {@code NewCollectionFragment}. */
+	private static final By FEATURED_COLLECTION = id("ivFullImage");
+
+	/**
+	 * Scrolls the feed to the first top-strip item or featured collection cover sitting well inside the screen and
+	 * opens it (HOME-04).
+	 */
+	public ProductListingScreen openRailCollection() {
+		waitFeedLoaded();
+		Dimension screen = driver.manage().window().getSize();
+		for (int i = 0; i <= MAX_FEED_SCROLLS; i++) {
+			for (By rail : new By[] { RAIL_ITEM, FEATURED_COLLECTION }) {
+				for (WebElement item : all(rail)) {
+					Rectangle r = item.getRect();
+					int centerY = r.y + r.height / 2;
+					if (item.isDisplayed() && centerY > screen.height * 0.15 && centerY < screen.height * 0.75
+							&& r.equals(item.getRect())) {
+						item.click();
+						return new ProductListingScreen().waitLoaded();
+					}
+				}
+			}
+			swipe(Direction.UP);
+		}
+		throw new IllegalStateException(
+				"No top-strip item or featured collection in the Home feed after " + MAX_FEED_SCROLLS + " scrolls");
+	}
+
 	/** Opens search. The icon is hidden outside the india zone and for one-day-delivery users. */
 	public SearchScreen openSearch() {
 		tap(SEARCH);
