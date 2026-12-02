@@ -65,7 +65,7 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | CART-09 | Cart bill adds up | P1 | regression | Automated (`CartMathTest.cartBillAddsUp`) |
 | CART-10 | Cart item opens its product page | P1 | regression | Automated (`CartMathTest.cartItemOpensMatchingPdp`) |
 | CART-11 | Payment page bill adds up | P1 | regression | Automated (`CartMathTest.paymentPageBillAddsUp`; never taps Pay) |
-| CART-12 | Milestone coupons apply and drop with cart value | P1 | regression | Written (`MilestoneTest.milestoneCouponsApplyAndRemoveWithCartValue`); build-up to the ₹400 tier passed on device, full run not yet green (Home feed / cart load timeouts on a slow network) |
+| CART-12 | Milestone coupons apply and drop with cart value | P1 | regression | Automated (`MilestoneTest.milestoneCouponsApplyAndRemoveWithCartValue`; tiers none/₹250/₹400/₹600 verified up and down) |
 | CART-13 | View Parcel amount matches the cart on every page | P1 | regression | Automated (`MilestoneTest.viewParcelAmountMatchesCartOnAllPages`); FAILING on app bug #11 (discounted cart) |
 | CART-14 | Milestone pill and Offers sheet beside View Parcel | P1 | regression | Automated (`MilestoneTest.milestoneDetailsShownBesideViewParcel`); FAILING on app bug #12 (discounted cart) |
 | ORD-01 | Orders list / empty state | P1 | smoke | Automated (`OrdersTest.ordersShowRowsOrEmptyState`) |
@@ -846,7 +846,7 @@ Do NOT do: tap `mbPay` on payment details ⛔ ("Pay now" / "Confirm Order"; with
 Source: `sellerprofile/presentation/view/PaymentDetailsFragment.kt:563-700,712-770`
 
 ## Flow: CART-12 Milestone coupons apply and drop with cart value
-Suite: regression · Priority: P1 · Status: Written (`MilestoneTest.milestoneCouponsApplyAndRemoveWithCartValue`); not yet green end to end on device (2026-12-02 runs stopped on Home feed / cart load timeouts while the phone's network was slow, before the removal phase)
+Suite: regression · Priority: P1 · Status: Automated (`MilestoneTest.milestoneCouponsApplyAndRemoveWithCartValue`; tiers none/₹250/₹400/₹600 verified up and down)
 Start from: Home with a cart item; the test empties the cart first
 Preconditions: logged in; cart writes allowed (add, quantity, remove)
 
