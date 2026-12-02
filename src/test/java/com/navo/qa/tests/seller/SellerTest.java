@@ -12,10 +12,14 @@ import com.navo.qa.screens.CartScreen;
 import com.navo.qa.screens.SellerScreen;
 import com.navo.qa.tests.BaseTest;
 
-/** Seller profile flows. They fail with "no seller entry point on this build" until an entry is identified. */
+/**
+ * Seller profile flows. Quarantined (excluded from smoke and regression): on this build the seller profile opens
+ * only from a Home banner of type SELLER_PAGE (server data), there is no {@code /seller} deep link, and the saved /
+ * search seller lists are unreachable. Move back to {@code regression} once a test banner or deep link exists.
+ */
 public class SellerTest extends BaseTest {
 
-	@Test(groups = "regression", description = "SELL-01: the seller profile's Videos, Catalog and About tabs load")
+	@Test(groups = "quarantine", description = "SELL-01: the seller profile's Videos, Catalog and About tabs load")
 	public void sellerTabsLoad() {
 		LoginFlow.ensureLoggedIn().waitLoaded();
 		SellerScreen seller = SellerScreen.open().waitLoaded();
@@ -24,7 +28,7 @@ public class SellerTest extends BaseTest {
 		}
 	}
 
-	@Test(groups = "regression", description = "SELL-02: save / follow a seller toggles its state; tapping again restores it")
+	@Test(groups = "quarantine", description = "SELL-02: save / follow a seller toggles its state; tapping again restores it")
 	public void followThenUnfollowRestoresState() {
 		LoginFlow.ensureLoggedIn().waitLoaded();
 		SellerScreen seller = SellerScreen.open().waitLoaded();
@@ -46,7 +50,7 @@ public class SellerTest extends BaseTest {
 		}
 	}
 
-	@Test(groups = "regression", description = "SELL-03: ordering from a seller page opens the cart (Pay never tapped)")
+	@Test(groups = "quarantine", description = "SELL-03: ordering from a seller page opens the cart (Pay never tapped)")
 	public void sellerOrderOpensCart() {
 		LoginFlow.ensureLoggedIn().waitLoaded();
 		CartScreen cart = SellerScreen.open().waitLoaded().openCart();
