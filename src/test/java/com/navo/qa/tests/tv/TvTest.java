@@ -4,8 +4,10 @@ import static org.testng.Assert.assertTrue;
 
 import org.testng.annotations.Test;
 
+import com.navo.qa.core.AppControl;
 import com.navo.qa.flows.LoginFlow;
 import com.navo.qa.screens.BottomNav;
+import com.navo.qa.screens.NavoLiveScreen;
 import com.navo.qa.screens.BottomNav.Tab;
 import com.navo.qa.screens.TvScreen;
 import com.navo.qa.tests.BaseTest;
@@ -26,5 +28,20 @@ public class TvTest extends BaseTest {
 
 		tv.backFromProduct();
 		assertTrue(tv.leave().isShown(), "Bottom bar back after leaving TV");
+	}
+
+	/** Read only: never taps an event's Join (external live link) or Register (notification permission). */
+	@Test(groups = "regression", description = "TV-03: the Navo Live deep link opens the events list, or its error state with Retry")
+	public void navoLivePageLoads() {
+		LoginFlow.ensureLoggedIn().waitLoaded();
+		AppControl.openDeepLink("https://bizup.app/navo-live");
+
+		NavoLiveScreen live = new NavoLiveScreen().waitLoaded();
+		// Which one depends on the backend; either is a pass when it is complete.
+		if (live.state() == NavoLiveScreen.State.LIST) {
+			assertTrue(live.hasRows(), "Navo Live list shows a row (event or empty-state card)");
+		} else {
+			assertTrue(live.hasRetry(), "Navo Live error state offers Retry");
+		}
 	}
 }

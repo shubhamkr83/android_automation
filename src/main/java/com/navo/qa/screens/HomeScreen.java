@@ -264,6 +264,41 @@ public class HomeScreen extends BaseScreen {
 				"No top-strip item or featured collection in the Home feed after " + MAX_FEED_SCROLLS + " scrolls");
 	}
 
+	/** Story circle image ({@code stories_item}, carries the click) in the feed's stories rail ({@code bizup_stories}). */
+	private static final By STORY = descendant("rvStories", "bgImage");
+	/** NCash header pill; shown only when the wallet total is above zero ({@code HomePageFragmentWallet.kt}). */
+	private static final By WALLET = id("llWallet");
+
+	/** Scrolls the feed to the first story sitting well inside the screen and opens the story viewer (HOME-06). */
+	public StoriesScreen openFirstStory() {
+		waitFeedLoaded();
+		Dimension screen = driver.manage().window().getSize();
+		for (int i = 0; i <= MAX_FEED_SCROLLS; i++) {
+			for (WebElement story : all(STORY)) {
+				Rectangle r = story.getRect();
+				int centerY = r.y + r.height / 2;
+				if (story.isDisplayed() && centerY > screen.height * 0.15 && centerY < screen.height * 0.75
+						&& r.equals(story.getRect())) {
+					story.click();
+					return new StoriesScreen().waitLoaded();
+				}
+			}
+			swipe(Direction.UP);
+		}
+		throw new IllegalStateException("No story in the Home feed after " + MAX_FEED_SCROLLS + " scrolls");
+	}
+
+	/** True when the header shows the NCash pill (the wallet is fetched after Home loads, so this waits a little). */
+	public boolean hasWalletPill() {
+		return isShown(WALLET, Duration.ofSeconds(10));
+	}
+
+	/** Opens the wallet from the header NCash pill. */
+	public WalletScreen openWallet() {
+		tap(WALLET);
+		return new WalletScreen().waitLoaded();
+	}
+
 	/** Opens search. The icon is hidden outside the india zone and for one-day-delivery users. */
 	public SearchScreen openSearch() {
 		tap(SEARCH);

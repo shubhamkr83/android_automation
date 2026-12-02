@@ -45,6 +45,11 @@ public class ReferScreen extends BaseScreen {
 		return this;
 	}
 
+	/** True when the invite phone input shows (the screen's landmark). */
+	public boolean isLoaded(Duration within) {
+		return isShown(PHONE, within);
+	}
+
 	public String phoneText() {
 		return textOf(PHONE);
 	}

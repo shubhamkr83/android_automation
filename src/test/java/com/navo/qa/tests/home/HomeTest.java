@@ -17,6 +17,10 @@ import com.navo.qa.screens.HomeScreen;
 import com.navo.qa.screens.HomeScreen.Category;
 import com.navo.qa.screens.ProductListingScreen;
 import com.navo.qa.screens.ProductScreen;
+import com.navo.qa.screens.ProfileScreen;
+import com.navo.qa.screens.SearchScreen;
+import com.navo.qa.screens.StoriesScreen;
+import com.navo.qa.screens.WalletScreen;
 import com.navo.qa.tests.BaseTest;
 
 /**
@@ -104,6 +108,40 @@ public class HomeTest extends BaseTest {
 		product.back();
 		assertTrue(home.isLoaded(Duration.ofSeconds(10)), "Back on Home");
 		assertTrue(home.hasFeedItems(), "Home feed intact");
+	}
+
+	@Test(groups = { "regression" }, description = "HOME-06: a story in the Home feed opens the story viewer; Back returns Home")
+	public void storyOpensAndBackReturnsHome() {
+		HomeScreen home = LoginFlow.ensureLoggedIn().waitLoaded();
+		StoriesScreen stories = home.openFirstStory(); // waits for the feed first
+		assertTrue(stories.showsStoryMedia(), "Story viewer shows the story's video or image");
+
+		stories.back();
+		assertTrue(home.isLoaded(Duration.ofSeconds(10)), "Back on Home");
+	}
+
+	/** The chat icon is not covered: it shows only with Remote Config {@code bot_allowed}, off for the test account. */
+	@Test(groups = { "regression" }, description = "HOME-07: header search, profile and wallet open their screens; Back returns Home")
+	public void headerActionsOpenTheirScreens() {
+		HomeScreen home = LoginFlow.ensureLoggedIn().waitLoaded();
+		assertTrue(home.hasSearch(), "Search icon on Home (needs an india-zone, non one-day-delivery account)");
+		SearchScreen search = home.openSearch();
+		search.hideKeyboard();
+		search.back();
+		assertTrue(home.isLoaded(Duration.ofSeconds(10)), "Back on Home from search");
+
+		ProfileScreen profile = home.openProfile();
+		assertTrue(!profile.waitContent().title().isBlank(), "Profile content shows under its title");
+		profile.back();
+		assertTrue(home.isLoaded(Duration.ofSeconds(10)), "Back on Home from Profile");
+
+		// Optional: the NCash pill shows only when the account's wallet total is above zero.
+		if (home.hasWalletPill()) {
+			WalletScreen wallet = home.openWallet();
+			assertTrue(wallet.isLoaded(Duration.ofSeconds(5)), "Wallet shows its balance");
+			wallet.back();
+			assertTrue(home.isLoaded(Duration.ofSeconds(10)), "Back on Home from the wallet");
+		}
 	}
 
 	@Test(groups = { "regression" }, description = "HOME-04: a Home rail item (top strip or featured collection) opens its listing")
