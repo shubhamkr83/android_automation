@@ -18,6 +18,12 @@ public class SellRegistrationScreen extends BaseScreen {
 
 	private static final By NEXT = id("btnNext");
 	/**
+	 * Back row: visible only in sell mode ({@code UpdateProfileFragment.setUI}); plain profile edit hides it and labels
+	 * {@code btnNext} "Submit", whose click calls {@code register()} and saves the form.
+	 */
+	private static final By BACK_ROW = id("llBack");
+	private static final java.util.Set<String> SUBMIT_LABELS = java.util.Set.of("Submit", "जमा करे");
+	/**
 	 * The "enter required info" toast: {@code @string/enter_info} in {@code values-en} and {@code values} (Hindi).
 	 * UiAutomator2 exposes a toast as an {@code android.widget.Toast} node in the page source while it shows, but the
 	 * found element cannot be read (getText answers "stale element": seen on device, Dec 2026), so the text is matched
@@ -81,12 +87,23 @@ public class SellRegistrationScreen extends BaseScreen {
 
 	/** Taps Next while a required field is empty; true if the "enter required info" toast shows. */
 	public boolean nextShowsRequiredInfoToast() {
+		requireSellMode();
 		tap(NEXT);
 		return isPresentWithin(ENTER_INFO_TOAST, TOAST_TIMEOUT);
 	}
 
+	/** Throws unless this is the sell-on-Navo form: tapping "Submit" of the profile edit would save dummy data. */
+	private void requireSellMode() {
+		String label = textOf(NEXT).trim();
+		if (!isShown(BACK_ROW, Duration.ofSeconds(3)) || SUBMIT_LABELS.contains(label)) {
+			throw new IllegalStateException("Not the sell-on-Navo form (button reads '" + label
+					+ "', back row shown: " + isPresent(BACK_ROW) + "); not tapping it");
+		}
+	}
+
 	/** Taps Next with every required field filled; the app moves to the interests screen. */
 	public SellInterestsScreen next() {
+		requireSellMode();
 		tap(NEXT);
 		return new SellInterestsScreen().waitLoaded();
 	}

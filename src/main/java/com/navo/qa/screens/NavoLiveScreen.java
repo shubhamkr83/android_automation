@@ -46,8 +46,9 @@ public class NavoLiveScreen extends BaseScreen {
 		return seen == ROW ? State.LIST : State.ERROR;
 	}
 
-	public boolean hasRows() {
-		return isShown(ROW, Duration.ofSeconds(5));
+	/** Rows of the list (event cards, or the empty-state card). */
+	public int rowCount() {
+		return all(ROW).size();
 	}
 
 	/** True when the error block shows its Retry button (read only here). */

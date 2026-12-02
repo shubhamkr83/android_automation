@@ -57,8 +57,9 @@ public class ChatTest extends BaseTest {
 		ChatScreen chat = new ChatScreen().waitLoaded();
 		chat.startNewChatIfAvailable();
 
+		int cardsBefore = chat.linkCardCount();
 		chat.sendCannedKeyword("refer");
-		assertTrue(chat.linkCardLabel().contains("Refer"), "Link card offers Refer & earn");
+		assertTrue(chat.awaitLinkCardAbove(cardsBefore).contains("Refer"), "New link card offers Refer & earn");
 		ReferScreen refer = chat.openReferLinkCard();
 		assertTrue(refer.hasCountPill(), "Refer & earn shows its referral count pill");
 	}
@@ -71,9 +72,11 @@ public class ChatTest extends BaseTest {
 		ChatScreen chat = new ChatScreen().waitLoaded();
 		chat.startNewChatIfAvailable();
 
+		int expertCardsBefore = chat.expertCardCount();
 		chat.sendCannedKeyword("expert");
-		assertTrue(chat.showsExpertCard(), "Expert card with name and two actions");
+		assertTrue(chat.showsNewExpertCard(expertCardsBefore), "New expert card with name and two actions");
+		int repliesBefore = chat.callbackReplyCount();
 		chat.tapExpertCallMe();
-		assertTrue(chat.showsCallbackReply(), "'expert will call you' reply after Call me");
+		assertTrue(chat.showsCallbackReplyAbove(repliesBefore), "New 'expert will call you' reply after Call me");
 	}
 }

@@ -39,7 +39,7 @@ public class TvTest extends BaseTest {
 		NavoLiveScreen live = new NavoLiveScreen().waitLoaded();
 		// Which one depends on the backend; either is a pass when it is complete.
 		if (live.state() == NavoLiveScreen.State.LIST) {
-			assertTrue(live.hasRows(), "Navo Live list shows a row (event or empty-state card)");
+			assertTrue(live.rowCount() > 0, "Navo Live list shows a row (event or empty-state card)");
 		} else {
 			assertTrue(live.hasRetry(), "Navo Live error state offers Retry");
 		}

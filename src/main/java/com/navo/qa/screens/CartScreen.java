@@ -7,6 +7,8 @@ import java.util.Optional;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.TimeoutException;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.ui.ExpectedConditions;
 
 import com.navo.qa.core.BaseScreen;
 
@@ -158,8 +160,8 @@ public class CartScreen extends BaseScreen {
 	private static final int MAX_REMOVALS = 50;
 
 	/**
-	 * Removes every item with its row's cross, one at a time, waiting for each removal to land (one row fewer, or the
-	 * empty state), until the empty state shows. Fails if it does not within {@value #MAX_REMOVALS} removals.
+	 * Removes every item with its row's cross, one at a time, waiting for each tapped cross to leave the
+	 * screen, until the empty state shows. Fails if it does not within {@value #MAX_REMOVALS} removals.
 	 */
 	public CartScreen removeAllItems() {
 		for (int removed = 0; removed < MAX_REMOVALS; removed++) {
@@ -168,11 +170,10 @@ public class CartScreen extends BaseScreen {
 			if (seen == EMPTY_STATE) {
 				return this;
 			}
-			int before = all(ITEM).size();
-			tap(REMOVE_ITEM);
-			waitFor().withMessage("Cart item not removed").until(d -> all(ITEM).size() < before
-					|| d.findElements(EMPTY_STATE).stream().anyMatch(org.openqa.selenium.WebElement::isDisplayed));
-			log.info("Removed a cart item ({} rows before)", before);
+			WebElement cross = clickable(REMOVE_ITEM);
+			cross.click();
+			waitFor().withMessage("Cart item not removed").until(ExpectedConditions.stalenessOf(cross));
+			log.info("Removed a cart item");
 		}
 		throw new IllegalStateException("Cart still not empty after " + MAX_REMOVALS + " removals");
 	}

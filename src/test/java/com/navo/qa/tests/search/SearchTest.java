@@ -31,7 +31,8 @@ public class SearchTest extends BaseTest {
 
 	/**
 	 * Removing a chip ({@code ivRecentRemove}) and Clear all ({@code tvClearRecent}) are not covered: they delete the
-	 * device's search history, which other runs read. Trending is optional: this build keeps its list hidden.
+	 * device's search history, which other runs read. That history persists on the device, so the recent-chip check is
+	 * weak after the first run (the chip may predate this search). Trending is optional: this build keeps its list hidden.
 	 */
 	@Test(groups = "regression", description = "SRCH-02: a searched term shows as a recent chip that refills the query; trending opens a product")
 	public void recentSearchChipRefillsQuery() {

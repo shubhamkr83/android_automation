@@ -19,6 +19,11 @@ public class WebPageScreen extends BaseScreen {
 	private static final By WEB_VIEW = By.className("android.webkit.WebView");
 	/** The web document's root node: a WebView carrying the page title, exposed once the page has content. */
 	private static final By DOCUMENT = By.xpath("//android.webkit.WebView[string-length(@text) > 0]");
+	/**
+	 * Chromium's error page: title "Webpage not available" and a body naming the net error ({@code net::ERR_...}). The
+	 * WebView still fires {@code onPageFinished}, so a load that failed looks finished without this check.
+	 */
+	private static final By ERROR_PAGE = By.xpath("//*[contains(@text, 'Webpage not available') or contains(@text, 'ERR_')]");
 	/** The page's spinner; looked up only once the WebView shows, when it is the only {@code progressBar} on screen. */
 	private static final By PROGRESS = id("progressBar");
 
@@ -27,9 +32,12 @@ public class WebPageScreen extends BaseScreen {
 		return this;
 	}
 
-	/** True once the page has finished loading (spinner gone, titled document shown) within {@code within}. */
+	/**
+	 * True once the page has finished loading (spinner gone, titled document shown) within {@code within}, and what
+	 * loaded is not Chromium's error page.
+	 */
 	public boolean finishesLoading(Duration within) {
-		return isGoneWithin(PROGRESS, within) && isShown(DOCUMENT, within);
+		return isGoneWithin(PROGRESS, within) && isShown(DOCUMENT, within) && !isPresent(ERROR_PAGE);
 	}
 
 	/** Back to Settings. */

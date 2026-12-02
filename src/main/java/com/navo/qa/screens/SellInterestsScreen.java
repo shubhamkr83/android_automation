@@ -19,6 +19,8 @@ public class SellInterestsScreen extends BaseScreen {
 
 	private static final By FINISH = id("btnFinish");
 	private static final By BACK_TO_REGISTER = id("ivBackToRegister");
+	/** Checkbox of an interest row ({@code interest_item}) inside the list {@code rvCategory}. */
+	private static final By INTEREST_CHECKBOX = descendant("rvCategory", "checkBox");
 	/**
 	 * Hard-coded toast text (not a string resource), matched in the locator: a found toast element cannot be read
 	 * (see {@link SellRegistrationScreen}).
@@ -48,6 +50,12 @@ public class SellInterestsScreen extends BaseScreen {
 	 */
 	private void tapFinish() {
 		Rectangle finish = clickable(FINISH).getRect();
+		for (var checkbox : all(INTEREST_CHECKBOX)) {
+			if ("true".equals(checkbox.getAttribute("checked"))) {
+				throw new IllegalStateException("An interest is already selected; Finish would register the account as a"
+						+ " seller. Not tapping Finish.");
+			}
+		}
 		tapAt(finish.x + finish.width / 2, finish.y + finish.height / 4);
 	}
 

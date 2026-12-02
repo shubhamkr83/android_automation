@@ -1,9 +1,12 @@
 package com.navo.qa.screens;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Set;
 
 import org.openqa.selenium.By;
+import org.openqa.selenium.TimeoutException;
+import org.openqa.selenium.WebElement;
 
 import com.navo.qa.core.BaseScreen;
 
@@ -116,22 +119,44 @@ public class ChatScreen extends BaseScreen {
 		waitFor().until(d -> d.findElements(BUBBLE_TEXT).stream().anyMatch(e -> keyword.equals(e.getText())));
 	}
 
-	/** Label of the link card that appeared after the last canned keyword; waits for the card. */
-	public String linkCardLabel() {
-		visible(LINK_CARD);
-		return textOf(LINK_LABEL);
+	/** Link cards on screen; count before sending, so history cannot satisfy {@link #awaitLinkCardAbove}. */
+	public int linkCardCount() {
+		return all(LINK_CARD).size();
 	}
 
-	/** Taps the link card whose CTA is the Refer &amp; earn page ("refer" keyword) and waits for that screen. */
+	/** Waits for more than {@code before} link cards, then returns the label of the newest one (the last shown). */
+	public String awaitLinkCardAbove(int before) {
+		waitFor(REPLY_TIMEOUT).withMessage("No new link card after the keyword").until(d -> linkCardCount() > before);
+		return lastOf(LINK_LABEL).getText();
+	}
+
+	/** Taps the newest link card (CTA: the Refer &amp; earn page for the "refer" keyword) and waits for that screen. */
 	public ReferScreen openReferLinkCard() {
-		tap(LINK_CARD);
+		lastOf(LINK_CARD).click();
 		return new ReferScreen().waitLoaded();
 	}
 
-	/** True when the expert card shows with its name and both action buttons (nothing is tapped). */
-	public boolean showsExpertCard() {
-		return isShown(EXPERT_NAME, REPLY_TIMEOUT) && isShown(EXPERT_PRIMARY, Duration.ofSeconds(3))
-				&& isShown(EXPERT_SECONDARY, Duration.ofSeconds(3));
+	private WebElement lastOf(By locator) {
+		List<WebElement> found = all(locator);
+		if (found.isEmpty()) {
+			throw new IllegalStateException("Nothing on screen matches " + locator);
+		}
+		return found.get(found.size() - 1);
+	}
+
+	/** Expert cards on screen; count before sending, so history cannot satisfy {@link #showsNewExpertCard}. */
+	public int expertCardCount() {
+		return all(EXPERT_NAME).size();
+	}
+
+	/** True when a new expert card (more than {@code before}) shows with its name and both action buttons (nothing is tapped). */
+	public boolean showsNewExpertCard(int before) {
+		try {
+			waitFor(REPLY_TIMEOUT).until(d -> expertCardCount() > before);
+		} catch (TimeoutException e) {
+			return false;
+		}
+		return isShown(EXPERT_PRIMARY, Duration.ofSeconds(3)) && isShown(EXPERT_SECONDARY, Duration.ofSeconds(3));
 	}
 
 	/**
@@ -139,17 +164,27 @@ public class ChatScreen extends BaseScreen {
 	 * "Call me": in a video-call window the buttons are video call and WhatsApp, which must never be tapped.
 	 */
 	public void tapExpertCallMe() {
-		String label = textOf(EXPERT_SECONDARY_LABEL).trim();
+		String label = lastOf(EXPERT_SECONDARY_LABEL).getText().trim();
 		if (!CALL_ME_LABEL.equals(label)) {
 			throw new IllegalStateException("Expert card's second action reads '" + label + "', not '" + CALL_ME_LABEL
 					+ "'; not tapping (video call / WhatsApp actions are off limits)");
 		}
-		tap(EXPERT_SECONDARY);
+		lastOf(EXPERT_SECONDARY).click();
 	}
 
-	/** True once the local "expert will call you" reply shows. */
-	public boolean showsCallbackReply() {
-		return isShown(CALLBACK_REPLY, REPLY_TIMEOUT);
+	/** Callback replies on screen; count before tapping Call me, so history cannot satisfy {@link #showsCallbackReplyAbove}. */
+	public int callbackReplyCount() {
+		return all(CALLBACK_REPLY).size();
+	}
+
+	/** True once a new local "expert will call you" reply (more than {@code before}) shows. */
+	public boolean showsCallbackReplyAbove(int before) {
+		try {
+			waitFor(REPLY_TIMEOUT).until(d -> callbackReplyCount() > before);
+			return true;
+		} catch (TimeoutException e) {
+			return false;
+		}
 	}
 
 	/** Waits up to {@code within} for the bot reply count to exceed {@code before}; false if it does not. */

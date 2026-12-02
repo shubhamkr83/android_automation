@@ -123,7 +123,7 @@ Infrastructure check `AppLaunchTest.appLaunches` (smoke) is not a user flow and 
 
 ### Safety (never automate these)
 Pay / Confirm Order anywhere (cart `mbPay` on payment details, Orders `btn_pay`), rating stars on orders, exchange
-`btnSubmit`, claim submit, refer `refer_btn_send`, address `btnSaveContinue`, seller registration `btnFinish`,
+`btnSubmit`, claim submit, refer `refer_btn_send`, address `btnSaveContinue`, seller registration `btnFinish` with an interest selected,
 sending WhatsApp messages, starting calls / video calls, uploading photos, picking an app in the share chooser.
 `OrderConfirmationBottomSheetFragment` "try again" (`bookAmountClickedAgain` creates a payment link and opens the
 gateway), and the pre-enquiry dialog's `mbPositive` ("dukaan nahi hai": sets `notSeller`, which gates the cart behind
@@ -278,7 +278,7 @@ Must check:
 Source: `HomePageFragmentObservers.kt:443-521`
 
 ## Flow: HOME-04 Open a collection from Home rails
-Suite: regression · Priority: P1 · Status: Planned
+Suite: regression · Priority: P1 · Status: Automated
 Start from: logged in, Home
 
 Steps:
@@ -306,7 +306,7 @@ Notes: an occasion banner without a slug is silently ignored. Web banners put us
 Source: `HomePageFragmentObservers.kt:564-693`
 
 ## Flow: HOME-06 Open stories (REMOVED: stories were removed from the app; no test)
-Suite: regression · Priority: P2 · Status: Planned
+Suite: regression · Priority: P2 · Status: Removed from app
 Start from: logged in, Home
 
 Steps:
@@ -319,7 +319,7 @@ Must check:
 Source: `HomePageFragmentObservers.kt:540-552`
 
 ## Flow: HOME-07 Header actions
-Suite: regression · Priority: P2 (search P1) · Status: Planned
+Suite: regression · Priority: P2 (search P1) · Status: Automated
 Start from: logged in, Home
 
 Steps:
@@ -384,7 +384,7 @@ Variations: query of 2 characters or fewer → no fetch
 Notes: no "no results" view; on failure `pbProgress` just hides. Source: `search/.../SearchResultFragment.kt:373,513-517,813`
 
 ## Flow: SRCH-02 Recent searches and trending
-Suite: regression · Priority: P2 · Status: Planned
+Suite: regression · Priority: P2 · Status: Automated
 Start from: search screen
 
 Steps:
@@ -399,7 +399,7 @@ Must check:
 Source: `search/.../SearchParentFragment.kt:221,369-374`
 
 ## Flow: SRCH-03 Filter results with bucket chips
-Suite: regression · Priority: P2 · Status: Planned
+Suite: regression · Priority: P2 · Status: Automated
 Start from: search results
 
 Steps:
@@ -411,7 +411,7 @@ Must check:
 Source: `SearchResultFragment.kt:1167-1186`
 
 ## Flow: SRCH-04 Search deep link with query
-Suite: regression · Priority: P2 · Status: Planned
+Suite: regression · Priority: P2 · Status: Automated
 Start from: logged in
 
 Steps:
@@ -455,7 +455,7 @@ Must check:
 Notes: no empty/error UI (shimmer stays on failure). Source: `collection/presentation/MyCollectionFragment.kt:76,117,282-307`
 
 ## Flow: COLL-02 Listing: sort, filter, open product
-Suite: regression · Priority: P1 · Status: Planned
+Suite: regression · Priority: P1 · Status: Automated
 Start from: a collection listing
 
 Steps:
@@ -515,7 +515,7 @@ Do NOT do: proceed past the enquiry dialog — creates a real enquiry and contac
 Source: `ui/reel/VideoViewFragment.kt:457-575`
 
 ## Flow: TV-03 Navo Live events page
-Suite: regression · Priority: P2 · Status: Planned
+Suite: regression · Priority: P2 · Status: Automated
 Start from: logged in
 
 Steps:
@@ -558,7 +558,7 @@ Source: `ui/profile/ProfileFragment.kt:195-200`
 ### Product page
 
 ## Flow: PDP-01 Add product to cart
-Suite: smoke · Priority: P1 · Status: Automated (`CartTest.addToCartShowsCartPill`)
+Suite: smoke · Priority: P1 · Status: Automated
 Start from: product page (HOME-03 / SRCH-01)
 Preconditions: test account (first add writes a buy-intent on the server)
 
@@ -571,7 +571,7 @@ Must check:
 Notes: no size/set selector; quantity is changed later in the cart. Source: `productpage/presentation/ProductDescriptionPage.kt:345-375`
 
 ## Flow: PDP-02 Product page → cart
-Suite: smoke · Priority: P1 · Status: Automated (`CartTest.productPageOpensCart`)
+Suite: smoke · Priority: P1 · Status: Automated
 Start from: product page with an item in cart
 
 Steps:
@@ -584,7 +584,7 @@ Notes: nothing happens if the cart is empty. Gate: RC `payment_allowed` false **
 Source: `ProductDescriptionPage.kt:388-393,1205-1221`
 
 ## Flow: PDP-03 Full-screen images
-Suite: regression · Priority: P2 · Status: Planned
+Suite: regression · Priority: P2 · Status: Automated
 Start from: product page
 
 Steps:
@@ -596,7 +596,7 @@ Must check:
 Notes: product videos only when RC `pdp_video_enabled` is not false. Source: `ProductDescriptionPage.kt:806-817`
 
 ## Flow: PDP-04 View similar products
-Suite: regression · Priority: P2 · Status: Planned
+Suite: regression · Priority: P2 · Status: Automated
 Start from: product page
 
 Steps:
@@ -636,7 +636,7 @@ Source: `ProductDescriptionPage.kt:795,1119`
 ### Seller
 
 ## Flow: SELL-01 Browse a seller's catalogue
-Suite: regression · Priority: P2 · Status: Planned
+Suite: regression · Priority: P2 · Status: Quarantined
 Start from: a seller entry (saved sellers, banner with seller `clickType`)
 
 Steps:
@@ -648,7 +648,7 @@ Must check:
 Source: `sellerprofile/presentation/view/SellerNewProfileFragment.kt:349-368`
 
 ## Flow: SELL-02 Follow / unfollow a seller
-Suite: regression · Priority: P2 · Status: Planned
+Suite: regression · Priority: P2 · Status: Quarantined
 Start from: seller profile
 
 Steps:
@@ -661,7 +661,7 @@ Must check:
 Source: `SellerNewProfileFragment.kt:370-395,460`
 
 ## Flow: SELL-03 Order from a seller page → cart
-Suite: regression · Priority: P2 · Status: Planned
+Suite: regression · Priority: P2 · Status: Quarantined
 Start from: seller profile with items selected
 
 Steps:
@@ -675,7 +675,7 @@ Source: `SellerNewProfileFragment.kt:584-600,654`
 ### Cart & checkout
 
 ## Flow: CART-01 Open the cart
-Suite: smoke · Priority: P1 · Status: Automated (`CartTest.homeCartPillOpensCart`)
+Suite: smoke · Priority: P1 · Status: Automated
 Start from: logged in, Home
 Preconditions: seeded cart (or PDP-01 first)
 
@@ -701,7 +701,7 @@ Must check:
 Source: `cart/CartBarController.kt:107-109`, `HomePageFragment.kt:405`
 
 ## Flow: CART-03 Empty cart
-Suite: regression · Priority: P2 · Status: Planned
+Suite: regression · Priority: P2 · Status: Automated
 Start from: cart with no items (e.g. `https://bizup.app/cart`)
 
 Steps:
@@ -713,7 +713,7 @@ Must check:
 Source: `sellerprofile/presentation/view/PaymentWebviewFragment.kt:368-380`
 
 ## Flow: CART-04 Delivery address form (no save)
-Suite: regression · Priority: P1 · Status: Planned
+Suite: regression · Priority: P1 · Status: Needs fixture
 Start from: cart with items, account without address
 
 Steps:
@@ -728,7 +728,7 @@ Do NOT do: tap `btnSaveContinue` ⛔ (saves personal data on the server)
 Source: `PaymentWebviewFragment.kt:384-425`, `sellerprofile/presentation/view/AddressFormDialogFragment.kt:161-165`
 
 ## Flow: CART-05 Apply / remove a coupon
-Suite: regression · Priority: P1 · Status: Needs fixture
+Suite: regression · Priority: P1 · Status: Implemented
 Start from: cart with items
 Preconditions: an applicable coupon
 
@@ -742,7 +742,7 @@ Must check:
 Source: `PaymentWebviewFragment.kt:2059,2112`
 
 ## Flow: CART-06 Cart → payment details (last safe screen)
-Suite: smoke · Priority: P1 · Status: Automated (`CartTest.cartReachesPaymentDetailsAndBack`)
+Suite: smoke · Priority: P1 · Status: Automated
 Start from: cart with items and a saved address
 
 Steps:
@@ -800,7 +800,7 @@ Notes: empty-state copy differs for `experimentalSegment == "b"`; optional top b
 Source: `deals/presentation/view/MyPaymentFragment.kt:343-379`
 
 ## Flow: ORD-02 Order detail
-Suite: regression · Priority: P1 · Status: Needs fixture
+Suite: regression · Priority: P1 · Status: Automated
 Start from: Orders list with at least one order
 
 Steps:
@@ -829,7 +829,7 @@ Do NOT do: tap `btnSubmit` ⛔
 Source: `OrderDetailFragment.kt:472`, `deals/presentation/view/ExchangeFragment.kt:142`
 
 ## Flow: ORD-04 Wallet (read-only)
-Suite: regression · Priority: P2 · Status: Planned
+Suite: regression · Priority: P2 · Status: Automated
 Start from: Home `llWallet`, Settings `tvWallet`, or `https://bizup.app/wallet`
 
 Steps:
@@ -854,7 +854,7 @@ Notes: `onedaydelivery` hides `rvVideos`, `tvSectionText`, `tvVisitedVideo`, `mb
 `wa_community_banner` and a seller. Source: `ui/profile/ProfileFragment.kt:229-306,353-360`
 
 ## Flow: PROF-02 Switch language from Profile
-Suite: regression · Priority: P1 · Status: Planned
+Suite: regression · Priority: P1 · Status: Implemented
 Start from: Profile
 
 Steps:
@@ -867,7 +867,7 @@ Must check:
 Source: `ProfileFragment.kt:430-484`
 
 ## Flow: PROF-03 Edit details dialog (no save)
-Suite: regression · Priority: P1 · Status: Planned
+Suite: regression · Priority: P1 · Status: Automated
 Start from: Profile
 
 Steps:
@@ -882,7 +882,7 @@ Do NOT do: `btnSaveContinue` ⛔
 Source: `ProfileFragment.kt:531-539`, `AddressFormDialogFragment.kt:161-165`
 
 ## Flow: PROF-04 Sell on Navo up to Finish
-Suite: regression · Priority: P2 · Status: Planned
+Suite: regression · Priority: P2 · Status: Automated
 Start from: Profile
 
 Steps:
@@ -897,7 +897,7 @@ Do NOT do: `btnFinish` with an interest selected ⛔ (registers as seller)
 Notes: crash risk for users without location / categories. Source: `ui/editprofile/UpdateProfileFragment.kt:92,121-132`, `UpdateInterestsFragment.kt:97,135-140`
 
 ## Flow: PROF-05 KYC via WhatsApp (intent only)
-Suite: regression · Priority: P2 · Status: Planned
+Suite: regression · Priority: P2 · Status: Implemented
 Start from: Profile
 
 Steps:
@@ -923,7 +923,7 @@ Do NOT do: join the community
 Source: `ProfileFragment.kt:627-636`
 
 ## Flow: PROF-07 Parcel / cart shortcut
-Suite: regression · Priority: P2 · Status: Planned
+Suite: regression · Priority: P2 · Status: Implemented
 Start from: Profile
 
 Steps:
@@ -949,7 +949,7 @@ Must check:
 Source: `ProfileFragment.kt:316-330`
 
 ## Flow: PROF-09 Refer & earn from Profile
-Suite: regression · Priority: P2 · Status: Planned
+Suite: regression · Priority: P2 · Status: Automated
 Start from: Profile
 
 Steps:
@@ -963,7 +963,7 @@ Source: `ProfileFragment.kt:558-564`
 ### Settings & help
 
 ## Flow: SET-01 Settings static pages
-Suite: regression · Priority: P2 · Status: Planned
+Suite: regression · Priority: P2 · Status: Automated
 Start from: Profile → `ivSetting` (or `https://bizup.app/my-profile/settings`)
 
 Steps:
@@ -976,7 +976,7 @@ Must check:
 Notes: rows have no ids — select by text. Source: `ui/settings/SettingFragment.kt:63-156`
 
 ## Flow: SET-02 Wallet from Settings
-Suite: regression · Priority: P2 · Status: Planned
+Suite: regression · Priority: P2 · Status: Automated
 Start from: Settings
 
 Steps:
@@ -1019,7 +1019,7 @@ Variations: floating `flChatEntry` on Home / Collections / Orders / product page
 Notes: floating entry hidden for repeat buyers. Source: `chat/presentation/ChatSource.kt:36-77`, `MainActivityChatEntry.kt:92-157`
 
 ## Flow: CHAT-02 Send message / canned keyword reply
-Suite: regression · Priority: P1 · Status: Planned
+Suite: regression · Priority: P1 · Status: Automated
 Start from: chat
 
 Steps:
@@ -1032,7 +1032,7 @@ Variations: tap a chip in `suggestionsBar` (debug only); a free-text message goe
 Source: `ChatFragment.kt:311-315`, `chat/presentation/ChatViewModel.kt:198-208`
 
 ## Flow: CHAT-03 Card links from chat
-Suite: regression · Priority: P2 · Status: Planned
+Suite: regression · Priority: P2 · Status: Automated
 Start from: chat
 
 Steps:
@@ -1045,7 +1045,7 @@ Notes: router maps wallet, refer-earn, my-profile, settings, help, orders, claim
 order-details, home. Source: `ChatLinkRouter.kt:47-77`, `chat/sample/ChatSampleResponder.kt:58`
 
 ## Flow: CHAT-04 Expert hand-off card
-Suite: regression · Priority: P2 · Status: Planned
+Suite: regression · Priority: P2 · Status: Automated
 Start from: chat (debug)
 
 Steps:
@@ -1086,7 +1086,7 @@ Do NOT do: upload real photos from automation
 ### Refer & earn
 
 ## Flow: REF-01 View and filter referrals
-Suite: regression · Priority: P2 · Status: Planned
+Suite: regression · Priority: P2 · Status: Implemented
 Start from: `https://bizup.app/refer-earn` or Profile → `ivRefer`
 
 Steps:
@@ -1099,7 +1099,7 @@ Must check:
 Source: `refer/presentation/view/ReferEarnFragment.kt:296-300`
 
 ## Flow: REF-02 Invite a friend up to Send
-Suite: regression · Priority: P1 · Status: Planned
+Suite: regression · Priority: P1 · Status: Automated
 Start from: Refer & earn
 
 Steps:
@@ -1142,7 +1142,7 @@ Do NOT do: Submit ⛔ (`submitVideoCallRating`)
 Source: `homepage/presentation/view/OrderSuccessBottomSheet.kt:144-151`
 
 ## Flow: ENG-03 Push notification → deep link
-Suite: regression · Priority: P2 · Status: Planned
+Suite: regression · Priority: P2 · Status: Automated
 Start from: logged in
 
 Steps:
