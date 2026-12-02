@@ -4,6 +4,8 @@ import java.time.Duration;
 import java.util.OptionalInt;
 
 import org.openqa.selenium.By;
+import org.openqa.selenium.Dimension;
+import org.openqa.selenium.Rectangle;
 import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebElement;
 
@@ -94,6 +96,101 @@ public class ProductScreen extends BaseScreen {
 	/** Opens the cart from the pill. The app does nothing when the cart is empty. */
 	public CartScreen openCart() {
 		return CartScreen.enter(() -> tap(CART_PILL));
+	}
+
+	// ---- Images and similar products (PDP-03, PDP-04) ----
+
+	/**
+	 * Carousel image ({@code product_image_item} inside {@code rvBanner}); a tap on the row opens
+	 * {@code ProductImageFullViewPage}. A video row's centre play badge plays instead, so images come first in practice.
+	 */
+	private static final By CAROUSEL_IMAGE = descendant("rvBanner", "ivProductImage");
+	/** Close cross of the full-screen viewer ({@code product_full_view_page}); only that layout has it. */
+	private static final By FULL_VIEW = id("ivBackSign");
+	/** Product name in the description block ({@code product_description_page}). */
+	private static final By TITLE = descendant("llProductDetails", "tvTitle");
+	/**
+	 * Image of a similar-product card ({@code new_catalog_item_view}) listed under the product; a tap navigates the
+	 * product page to that product ({@code similarProductItemClicked}).
+	 */
+	private static final By SIMILAR_CARD_IMAGE = descendant("rvCatalog", "ivItem");
+	/** "View similar": shown only for an out-of-stock product; opens {@code ViewSimilarBottomSheetFragment}. */
+	private static final By VIEW_SIMILAR = id("mbViewSimilar");
+	/**
+	 * Item of the similar sheet ({@code similar_bottomsheet_item}). Its image only navigates from the cart and its
+	 * "Add" writes to the cart, so the sheet is only checked for items and closed.
+	 */
+	private static final By SIMILAR_SHEET_ITEM = descendant("rvCatalog", "mbAddItem");
+	private static final By SIMILAR_SHEET_CLOSE = id("ivClose");
+	private static final int MAX_SIMILAR_SCROLLS = 10;
+
+	/** Taps the first carousel image and waits for the full-screen viewer. */
+	public ProductScreen openImageFullScreen() {
+		tap(CAROUSEL_IMAGE);
+		visible(FULL_VIEW);
+		return this;
+	}
+
+	public boolean isFullScreenImageShown(Duration within) {
+		return isShown(FULL_VIEW, within);
+	}
+
+	/** Leaves the full-screen viewer with Back and waits for the product page. */
+	public ProductScreen closeFullScreen() {
+		back();
+		waitGone(FULL_VIEW);
+		return waitLoaded();
+	}
+
+	/** The product's name as shown in the description block. */
+	public String title() {
+		return waitFor().until(d -> {
+			String t = textOf(TITLE).trim();
+			return t.isEmpty() ? null : t;
+		});
+	}
+
+	/** True when the out-of-stock "View similar" button shows. */
+	public boolean hasViewSimilar() {
+		return isShown(VIEW_SIMILAR, Duration.ofSeconds(3));
+	}
+
+	/** Opens the "View similar" sheet, returns whether it lists an item, and closes it without adding anything. */
+	public boolean similarSheetListsItems() {
+		tap(VIEW_SIMILAR);
+		boolean listed = isShown(SIMILAR_SHEET_ITEM, Duration.ofSeconds(20));
+		tap(SIMILAR_SHEET_CLOSE);
+		waitGone(SIMILAR_SHEET_CLOSE);
+		return listed;
+	}
+
+	/**
+	 * Scrolls down the product page to the first similar-product card sitting well inside the screen, taps it and
+	 * waits until the page shows a product named differently from {@code currentTitle}; returns the new name.
+	 */
+	public String openSimilarProduct(String currentTitle) {
+		Dimension screen = driver.manage().window().getSize();
+		for (int i = 0; i <= MAX_SIMILAR_SCROLLS; i++) {
+			for (WebElement card : all(SIMILAR_CARD_IMAGE)) {
+				Rectangle r = card.getRect();
+				int centerY = r.y + r.height / 2;
+				if (card.isDisplayed() && centerY > screen.height * 0.2 && centerY < screen.height * 0.7
+						&& r.equals(card.getRect())) {
+					card.click();
+					waitLoaded();
+					return waitFor(Duration.ofSeconds(30))
+							.withMessage("Product page still shows '" + currentTitle + "' after tapping a similar product")
+							.until(d -> {
+								String t = all(TITLE).stream().filter(WebElement::isDisplayed).map(WebElement::getText)
+										.map(String::trim).findFirst().orElse("");
+								return !t.isEmpty() && !t.equals(currentTitle) ? t : null;
+							});
+				}
+			}
+			swipe(Direction.UP);
+		}
+		throw new IllegalStateException("No similar product on the product page after " + MAX_SIMILAR_SCROLLS
+				+ " scrolls");
 	}
 
 	/** Digits of a count label such as "03 items" or "1"; empty when it has none. */

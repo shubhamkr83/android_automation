@@ -144,6 +144,49 @@ public class CartScreen extends BaseScreen {
 		}
 	}
 
+	// ---- Empty cart (CART-03). Never taps Place Order. ----
+
+	/**
+	 * Remove cross of a cart item row ({@code payment_item_layout}, the only layout with it): {@code PaymentAdapter}
+	 * calls {@code removeItem(id)} straight away, with no confirmation dialog.
+	 */
+	private static final By REMOVE_ITEM = descendant("rvHome", "ibCross");
+	/** Empty-cart view of {@code webview_fragment}, shown once the cart has no items. */
+	private static final By EMPTY_STATE = id("llEmptyState");
+	/** "Explore" inside the empty state: navigates to Home ({@code PaymentWebviewFragment}). */
+	private static final By EXPLORE = id("mbExplore");
+	private static final int MAX_REMOVALS = 50;
+
+	/**
+	 * Removes every item with its row's cross, one at a time, waiting for each removal to land (one row fewer, or the
+	 * empty state), until the empty state shows. Fails if it does not within {@value #MAX_REMOVALS} removals.
+	 */
+	public CartScreen removeAllItems() {
+		for (int removed = 0; removed < MAX_REMOVALS; removed++) {
+			By seen = waitForAny(Duration.ofSeconds(20), EMPTY_STATE, REMOVE_ITEM).orElseThrow(
+					() -> new IllegalStateException("Cart shows neither an item to remove nor the empty state"));
+			if (seen == EMPTY_STATE) {
+				return this;
+			}
+			int before = all(ITEM).size();
+			tap(REMOVE_ITEM);
+			waitFor().withMessage("Cart item not removed").until(d -> all(ITEM).size() < before
+					|| d.findElements(EMPTY_STATE).stream().anyMatch(org.openqa.selenium.WebElement::isDisplayed));
+			log.info("Removed a cart item ({} rows before)", before);
+		}
+		throw new IllegalStateException("Cart still not empty after " + MAX_REMOVALS + " removals");
+	}
+
+	public boolean hasEmptyState() {
+		return isShown(EMPTY_STATE, Duration.ofSeconds(20));
+	}
+
+	/** Taps the empty state's "Explore" and returns Home. */
+	public HomeScreen explore() {
+		tap(EXPLORE);
+		return new HomeScreen().waitLoaded();
+	}
+
 	// ---- Coupons (CART-05). Never taps Place Order. ----
 
 	/** The bill's payable total, scrolling the bill row into view. */

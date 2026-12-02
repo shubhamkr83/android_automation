@@ -72,7 +72,23 @@ public class CartTest extends BaseTest {
 		assertTrue(cart.hasPlaceOrder(), "Back in the cart after Edit items");
 	}
 
-	@Test(groups = { "regression" }, description = "CART-05: applying a coupon lowers the cart's payable total; removing it restores the total")
+	/**
+	 * Empties the test account's cart (approved). The other cart tests add what they need (homeWithCartItem adds a
+	 * product when the cart bar is missing; PDP-01/02 always add), so they do not depend on this one's order.
+	 */
+	@Test(groups = { "regression" }, description = "CART-03: removing every item shows the empty cart; Explore returns Home")
+	public void emptyCartShowsEmptyState() {
+		CartScreen cart = CartFlow.homeWithCartItem().openCart();
+		assertTrue(cart.hasItems(), "Cart lists at least one item before emptying");
+
+		cart.removeAllItems();
+		assertTrue(cart.hasEmptyState(), "Empty cart state shown");
+
+		HomeScreen home = cart.explore();
+		assertTrue(home.isLoaded(Duration.ofSeconds(15)), "Explore returns Home");
+	}
+
+	@Test(groups = { "regression" }, description = "CART-05:applying a coupon lowers the cart's payable total; removing it restores the total")
 	public void couponApplyAndRemoveChangesTotal() {
 		CartScreen cart = CartFlow.homeWithCartItem().openCart();
 		assertTrue(cart.hasItems(), "Cart lists at least one item");

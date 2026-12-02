@@ -34,8 +34,21 @@ public class WalletScreen extends BaseScreen {
 		return isShown(LANDMARK, within);
 	}
 
-	/** Text of the wallet balance ({@code tvWalletBalance}). */
+	/** FAQ section title; optional (data dependent). */
+	private static final By FAQ = id("tvSectionFaq");
+
+	/** The balance as displayed (e.g. "₹120"), waiting until it is filled in. */
 	public String balanceText() {
-		return visible(LANDMARK).getText();
+		return waitFor().withMessage("Wallet balance stayed empty").until(d -> {
+			String t = textOf(LANDMARK).trim();
+			return t.isEmpty() ? null : t;
+		});
+	}
+
+	/** Scrolls the wallet down once and returns the FAQ title, or empty when the wallet shows no FAQ. */
+	public java.util.Optional<String> faqTitle() {
+		swipe(Direction.UP);
+		return all(FAQ).stream().filter(org.openqa.selenium.WebElement::isDisplayed).findFirst()
+				.map(e -> e.getText().trim());
 	}
 }
