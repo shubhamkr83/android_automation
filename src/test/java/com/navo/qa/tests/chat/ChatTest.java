@@ -1,9 +1,11 @@
 package com.navo.qa.tests.chat;
 
+import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertTrue;
 
 import java.time.Duration;
 
+import org.testng.SkipException;
 import org.testng.annotations.Test;
 
 import com.navo.qa.core.AppControl;
@@ -78,5 +80,31 @@ public class ChatTest extends BaseTest {
 		int repliesBefore = chat.callbackReplyCount();
 		chat.tapExpertCallMe();
 		assertTrue(chat.showsCallbackReplyAbove(repliesBefore), "New 'expert will call you' reply after Call me");
+	}
+
+	/**
+	 * History is made with the canned keyword "offer" (answered locally); new chat must clear it and show the
+	 * opener again. The header back arrow, not the system Back, closes the chat.
+	 */
+	@Test(groups = { "regression" }, description = "CHAT-05: new chat clears history after confirming; back arrow asks to close")
+	public void newChatAndCloseDialogs() {
+		LoginFlow.ensureLoggedIn().waitLoaded();
+		AppControl.openDeepLink("https://bizup.app/chat?source=home");
+		ChatScreen chat = new ChatScreen().waitLoaded();
+		if (!chat.hasNewChatButton()) {
+			throw new SkipException("New chat button is hidden in this build (chat_bot/newChatButton)");
+		}
+		chat.startNewChat();
+		int before = chat.botReplyCount();
+		chat.sendCannedKeyword("offer");
+		assertTrue(chat.waitForBotReplyAbove(before, Duration.ofSeconds(20)), "Bot answered 'offer' (history to clear)");
+
+		chat.startNewChat();
+		assertTrue(chat.showsHomeGreeting(), "Opening line shown after new chat");
+		assertEquals(chat.bubbleCount("offer"), 0, "Previous user message cleared by new chat");
+		assertEquals(chat.botReplyCount(), 0, "Previous bot replies cleared by new chat");
+
+		HomeScreen home = chat.closeWithBackButton();
+		assertTrue(home.bottomNav().isShown(), "Back on Home after closing chat");
 	}
 }

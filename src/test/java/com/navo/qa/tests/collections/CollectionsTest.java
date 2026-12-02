@@ -7,10 +7,13 @@ import java.util.List;
 
 import org.testng.annotations.Test;
 
+import com.navo.qa.config.Config;
+import com.navo.qa.core.AppControl;
 import com.navo.qa.flows.LoginFlow;
 import com.navo.qa.screens.BottomNav;
 import com.navo.qa.screens.BottomNav.Tab;
 import com.navo.qa.screens.CollectionsScreen;
+import com.navo.qa.screens.OccasionScreen;
 import com.navo.qa.screens.ProductListingScreen;
 import com.navo.qa.screens.ProductScreen;
 import com.navo.qa.tests.BaseTest;
@@ -57,5 +60,23 @@ public class CollectionsTest extends BaseTest {
 		listing.applyFirstFilter();
 		assertTrue(listing.showsFilterApplied(), "Filter-applied marker shown");
 		assertTrue(listing.hasContent(), "Filtered listing shows products or its empty state");
+	}
+
+	/**
+	 * Occasion campaigns come from server banners (slug in the banner's {@code occasion}/{@code occasionSlug}, not
+	 * readable on screen) and the app has no default slug, so the slug is test data: {@code test.occasion.slug}.
+	 */
+	@Test(groups = { "quarantine" }, description = "COLL-03: occasion deep link opens the occasion page with content")
+	public void occasionPageLoads() {
+		String slug = Config.get().value("test.occasion.slug");
+		if (slug == null) {
+			throw new IllegalStateException("no occasion slug for test account: set test.occasion.slug "
+					+ "(NAVO_TEST_OCCASION_SLUG) to a live occasion campaign");
+		}
+		LoginFlow.ensureLoggedIn().waitLoaded();
+		AppControl.openDeepLink("https://bizup.app/occasion/" + slug + "?title=Test");
+
+		OccasionScreen occasion = new OccasionScreen().waitLoaded();
+		assertTrue(occasion.hasRows(), "Occasion page '" + slug + "' shows content (an empty page means the load failed)");
 	}
 }

@@ -146,6 +146,25 @@ public class CartScreen extends BaseScreen {
 		}
 	}
 
+	// ---- Help (CART-08). ----
+
+	/**
+	 * "Baat kare" on the Neha bar above the cart's bottom buttons ({@code llAgentButton}): always opens Neha chat
+	 * (source cart). The header help {@code layoutHelp} is never tapped: for a repeat buyer it opens WhatsApp
+	 * ({@code PaymentWebviewFragment.kt:305-308}), and the account's repeat-buyer flag is not visible on screen.
+	 */
+	private static final By TALK_TO_AGENT = id("btnTalkToAgent");
+
+	public boolean hasTalkToAgent() {
+		return isShown(TALK_TO_AGENT, Duration.ofSeconds(10));
+	}
+
+	/** Taps "Baat kare" and returns Neha chat. Sends nothing. */
+	public ChatScreen openNehaChat() {
+		tap(TALK_TO_AGENT);
+		return new ChatScreen().waitLoaded();
+	}
+
 	// ---- Empty cart (CART-03). Never taps Place Order. ----
 
 	/**

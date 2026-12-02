@@ -64,9 +64,16 @@ public class ChatScreen extends BaseScreen {
 	private static final By CALLBACK_REPLY = textContains("aapko jaldi call");
 	private static final Duration REPLY_TIMEOUT = Duration.ofSeconds(20);
 
+	/** Header back arrow: opens the same close-chat confirm dialog as the system Back. */
+	private static final By BACK_BUTTON = id("backButton");
+
 	public ChatScreen waitLoaded() {
 		visible(MESSAGES);
 		return this;
+	}
+
+	public boolean isLoaded(Duration within) {
+		return isShown(MESSAGES, within);
 	}
 
 	/**
@@ -74,13 +81,30 @@ public class ChatScreen extends BaseScreen {
 	 * hide the opening line. Returns whether a new chat was started.
 	 */
 	public boolean startNewChatIfAvailable() {
-		if (!isShown(NEW_CHAT, Duration.ofSeconds(3))) {
+		if (!hasNewChatButton()) {
 			return false;
 		}
+		startNewChat();
+		return true;
+	}
+
+	/** True when the header shows the new-chat button (debug builds only, {@code NehaChat.ENABLED}). */
+	public boolean hasNewChatButton() {
+		return isShown(NEW_CHAT, Duration.ofSeconds(3));
+	}
+
+	/** New chat → confirm dialog → confirm; waits until the dialog is gone ({@code ChatViewModel.newChat()}). */
+	public ChatScreen startNewChat() {
 		tap(NEW_CHAT);
+		visible(CLOSE_DIALOG_TITLE);
 		tap(CLOSE_CONFIRM);
 		waitGone(CLOSE_CONFIRM);
-		return true;
+		return this;
+	}
+
+	/** User or bot bubbles whose whole text is {@code text}, e.g. a sent canned keyword. */
+	public int bubbleCount(String text) {
+		return (int) all(BUBBLE_TEXT).stream().filter(e -> text.equals(e.getText())).count();
 	}
 
 	public boolean showsHomeGreeting() {
@@ -89,10 +113,27 @@ public class ChatScreen extends BaseScreen {
 
 	/** Back, then confirms "close chat"; returns to Home. */
 	public HomeScreen close() {
+		closeChat();
+		return new HomeScreen().waitLoaded();
+	}
+
+	/** Back, then confirms "close chat" and waits until the dialog is gone; the caller waits for the screen behind. */
+	public void closeChat() {
 		back();
+		confirmClose();
+	}
+
+	/** Header back arrow ({@code backButton}), then confirms "close chat"; returns to Home. */
+	public HomeScreen closeWithBackButton() {
+		tap(BACK_BUTTON);
+		confirmClose();
+		return new HomeScreen().waitLoaded();
+	}
+
+	private void confirmClose() {
 		visible(CLOSE_DIALOG_TITLE);
 		tap(CLOSE_CONFIRM);
-		return new HomeScreen().waitLoaded();
+		waitGone(CLOSE_CONFIRM);
 	}
 
 	/**

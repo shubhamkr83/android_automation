@@ -10,6 +10,8 @@ email.recipients=
 
 # Test login number (10 digits) for the debug build. Or set env NAVO_TEST_PHONE.
 test.phone=
+# Slug of a live occasion campaign for COLL-03 (https://bizup.app/occasion/<slug>). Or set env NAVO_TEST_OCCASION_SLUG.
+test.occasion.slug=
 
 # Local device
 device.udid=

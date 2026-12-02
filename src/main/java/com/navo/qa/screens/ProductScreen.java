@@ -2,6 +2,7 @@ package com.navo.qa.screens;
 
 import java.time.Duration;
 import java.util.OptionalInt;
+import java.util.Set;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.Dimension;
@@ -9,6 +10,7 @@ import org.openqa.selenium.Rectangle;
 import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebElement;
 
+import com.navo.qa.config.Config;
 import com.navo.qa.core.BaseScreen;
 
 /**
@@ -191,6 +193,91 @@ public class ProductScreen extends BaseScreen {
 		}
 		throw new IllegalStateException("No similar product on the product page after " + MAX_SIMILAR_SCROLLS
 				+ " scrolls");
+	}
+
+	// ---- Share (PDP-05). Never taps an app in the chooser. ----
+
+	/**
+	 * Share icon: downloads the first product image, then starts {@code Intent.createChooser} ("Share via",
+	 * {@code ProductDescriptionPage.kt:394-414} and {@code :269-276}).
+	 */
+	private static final By SHARE = id("ivShare");
+	/**
+	 * Packages that host Android's share chooser: {@code android} (ChooserActivity up to Android 13),
+	 * {@code com.android.intentresolver} / {@code com.google.android.intentresolver} (Android 14+) and Samsung's
+	 * {@code com.samsung.android.app.sharelive}.
+	 */
+	public static final Set<String> SHARE_CHOOSER_PACKAGES = Set.of("android", "com.android.intentresolver",
+			"com.google.android.intentresolver", "com.samsung.android.app.sharelive");
+	/** The image is downloaded before the chooser opens. */
+	private static final Duration SHARE_TIMEOUT = Duration.ofSeconds(30);
+
+	/**
+	 * Taps share and waits until another package is in the foreground; returns that package (the chooser's, or
+	 * whatever else took over, for the caller to check). Fails if the app stays in front.
+	 */
+	public String openShareChooser() {
+		String app = Config.get().appPackage();
+		tap(SHARE);
+		return waitFor(SHARE_TIMEOUT).withMessage("Share chooser did not open over the product page").until(d -> {
+			String pkg = driver.getCurrentPackage();
+			return app.equals(pkg) ? null : pkg;
+		});
+	}
+
+	/**
+	 * Dismisses the share chooser with Back (a second Back only if the first left the chooser up, e.g. an expanded
+	 * sheet) and waits for the product page. Nothing in the chooser is tapped.
+	 */
+	public ProductScreen closeShareChooser() {
+		String app = Config.get().appPackage();
+		for (int i = 0; i < 2; i++) {
+			back();
+			try {
+				waitFor(Duration.ofSeconds(5)).until(d -> app.equals(driver.getCurrentPackage()));
+				return waitLoaded();
+			} catch (TimeoutException e) {
+				log.info("Share chooser still in front after Back ({})", driver.getCurrentPackage());
+			}
+		}
+		throw new IllegalStateException("Share chooser still in front after two Backs: " + driver.getCurrentPackage());
+	}
+
+	// ---- Coupon strip (PDP-06). Never applies a coupon: opened from here the coupon page is read-only. ----
+
+	/**
+	 * Coupon strip title ({@code pdp_coupon_strip_layout}). The strip is gone unless RC {@code pdp_coupons} is on and
+	 * the coupon lookup (made only once the account has a cart) returns a best coupon.
+	 */
+	private static final By COUPON_STRIP_TITLE = id("tvPdpCouponTitle");
+	/** The strip card: the {@code <include>} id in {@code product_description_page} replaces its root id. */
+	private static final By COUPON_STRIP = id("pdpCouponStrip");
+	/** "View all coupons": shown only with more than one coupon; the whole card opens the page either way. */
+	private static final By COUPON_VIEW_ALL = id("tvPdpCouponViewAll");
+	private static final Duration COUPON_STRIP_TIMEOUT = Duration.ofSeconds(20);
+
+	/**
+	 * True when the coupon strip can be scrolled into view. Waits for the cart response first (the coupon lookup
+	 * needs its cart id), then keeps scrolling for the strip while the lookup lands.
+	 */
+	public boolean hasCouponStrip() {
+		isGoneWithin(SHIMMER, Duration.ofSeconds(20));
+		try {
+			// WebDriverWait ignores NoSuchElementException, so a scroll that does not find the strip is retried.
+			waitFor(COUPON_STRIP_TIMEOUT).until(d -> scrollToId("tvPdpCouponTitle").isDisplayed());
+			return true;
+		} catch (TimeoutException e) {
+			return false;
+		}
+	}
+
+	/** Opens the coupon page from the strip's "View all coupons", or from the card when that line is hidden. */
+	public CouponPageScreen openCouponPage() {
+		visible(COUPON_STRIP_TITLE);
+		if (!tapIfShown(COUPON_VIEW_ALL, Duration.ofSeconds(1))) {
+			tap(COUPON_STRIP);
+		}
+		return new CouponPageScreen().waitLoaded();
 	}
 
 	/** Digits of a count label such as "03 items" or "1"; empty when it has none. */

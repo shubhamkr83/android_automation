@@ -93,7 +93,12 @@ public class ProfileScreen extends BaseScreen {
 		/** Refer banner image; the {@code ivRefer} icon is {@code visibility="gone"}. */
 		REFER_BANNER("ivRefferBanner"),
 		/** "View all" of the visited-videos card; gone for one-day-delivery users ({@code ProfileFragment.hideItem}). */
-		VISITED_VIDEOS("mbViewAll");
+		VISITED_VIDEOS("mbViewAll"),
+		/**
+		 * WhatsApp community banner: shown only with an image URL from RC {@code wa_community_banner}
+		 * ({@code ProfileFragment.kt:358}). Shown-check only, NEVER tapped (it opens an external link).
+		 */
+		COMMUNITY("ivJoinCommunity");
 
 		final String resourceId;
 		final By locator;
@@ -203,6 +208,9 @@ public class ProfileScreen extends BaseScreen {
 	private void tapEntry(Entry entry) {
 		if (entry == Entry.KYC) {
 			throw new IllegalArgumentException("mbKyc opens WhatsApp and is never tapped");
+		}
+		if (entry == Entry.COMMUNITY) {
+			throw new IllegalArgumentException("ivJoinCommunity opens an external link and is never tapped");
 		}
 		new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(1));
 		scrollToId(entry.resourceId);

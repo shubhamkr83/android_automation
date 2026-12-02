@@ -21,10 +21,17 @@ public class CouponPageScreen extends BaseScreen {
 	private static final By APPLY = By.xpath("//*[@resource-id='" + PKG + ":id/rvCoupons']//*[@resource-id='" + PKG
 			+ ":id/tvCouponAction' and @text='APPLY']");
 	private static final By EMPTY = id("tvCouponEmpty");
+	/** A coupon card ({@code item_coupon_card}) in the list. */
+	private static final By COUPON_CARD = descendant("rvCoupons", "clCouponCardRoot");
 
 	public CouponPageScreen waitLoaded() {
 		visible(LANDMARK);
 		return this;
+	}
+
+	/** True when the page lists at least one coupon card within 20 s. */
+	public boolean listsCoupons() {
+		return isShown(COUPON_CARD, Duration.ofSeconds(20));
 	}
 
 	/**

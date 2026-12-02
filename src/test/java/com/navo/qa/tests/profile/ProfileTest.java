@@ -170,6 +170,20 @@ public class ProfileTest extends BaseTest {
 	}
 
 	/**
+	 * Shown-check only: the banner opens an external link, which the tests never do. Skips when Profile has no banner
+	 * (RC {@code wa_community_banner} empty, or not a seller account).
+	 */
+	@Test(groups = "regression", description = "PROF-06: WhatsApp community banner shown on Profile (not tapped)")
+	public void communityBannerShown() {
+		ProfileScreen profile = LoginFlow.ensureLoggedIn().waitLoaded().openProfile().waitContent();
+		if (!profile.hasEntry(Entry.COMMUNITY)) {
+			throw new SkipException("Community banner is hidden in this build (fragment_profile/ivJoinCommunity: RC "
+					+ "wa_community_banner, sellers only)");
+		}
+		assertTrue(profile.isEntryShown(Entry.COMMUNITY), "Community banner (ivJoinCommunity) shown on Profile");
+	}
+
+	/**
 	 * Whether the account has a cart is read from Home's cart pill (shown only when the server cart has items). The
 	 * shortcut itself checks the locally stored cart id, so a pill/id mismatch fails here. Never taps Place Order.
 	 */

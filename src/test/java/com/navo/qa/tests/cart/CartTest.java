@@ -7,11 +7,13 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.OptionalInt;
 
+import org.testng.SkipException;
 import org.testng.annotations.Test;
 
 import com.navo.qa.flows.CartFlow;
 import com.navo.qa.flows.LoginFlow;
 import com.navo.qa.screens.CartScreen;
+import com.navo.qa.screens.ChatScreen;
 import com.navo.qa.screens.HomeScreen;
 import com.navo.qa.screens.PaymentDetailsScreen;
 import com.navo.qa.screens.ProductScreen;
@@ -115,5 +117,28 @@ public class CartTest extends BaseTest {
 		cart.removeCoupon();
 		BigDecimal restored = cart.payableTotalChangedFrom(discounted);
 		assertEquals(restored.compareTo(before), 0, "Payable total restored after remove: " + before + " -> " + restored);
+	}
+
+	/**
+	 * Uses the Neha bar's "Baat kare" ({@code btnTalkToAgent}), which always opens chat. The header help
+	 * ({@code layoutHelp}) is not tapped: for a repeat buyer it opens WhatsApp, and that flag is not on screen. Nothing
+	 * is sent in the chat. The cart's back sheet (every 6th back) is closed by {@link CartScreen#close()}.
+	 */
+	@Test(groups = { "regression" }, description = "CART-08: cart help opens Neha chat; closing returns to the cart; cart back returns Home")
+	public void cartHelpOpensChat() {
+		HomeScreen home = CartFlow.homeWithCartItem();
+		CartScreen cart = home.openCart();
+		if (!cart.hasTalkToAgent()) {
+			throw new SkipException("Cart Neha 'Baat kare' button is hidden in this build (webview_fragment/btnTalkToAgent)");
+		}
+
+		ChatScreen chat = cart.openNehaChat();
+		assertTrue(chat.isLoaded(Duration.ofSeconds(5)), "Neha chat opened from the cart");
+
+		chat.closeChat();
+		assertTrue(cart.hasItems(), "Back in the cart after closing chat");
+
+		cart.close();
+		assertTrue(home.isLoaded(Duration.ofSeconds(15)), "Cart back returns Home");
 	}
 }
