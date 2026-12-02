@@ -34,6 +34,32 @@ Full catalogue of app flows (70, with priority, suite, status, last safe step an
 | `CartTest.cartReachesPaymentDetailsAndBack` | CART-06 | smoke, regression |
 | `HomeTest.railItemOpensListing` | HOME-04 | regression |
 | `CollectionsTest.listingSortFilterAndOpenProduct` | COLL-02 | regression |
+| `CartTest.couponApplyAndRemoveChangesTotal` | CART-05 | regression (blocked: no coupon on test account) |
+| `OrdersTest.orderDetailShowsStatus` | ORD-02 | regression |
+| `ProfileTest.languageSwitchChangesStrings` | PROF-02 | regression (blocked: app bug #10) |
+| `ProfileTest.editDetailsDialogValidates` | PROF-03 | regression |
+| `ChatTest.cannedKeywordGetsBotReply` | CHAT-02 | regression |
+| `ReferTest.sendEnabledOnlyForValidNumber` | REF-02 | regression |
+| `HomeTest.headerActionsOpenTheirScreens` | HOME-07 | regression |
+| `SearchTest.recentSearchChipRefillsQuery` | SRCH-02 | regression |
+| `SearchTest.bucketChipFiltersResults` | SRCH-03 | regression |
+| `SearchTest.searchDeepLinkShowsResults` | SRCH-04 | regression |
+| `TvTest.navoLivePageLoads` | TV-03 | regression |
+| `DeepLinkTest.pushLinksOpenTargetScreens` | ENG-03 | regression |
+| `ProductTest.imageOpensFullScreen` | PDP-03 | regression |
+| `ProductTest.similarProductsOpenAnotherProduct` | PDP-04 | regression |
+| `CartTest.emptyCartShowsEmptyState` | CART-03 | regression |
+| `WalletTest.walletShowsBalance` | ORD-04 | regression |
+| `ProfileTest.sellOnNavoValidatesWithoutRegistering` | PROF-04 | regression |
+| `ProfileTest.kycButtonShown` | PROF-05 | regression (skips: hidden in build) |
+| `ProfileTest.parcelShortcutOpensCart` | PROF-07 | regression (skips: hidden in build) |
+| `ProfileTest.referBannerOpensReferEarn` | PROF-09 | regression |
+| `SettingsTest.staticPagesOpen` | SET-01 | regression |
+| `SettingsTest.walletFromSettings` | SET-02 | regression |
+| `ChatTest.referCardLinkOpensReferEarn` | CHAT-03 | regression |
+| `ChatTest.expertCardShowsCallMeReply` | CHAT-04 | regression |
+| `ReferTest.referralChipsFilter` | REF-01 | regression (skips: hidden in build) |
+| `SellerTest (3 tests)` | SELL-01..03 | quarantine (no seller entry point) |
 
 Login journey modelled (debug build): `LanguageScreen` → `LoginLandingScreen` → `PhoneNumberSheet` → `HomeScreen`,
 driven by `flows/LoginFlow`. Tests that just need a logged-in app call `LoginFlow.ensureLoggedIn()`.

@@ -19,7 +19,6 @@ import com.navo.qa.screens.ProductListingScreen;
 import com.navo.qa.screens.ProductScreen;
 import com.navo.qa.screens.ProfileScreen;
 import com.navo.qa.screens.SearchScreen;
-import com.navo.qa.screens.StoriesScreen;
 import com.navo.qa.screens.WalletScreen;
 import com.navo.qa.tests.BaseTest;
 
@@ -110,15 +109,6 @@ public class HomeTest extends BaseTest {
 		assertTrue(home.hasFeedItems(), "Home feed intact");
 	}
 
-	@Test(groups = { "regression" }, description = "HOME-06: a story in the Home feed opens the story viewer; Back returns Home")
-	public void storyOpensAndBackReturnsHome() {
-		HomeScreen home = LoginFlow.ensureLoggedIn().waitLoaded();
-		StoriesScreen stories = home.openFirstStory(); // waits for the feed first
-		assertTrue(stories.showsStoryMedia(), "Story viewer shows the story's video or image");
-
-		stories.back();
-		assertTrue(home.isLoaded(Duration.ofSeconds(10)), "Back on Home");
-	}
 
 	/** The chat icon is not covered: it shows only with Remote Config {@code bot_allowed}, off for the test account. */
 	@Test(groups = { "regression" }, description = "HOME-07: header search, profile and wallet open their screens; Back returns Home")

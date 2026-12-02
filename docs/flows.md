@@ -28,35 +28,35 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | HOME-03 | Open a product from the feed | P1 | smoke | Automated (`HomeTest.feedProductOpensProductPage`) |
 | HOME-04 | Open a collection from Home rails | P1 | regression | Automated (`HomeTest.railItemOpensListing`) |
 | HOME-05 | Tap a banner | P2 | regression | Needs fixture |
-| HOME-06 | Open stories | P2 | regression | Planned |
-| HOME-07 | Header actions (search, profile, chat, wallet) | P2 | regression | Planned |
+| HOME-06 | Open stories | P2 | regression | Removed from app (stories no longer exist) |
+| HOME-07 | Header actions (search, profile, chat, wallet) | P2 | regression | Automated (`HomeTest.headerActionsOpenTheirScreens`) |
 | HOME-08 | Cart bar → cart | P1 | regression | Covered by CART-01 |
 | HOME-09 | Live video-call button | P3 | regression | Needs fixture |
 | SRCH-01 | Text search → product page | P1 | smoke | Automated (`SearchTest.textSearchOpensProductPage`) |
-| SRCH-02 | Recent searches and trending | P2 | regression | Planned |
-| SRCH-03 | Filter results with bucket chips | P2 | regression | Planned |
-| SRCH-04 | Search deep link with query | P2 | regression | Planned |
+| SRCH-02 | Recent searches and trending | P2 | regression | Automated (`SearchTest.recentSearchChipRefillsQuery`) |
+| SRCH-03 | Filter results with bucket chips | P2 | regression | Automated (`SearchTest.bucketChipFiltersResults`) |
+| SRCH-04 | Search deep link with query | P2 | regression | Automated (`SearchTest.searchDeepLinkShowsResults`) |
 | SRCH-05 | Visual search (photo) | P2 | regression | Needs fixture |
 | COLL-01 | Collections tab → open collection | P1 | smoke | Automated (`CollectionsTest.collectionTileOpensListing`) |
 | COLL-02 | Listing: sort, filter, open product | P1 | regression | Automated (`CollectionsTest.listingSortFilterAndOpenProduct`) |
 | COLL-03 | Occasion page | P3 | regression | Needs fixture |
 | TV-01 | TV feed: swipe and open product | P1 | smoke | Automated (`TvTest.swipeAndOpenVideoProduct`) |
 | TV-02 | Contact seller from a video | P2 | regression | Manual only |
-| TV-03 | Navo Live events page | P2 | regression | Planned |
+| TV-03 | Navo Live events page | P2 | regression | Automated (`TvTest.navoLivePageLoads`) |
 | TV-04 | Visited videos | P3 | regression | Planned |
 | TV-05 | Story share studio | P3 | regression | Manual only |
 | PDP-01 | Add product to cart | P1 | smoke | Automated (`CartTest.addToCartShowsCartPill`) |
 | PDP-02 | Product page → cart | P1 | smoke | Automated (`CartTest.productPageOpensCart`) |
-| PDP-03 | Full-screen images | P2 | regression | Planned |
-| PDP-04 | View similar products | P2 | regression | Planned |
+| PDP-03 | Full-screen images | P2 | regression | Automated (`ProductTest.imageOpensFullScreen`) |
+| PDP-04 | View similar products | P2 | regression | Automated (`ProductTest.similarProductsOpenAnotherProduct`); watch: failed once, passed on rerun |
 | PDP-05 | Share a product (stop at chooser) | P3 | regression | Planned |
 | PDP-06 | Product coupon strip → coupon page | P3 | regression | Needs fixture |
-| SELL-01 | Browse a seller's catalogue | P2 | regression | Planned |
-| SELL-02 | Follow / unfollow a seller | P2 | regression | Planned |
-| SELL-03 | Order from a seller page → cart | P2 | regression | Planned |
+| SELL-01 | Browse a seller's catalogue | P2 | regression | Quarantined (`SellerTest.sellerTabsLoad`): no seller entry point on this build |
+| SELL-02 | Follow / unfollow a seller | P2 | regression | Quarantined (`SellerTest.followThenUnfollowRestoresState`): no seller entry point on this build |
+| SELL-03 | Order from a seller page → cart | P2 | regression | Quarantined (`SellerTest.sellerOrderOpensCart`): no seller entry point on this build |
 | CART-01 | Open the cart | P1 | smoke | Automated (`CartTest.homeCartPillOpensCart`) |
 | CART-02 | Cart offers sheet | P2 | regression | Needs fixture |
-| CART-03 | Empty cart | P2 | regression | Planned |
+| CART-03 | Empty cart | P2 | regression | Automated (`CartTest.emptyCartShowsEmptyState`; empties the test cart) |
 | CART-04 | Delivery address form (no save) | P1 | regression | Needs fixture (account without address) |
 | CART-05 | Apply / remove a coupon | P1 | regression | Implemented (`CartTest.couponApplyAndRemoveChangesTotal`); blocked: test account has no applicable coupon (needs fixture) |
 | CART-06 | Cart → payment details (last safe screen) | P1 | smoke | Automated (`CartTest.cartReachesPaymentDetailsAndBack`) |
@@ -65,30 +65,30 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | ORD-01 | Orders list / empty state | P1 | smoke | Automated (`OrdersTest.ordersShowRowsOrEmptyState`) |
 | ORD-02 | Order detail | P1 | regression | Automated (`OrdersTest.orderDetailShowsStatus`) |
 | ORD-03 | Exchange request up to Submit | P2 | regression | Needs fixture |
-| ORD-04 | Wallet (read-only) | P2 | regression | Planned |
+| ORD-04 | Wallet (read-only) | P2 | regression | Automated (`WalletTest.walletShowsBalance`) |
 | PROF-01 | Open Profile | P1 | smoke | Automated (`ProfileTest.profileShowsUserDetails`) |
 | PROF-02 | Switch language from Profile | P1 | regression | Implemented (`ProfileTest.languageSwitchChangesStrings`); blocked by app bug #10 (language switch after cold start in English) |
 | PROF-03 | Edit details dialog (no save) | P1 | regression | Automated (`ProfileTest.editDetailsDialogValidates`) |
-| PROF-04 | Sell on Navo up to Finish | P2 | regression | Planned |
-| PROF-05 | KYC via WhatsApp (intent only) | P2 | regression | Planned |
+| PROF-04 | Sell on Navo up to Finish | P2 | regression | Automated (`ProfileTest.sellOnNavoValidatesWithoutRegistering`) |
+| PROF-05 | KYC via WhatsApp (intent only) | P2 | regression | Implemented (`ProfileTest.kycButtonShown`); skips: button hidden in this build |
 | PROF-06 | Join community (intent only) | P3 | regression | Needs fixture |
-| PROF-07 | Parcel / cart shortcut | P2 | regression | Planned |
+| PROF-07 | Parcel / cart shortcut | P2 | regression | Implemented (`ProfileTest.parcelShortcutOpensCart`); skips: button hidden in this build |
 | PROF-08 | Watched videos | P3 | regression | Planned |
-| PROF-09 | Refer & earn from Profile | P2 | regression | Planned |
-| SET-01 | Settings static pages | P2 | regression | Planned |
-| SET-02 | Wallet from Settings | P2 | regression | Planned |
+| PROF-09 | Refer & earn from Profile | P2 | regression | Automated (`ProfileTest.referBannerOpensReferEarn`) |
+| SET-01 | Settings static pages | P2 | regression | Automated (`SettingsTest.staticPagesOpen`) |
+| SET-02 | Wallet from Settings | P2 | regression | Automated (`SettingsTest.walletFromSettings`) |
 | SET-03 | Help screen via chat link | P3 | regression | Planned |
 | CHAT-01 | Open chat, greeting per source | P1 | smoke | Automated (`ChatTest.homeChatShowsGreetingAndCloses`) |
 | CHAT-02 | Send message / canned keyword reply | P1 | regression | Automated (`ChatTest.cannedKeywordGetsBotReply`) |
-| CHAT-03 | Card links from chat | P2 | regression | Planned |
-| CHAT-04 | Expert hand-off card | P2 | regression | Planned |
+| CHAT-03 | Card links from chat | P2 | regression | Automated (`ChatTest.referCardLinkOpensReferEarn`) |
+| CHAT-04 | Expert hand-off card | P2 | regression | Automated (`ChatTest.expertCardShowsCallMeReply`; never opens WhatsApp or a call) |
 | CHAT-05 | New chat / close chat dialogs | P3 | regression | Planned |
 | CHAT-06 | Photo / mic in chat | P3 | regression | Manual only |
-| REF-01 | View and filter referrals | P2 | regression | Planned |
+| REF-01 | View and filter referrals | P2 | regression | Implemented (`ReferTest.referralChipsFilter`); skips: filter chips hidden in this build |
 | REF-02 | Invite a friend up to Send | P1 | regression | Automated (`ReferTest.sendEnabledOnlyForValidNumber`) |
 | ENG-01 | In-app rating sheet | P2 | regression | Needs fixture |
 | ENG-02 | Video-call rating after order | P3 | regression | Needs fixture |
-| ENG-03 | Push notification → deep link | P2 | regression | Planned |
+| ENG-03 | Push notification → deep link | P2 | regression | Automated (`DeepLinkTest.pushLinksOpenTargetScreens`) |
 
 Infrastructure check `AppLaunchTest.appLaunches` (smoke) is not a user flow and is not listed.
 
@@ -159,7 +159,7 @@ to `bizup.app`; routes match by substring.
 | `https://bizup.app/occasion/<slug>?title=<t>` | Occasion page |
 | `https://bizup.app/navo-live?event=<e>` | Navo Live |
 | `https://bizup.app/order-details?ids=<a,b>` | Order detail |
-| `https://bizup.app/search?...` | Search (`query`, `tab`, `priceMin`, `priceMax`) |
+| `https://bizup.app/search?q=<term>` | Search (`q`, `tab`, `priceMin`, `priceMax`; the app reads `q`, not `query`) |
 | `https://bizup.app/video/<24-char id>` | TV feed at that video |
 | `https://bizup.app/home/suitableFor...`, `?category=` / `?city=` | Home with filters |
 
@@ -305,7 +305,7 @@ Must check:
 Notes: an occasion banner without a slug is silently ignored. Web banners put user id and phone in the URL.
 Source: `HomePageFragmentObservers.kt:564-693`
 
-## Flow: HOME-06 Open stories
+## Flow: HOME-06 Open stories (REMOVED: stories were removed from the app; no test)
 Suite: regression · Priority: P2 · Status: Planned
 Start from: logged in, Home
 
