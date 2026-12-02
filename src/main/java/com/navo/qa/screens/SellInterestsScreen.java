@@ -3,6 +3,7 @@ package com.navo.qa.screens;
 import java.time.Duration;
 
 import org.openqa.selenium.By;
+import org.openqa.selenium.Rectangle;
 
 import com.navo.qa.core.BaseScreen;
 
@@ -18,9 +19,11 @@ public class SellInterestsScreen extends BaseScreen {
 
 	private static final By FINISH = id("btnFinish");
 	private static final By BACK_TO_REGISTER = id("ivBackToRegister");
-	private static final By TOAST = By.xpath("//android.widget.Toast");
-	/** Hard-coded toast text (not a string resource). */
-	private static final String SELECT_INTEREST = "Select at least 1 interest";
+	/**
+	 * Hard-coded toast text (not a string resource), matched in the locator: a found toast element cannot be read
+	 * (see {@link SellRegistrationScreen}).
+	 */
+	private static final By SELECT_INTEREST_TOAST = By.xpath("//android.widget.Toast[contains(@text, 'Select at least 1 interest')]");
 
 	public SellInterestsScreen waitLoaded() {
 		visible(BACK_TO_REGISTER);
@@ -34,14 +37,18 @@ public class SellInterestsScreen extends BaseScreen {
 	 * does not count.
 	 */
 	public boolean finishWithoutInterestShowsToast() {
-		tap(FINISH);
-		try {
-			waitFor(Duration.ofSeconds(5)).until(d -> d.findElements(TOAST).stream()
-					.anyMatch(t -> t.getText() != null && t.getText().contains(SELECT_INTEREST)));
-			return true;
-		} catch (org.openqa.selenium.TimeoutException e) {
-			return false;
-		}
+		tapFinish();
+		return isPresentWithin(SELECT_INTEREST_TOAST, Duration.ofSeconds(5));
+	}
+
+	/**
+	 * Taps Finish in the top quarter of its rect. On the Galaxy A20 (Dec 2026) the bottom bar is drawn partly below the
+	 * screen area UiAutomator works in (Finish's rect starts at y=1434, UiAutomator's area ends at 1423), so its
+	 * visible bounds are empty and an element click lands nowhere; the top of the button is on screen.
+	 */
+	private void tapFinish() {
+		Rectangle finish = clickable(FINISH).getRect();
+		tapAt(finish.x + finish.width / 2, finish.y + finish.height / 4);
 	}
 
 	/** Back to the registration form. */

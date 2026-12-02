@@ -115,6 +115,11 @@ public class ProfileScreen extends BaseScreen {
 		}
 	}
 
+	/** True if the entry is displayed; call after {@link #hasEntry(Entry)} has scrolled it into view. */
+	public boolean isEntryShown(Entry entry) {
+		return isShown(entry.locator, Duration.ofSeconds(3));
+	}
+
 	public SellRegistrationScreen openSellOnNavo() {
 		tapEntry(Entry.SELL);
 		return new SellRegistrationScreen().waitLoaded();

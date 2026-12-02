@@ -3,7 +3,6 @@ package com.navo.qa.screens;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
@@ -18,10 +17,14 @@ import com.navo.qa.core.BaseScreen;
 public class SellRegistrationScreen extends BaseScreen {
 
 	private static final By NEXT = id("btnNext");
-	/** Toasts are exposed by UiAutomator2 as {@code android.widget.Toast} nodes while they show. */
-	private static final By TOAST = By.xpath("//android.widget.Toast");
-	/** {@code @string/enter_info} in {@code values-en} and {@code values} (Hindi). */
-	private static final Set<String> ENTER_INFO = Set.of("Please enter required info.", "प्लीज जरूरी इनफो डालो।");
+	/**
+	 * The "enter required info" toast: {@code @string/enter_info} in {@code values-en} and {@code values} (Hindi).
+	 * UiAutomator2 exposes a toast as an {@code android.widget.Toast} node in the page source while it shows, but the
+	 * found element cannot be read (getText answers "stale element": seen on device, Dec 2026), so the text is matched
+	 * in the locator.
+	 */
+	private static final By ENTER_INFO_TOAST = By.xpath("//android.widget.Toast[@text='Please enter required info.'"
+			+ " or @text='प्लीज जरूरी इनफो डालो।']");
 	private static final Duration TOAST_TIMEOUT = Duration.ofSeconds(5);
 
 	/** Fields Next requires (name, shop name, city); the app prefills them from the saved user. */
@@ -79,7 +82,7 @@ public class SellRegistrationScreen extends BaseScreen {
 	/** Taps Next while a required field is empty; true if the "enter required info" toast shows. */
 	public boolean nextShowsRequiredInfoToast() {
 		tap(NEXT);
-		return isShown(TOAST, TOAST_TIMEOUT) && ENTER_INFO.contains(textOf(TOAST).trim());
+		return isPresentWithin(ENTER_INFO_TOAST, TOAST_TIMEOUT);
 	}
 
 	/** Taps Next with every required field filled; the app moves to the interests screen. */

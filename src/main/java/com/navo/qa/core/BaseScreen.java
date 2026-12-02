@@ -160,6 +160,19 @@ public abstract class BaseScreen {
 		}
 	}
 
+	/**
+	 * True if a node matching {@code locator} exists within {@code within}, displayed or not. For nodes that cannot be
+	 * read once found, e.g. UiAutomator2's toast nodes: put the expected text in the locator.
+	 */
+	protected boolean isPresentWithin(By locator, Duration within) {
+		try {
+			waitFor(within).until(d -> !d.findElements(locator).isEmpty());
+			return true;
+		} catch (TimeoutException e) {
+			return false;
+		}
+	}
+
 	/** Immediate check, no waiting. */
 	protected boolean isPresent(By locator) {
 		return !driver.findElements(locator).isEmpty();
@@ -218,6 +231,16 @@ public abstract class BaseScreen {
 		return driver.findElement(AppiumBy.androidUIAutomator(
 				"new UiScrollable(new UiSelector().scrollable(true)).scrollIntoView(new UiSelector().resourceId(\""
 						+ escape(rid(resourceName)) + "\"))"));
+	}
+
+	/** Taps a screen point; only for a control UiAutomator reports with empty bounds (say why at the call). */
+	protected void tapAt(int x, int y) {
+		PointerInput finger = new PointerInput(PointerInput.Kind.TOUCH, "finger");
+		Sequence tap = new Sequence(finger, 1)
+				.addAction(finger.createPointerMove(Duration.ZERO, PointerInput.Origin.viewport(), x, y))
+				.addAction(finger.createPointerDown(PointerInput.MouseButton.LEFT.asArg()))
+				.addAction(finger.createPointerUp(PointerInput.MouseButton.LEFT.asArg()));
+		driver.perform(Collections.singletonList(tap));
 	}
 
 	public enum Direction {
