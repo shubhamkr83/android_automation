@@ -65,6 +65,9 @@ Full catalogue of app flows (70, with priority, suite, status, last safe step an
 | `ProductTest.shareOpensChooserAndCloses` | PDP-05 | regression |
 | `ProductTest.couponStripOpensCouponPage` | PDP-06 | regression (skips: RC pdp_coupons off) |
 | `CartTest.cartHelpOpensChat` | CART-08 | regression |
+| `CartMathTest.cartBillAddsUp` | CART-09 | regression |
+| `CartMathTest.cartItemOpensMatchingPdp` | CART-10 | regression |
+| `CartMathTest.paymentPageBillAddsUp` | CART-11 | regression |
 | `ChatTest.newChatAndCloseDialogs` | CHAT-05 | regression |
 | `ProfileTest.communityBannerShown` | PROF-06 | regression |
 | `CollectionsTest.occasionPageLoads` | COLL-03 | quarantine (needs test.occasion.slug) |

@@ -9,6 +9,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.openqa.selenium.By;
 import org.openqa.selenium.Dimension;
+import org.openqa.selenium.Rectangle;
 import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.interactions.PointerInput;
@@ -85,7 +86,7 @@ public abstract class BaseScreen {
 		return By.xpath("//*[@resource-id='" + rid(parentId) + "']/*");
 	}
 
-	private static String rid(String resourceName) {
+	protected static String rid(String resourceName) {
 		return Config.get().appPackage() + ":id/" + resourceName;
 	}
 
@@ -283,6 +284,34 @@ public abstract class BaseScreen {
 				.addAction(finger.createPointerMove(Duration.ofMillis(600), PointerInput.Origin.viewport(), toX, toY))
 				.addAction(finger.createPointerUp(PointerInput.MouseButton.LEFT.asArg()));
 		driver.perform(Collections.singletonList(swipe));
+	}
+
+	/**
+	 * Scrolls a list forward by about {@code fraction} of its height without a fling: the finger drags slowly from 80%
+	 * of the list's height and rests before lifting, so consecutive screens of a list overlap (unlike {@link #swipe}).
+	 */
+	protected void dragListForward(By list, double fraction) {
+		dragList(list, 0.8, 0.8 - fraction);
+	}
+
+	/** Mirror of {@link #dragListForward}: scrolls back towards the list's start, dragging down from 20%. */
+	protected void dragListBackward(By list, double fraction) {
+		dragList(list, 0.2, 0.2 + fraction);
+	}
+
+	private void dragList(By list, double from, double to) {
+		Rectangle r = visible(list).getRect();
+		int x = r.x + r.width / 2;
+		int fromY = r.y + (int) (r.height * from);
+		int toY = r.y + (int) (r.height * to);
+		PointerInput finger = new PointerInput(PointerInput.Kind.TOUCH, "finger");
+		Sequence drag = new Sequence(finger, 1)
+				.addAction(finger.createPointerMove(Duration.ZERO, PointerInput.Origin.viewport(), x, fromY))
+				.addAction(finger.createPointerDown(PointerInput.MouseButton.LEFT.asArg()))
+				.addAction(finger.createPointerMove(Duration.ofMillis(1200), PointerInput.Origin.viewport(), x, toY))
+				.addAction(finger.createPointerMove(Duration.ofMillis(400), PointerInput.Origin.viewport(), x, toY))
+				.addAction(finger.createPointerUp(PointerInput.MouseButton.LEFT.asArg()));
+		driver.perform(Collections.singletonList(drag));
 	}
 
 	private static String escape(String s) {

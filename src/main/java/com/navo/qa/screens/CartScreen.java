@@ -2,8 +2,14 @@ package com.navo.qa.screens;
 
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.TimeoutException;
@@ -11,6 +17,8 @@ import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 
 import com.navo.qa.core.BaseScreen;
+import com.navo.qa.core.Bill;
+import com.navo.qa.core.BillMath;
 
 /**
  * Cart ({@code PaymentWebviewFragment}, {@code webview_fragment}): a native list ({@code rvHome}, item rows
@@ -117,6 +125,9 @@ public class CartScreen extends BaseScreen {
 	 * tapping when the account has no saved address, and fails if the address form opens anyway.
 	 */
 	public PaymentDetailsScreen proceedToPaymentDetails() {
+		for (int i = 0; i < MAX_ITEM_PAGES && !isPresent(LANDMARK); i++) {
+			dragListBackward(LIST, 0.5); // e.g. after reading the bill
+		}
 		visible(LANDMARK); // only the cart lists item rows: this mbPay is never the payment-details one
 		String label = textOf(PLACE_ORDER).trim();
 		if (ADD_ADDRESS_LABEL.equalsIgnoreCase(label)) {
@@ -295,6 +306,195 @@ public class CartScreen extends BaseScreen {
 		if (!expected.equalsIgnoreCase(label)) {
 			throw new IllegalStateException("Coupon strip pill reads '" + label + "', expected " + expected);
 		}
+	}
+
+	// ---- Cart math (CART-09, CART-10). Read-only except opening an item's product page. ----
+
+	private static final By LIST = id("rvHome");
+	/** Fields of an item row ({@code payment_item_layout}), looked up inside one {@code clCartItem}. */
+	private static final By ITEM_NAME = id("tvProductName");
+	/** Price per piece, "₹130". */
+	private static final By ITEM_PRICE = id("tvRateText");
+	/** Pieces per set, "10 Pcs". */
+	private static final By ITEM_PIECES = id("tvSetText");
+	/** Sets ordered, "1". */
+	private static final By ITEM_QTY = id("tvQtyText");
+	/** Line amount ("Estimate"), "₹1,300" = price × pieces × sets. */
+	private static final By ITEM_LINE_AMOUNT = id("tvEstimateText");
+	/** Item image: the only part of a row that opens the product page ({@code paymentItemClicked}). */
+	private static final By ITEM_IMAGE = id("ivItem");
+	/** Item count of the list header, "8 items in Parcel" (the bill reuses this id lower down). */
+	private static final By LIST_ITEM_COUNT = descendant("rvHome", "tvItemCount");
+	/** Address row at the very top of the list: scrolling it into view returns the list to its start. */
+	private static final String LIST_TOP_ID = "tvChnageAddress";
+	private static final int MAX_ITEM_PAGES = 30;
+
+	/**
+	 * Bill block ({@code payment_billing_layout}, "Price Details"): flat label / value views, no row containers. Each
+	 * entry is {label id, value id, role}; rows the app hides (GONE) are simply absent.
+	 */
+	private static final String BILL_ID = "layoutPriceDetails";
+	private static final String BILL_HEADER_ID = "tvPriceDetails";
+	private static final String BILL_TOTAL_ID = "tvTotalAmountText";
+	private static final By BILL_ITEM_COUNT = descendant(BILL_ID, "tvItemCount");
+	private static final Object[][] BILL_ROWS = {
+			{ "tvMrp", "tvMrpText", Bill.Role.ITEMS_TOTAL },
+			{ "tvDelivery", "tvDeliveryText", Bill.Role.ADJUSTMENT },
+			{ "tvDiscountedAmount", "tvDiscountedAmountText", Bill.Role.ADJUSTMENT },
+			{ "tvSaleDiscountedAmount", "tvSaleDiscountedAmountText", Bill.Role.ADJUSTMENT },
+			{ "tvSeriesCouponDiscount", "tvSeriesCouponDiscountText", Bill.Role.ADJUSTMENT },
+			{ "tvGrossAmount", "tvGrossAmountText", Bill.Role.SUBTOTAL },
+			{ "tvGST", "tvGstText", Bill.Role.TAX },
+			// Labelled "Final Amount" by the app; tvFinalAmount / tvFinalAmountText are hidden in this build.
+			{ "tvTotalAmount", "tvTotalAmountText", Bill.Role.TOTAL } };
+	/** Rupee values in the bill that are not lines of it: the struck-through "was" delivery fee. */
+	private static final Set<String> BILL_NON_LINES = Set.of("tvDeliveryStrikeText");
+	/** Every value view inside the bill block, to catch a line this class does not map. */
+	private static final By BILL_TEXTS = By.xpath("//*[@resource-id='" + rid(BILL_ID) + "']//*[@text!='']");
+
+	/** One item row as shown. */
+	public record ItemRow(String name, BigDecimal pricePerPiece, int piecesPerSet, int quantity,
+			BigDecimal lineAmount) {
+	}
+
+	/** Number of items in the cart per the list header ("8 items in Parcel"). Call with the list at its top. */
+	public int itemCount() {
+		return parseInt(textOf(LIST_ITEM_COUNT), "list header item count");
+	}
+
+	/** Number of items per the bill header ("(8 items)"). */
+	public int billItemCount() {
+		dragForwardUntilPresent(id(BILL_HEADER_ID));
+		return parseInt(textOf(BILL_ITEM_COUNT), "bill item count");
+	}
+
+	/**
+	 * Every item row, top to bottom: returns the list to its start, then reads the complete rows on screen and drags
+	 * the list on by half its height (screens overlap; {@link #appendScrolled} drops the overlap) until a screen adds
+	 * no row.
+	 */
+	public List<ItemRow> items() {
+		scrollToId(LIST_TOP_ID);
+		List<ItemRow> rows = new ArrayList<>();
+		for (int page = 0; page < MAX_ITEM_PAGES; page++) {
+			List<ItemRow> onScreen = itemsOnScreen();
+			int before = rows.size();
+			rows = appendScrolled(rows, onScreen);
+			if (page > 0 && rows.size() == before) {
+				return rows;
+			}
+			dragListForward(LIST, 0.5);
+		}
+		throw new IllegalStateException("Cart list still adding rows after " + MAX_ITEM_PAGES + " screens: " + rows);
+	}
+
+	/** Rows whose five fields are all on screen, in screen order; a row cut by the screen edge is left out. */
+	private List<ItemRow> itemsOnScreen() {
+		List<ItemRow> rows = new ArrayList<>();
+		for (WebElement row : all(ITEM)) {
+			List<String> fields = new ArrayList<>();
+			for (By field : List.of(ITEM_NAME, ITEM_PRICE, ITEM_PIECES, ITEM_QTY, ITEM_LINE_AMOUNT)) {
+				row.findElements(field).stream().findFirst().map(WebElement::getText).ifPresent(fields::add);
+			}
+			if (fields.size() == 5) {
+				rows.add(new ItemRow(fields.get(0).trim(), BillMath.signedAmount(fields.get(1)),
+						parseInt(fields.get(2), "pieces per set"), parseInt(fields.get(3), "quantity"),
+						BillMath.signedAmount(fields.get(4))));
+			}
+		}
+		return rows;
+	}
+
+	/**
+	 * {@code collected} followed by the rows of {@code page} below the longest run that ends {@code collected} and
+	 * starts {@code page} (the part both screens show).
+	 */
+	public static <T> List<T> appendScrolled(List<T> collected, List<T> page) {
+		int overlap = Math.min(collected.size(), page.size());
+		while (overlap > 0 && !collected.subList(collected.size() - overlap, collected.size())
+				.equals(page.subList(0, overlap))) {
+			overlap--;
+		}
+		List<T> merged = new ArrayList<>(collected);
+		merged.addAll(page.subList(overlap, page.size()));
+		return merged;
+	}
+
+	/**
+	 * The bill as shown, in screen order. Brings the whole block on screen (its header, then its last line; the block is
+	 * shorter than the screen) and fails on a rupee value it does not map, so a new kind of line cannot go unchecked.
+	 */
+	public Bill bill() {
+		dragForwardUntilPresent(id(BILL_HEADER_ID));
+		dragForwardUntilPresent(id(BILL_TOTAL_ID));
+		if (!isPresent(id(BILL_HEADER_ID))) {
+			throw new IllegalStateException("Cart bill does not fit on the screen");
+		}
+		Map<String, String> shown = new LinkedHashMap<>();
+		for (WebElement e : all(BILL_TEXTS)) {
+			String resourceId = e.getAttribute("resource-id");
+			shown.put(resourceId.substring(resourceId.indexOf(":id/") + 4), e.getText());
+		}
+		List<Bill.Row> rows = new ArrayList<>();
+		Set<String> mapped = new HashSet<>(BILL_NON_LINES);
+		for (Object[] line : BILL_ROWS) {
+			String labelId = (String) line[0];
+			String valueId = (String) line[1];
+			mapped.add(labelId);
+			mapped.add(valueId);
+			if (shown.containsKey(valueId)) {
+				rows.add(new Bill.Row(shown.getOrDefault(labelId, labelId).trim(),
+						BillMath.signedAmount(shown.get(valueId)), (Bill.Role) line[2]));
+			}
+		}
+		shown.forEach((viewId, text) -> {
+			if (!mapped.contains(viewId) && text.contains("₹")) {
+				throw new IllegalStateException("Cart bill line not mapped: " + viewId + " = '" + text + "'");
+			}
+		});
+		return new Bill(rows);
+	}
+
+	/** The first item row on screen; call with the list at its top (as the cart opens). */
+	public ItemRow firstItem() {
+		visible(ITEM);
+		return itemsOnScreen().stream().findFirst()
+				.orElseThrow(() -> new IllegalStateException("No complete item row on the cart screen"));
+	}
+
+	/**
+	 * Taps the image of the first item row on screen (the one {@link #firstItem()} read) and returns its product page;
+	 * fails if no product page opens.
+	 */
+	public ProductScreen openFirstItemProduct() {
+		WebElement row = visible(ITEM);
+		row.findElement(ITEM_IMAGE).click();
+		ProductScreen product = new ProductScreen();
+		if (!product.isLoaded(Duration.ofSeconds(20))) {
+			throw new IllegalStateException("Tapping the first cart item's image did not open its product page");
+		}
+		return product;
+	}
+
+	/**
+	 * Drags the list forward until {@code target} is on screen. UiScrollable ({@code scrollToId}) gives up on this list
+	 * over longer distances (seen on device: NoSuchElement from the list top to the bill).
+	 */
+	private void dragForwardUntilPresent(By target) {
+		for (int i = 0; i < MAX_ITEM_PAGES && !isPresent(target); i++) {
+			dragListForward(LIST, 0.5);
+		}
+		if (!isPresent(target)) {
+			throw new IllegalStateException("Cart list never showed " + target + " after " + MAX_ITEM_PAGES + " drags");
+		}
+	}
+
+	private static int parseInt(String text, String what) {
+		String digits = text == null ? "" : text.replaceAll("[^0-9]", "");
+		if (digits.isEmpty()) {
+			throw new IllegalStateException("No number in " + what + ": '" + text + "'");
+		}
+		return Integer.parseInt(digits);
 	}
 
 	/** Amount of a rupee label such as "₹1,23,456" or "₹999.5"; empty when it has no digits. */

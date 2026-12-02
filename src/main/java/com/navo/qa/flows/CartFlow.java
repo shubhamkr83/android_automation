@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.OptionalInt;
 
 import com.navo.qa.core.AppControl;
+import com.navo.qa.screens.CartScreen;
 import com.navo.qa.screens.HomeScreen;
 import com.navo.qa.screens.ProductScreen;
 import com.navo.qa.screens.SearchScreen;
@@ -81,5 +82,28 @@ public final class CartFlow {
 			throw new IllegalStateException("Home shows no cart bar after adding a product");
 		}
 		return home;
+	}
+
+	/**
+	 * Returns the open cart holding at least {@code minItems} items (each row is a different product), adding addable
+	 * products from Home until it does.
+	 */
+	public static CartScreen cartWithItems(int minItems) {
+		HomeScreen home = homeWithCartItem();
+		CartScreen cart = home.openCart();
+		for (int added = 0; cart.itemCount() < minItems; added++) {
+			if (added == minItems) {
+				throw new IllegalStateException("Cart still below " + minItems + " items after adding " + added);
+			}
+			cart.close();
+			home.waitLoaded().waitFeedLoaded();
+			ProductScreen product = openAddableProduct(home);
+			int expected = product.cartCountBeforeAdd() + 1;
+			if (!product.addToCart().cartItemsShown(expected).equals(OptionalInt.of(expected))) {
+				throw new IllegalStateException("Product page cart pill did not reach " + expected + " items after Add");
+			}
+			cart = product.openCart();
+		}
+		return cart;
 	}
 }

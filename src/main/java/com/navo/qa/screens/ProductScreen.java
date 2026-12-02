@@ -1,5 +1,6 @@
 package com.navo.qa.screens;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -12,6 +13,7 @@ import org.openqa.selenium.WebElement;
 
 import com.navo.qa.config.Config;
 import com.navo.qa.core.BaseScreen;
+import com.navo.qa.core.BillMath;
 
 /**
  * Product page ({@code ProductDescriptionPage}, {@code product_discription_page}). Bottom bar: "Add"
@@ -150,6 +152,28 @@ public class ProductScreen extends BaseScreen {
 			String t = textOf(TITLE).trim();
 			return t.isEmpty() ? null : t;
 		});
+	}
+
+	/** Price per piece of the deal line ("₹130" beside "/ Piece"). */
+	private static final By PRICE_PER_PIECE = descendant("llPriceDeal", "tvPrice");
+	/** "SET SIZE" of the set ledger, "10 Pcs". */
+	private static final By SET_PIECES = descendant("llSetLedger", "tvSetText");
+
+	/** Price per piece as shown ("₹130"). */
+	public BigDecimal pricePerPiece() {
+		scrollToId("llPriceDeal"); // below the fold when the image carousel is tall
+		return BillMath.signedAmount(textOf(PRICE_PER_PIECE));
+	}
+
+	/** Pieces per set as shown ("10 Pcs"). */
+	public int piecesPerSet() {
+		scrollToId("llSetLedger");
+		String text = textOf(SET_PIECES);
+		String digits = text.replaceAll("[^0-9]", "");
+		if (digits.isEmpty()) {
+			throw new IllegalStateException("No number in the set size: '" + text + "'");
+		}
+		return Integer.parseInt(digits);
 	}
 
 	/** True when the out-of-stock "View similar" button shows. */

@@ -62,6 +62,9 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | CART-06 | Cart → payment details (last safe screen) | P1 | smoke | Automated (`CartTest.cartReachesPaymentDetailsAndBack`) |
 | CART-07 | Order confirmation after payment | P1 | regression | Needs fixture |
 | CART-08 | Cart help and back sheets | P3 | regression | Automated (`CartTest.cartHelpOpensChat`; never sends, never WhatsApp) |
+| CART-09 | Cart bill adds up | P1 | regression | Automated (`CartMathTest.cartBillAddsUp`) |
+| CART-10 | Cart item opens its product page | P1 | regression | Automated (`CartMathTest.cartItemOpensMatchingPdp`) |
+| CART-11 | Payment page bill adds up | P1 | regression | Automated (`CartMathTest.paymentPageBillAddsUp`; never taps Pay) |
 | ORD-01 | Orders list / empty state | P1 | smoke | Automated (`OrdersTest.ordersShowRowsOrEmptyState`) |
 | ORD-02 | Order detail | P1 | regression | Automated (`OrdersTest.orderDetailShowsStatus`) |
 | ORD-03 | Exchange request up to Submit | P2 | regression | Needs fixture |
@@ -783,6 +786,59 @@ Must check:
 
 Do NOT do: send a chat message to an agent; open WhatsApp; tap `layoutHelp` (repeat buyers → WhatsApp)
 Source: `PaymentWebviewFragment.kt:305-357`
+
+## Flow: CART-09 Cart bill adds up
+Suite: regression · Priority: P1 · Status: Automated (`CartMathTest.cartBillAddsUp`)
+Start from: cart with at least 2 items (added from Home when short)
+Preconditions: logged in (`LoginFlow.ensureLoggedIn()`); cart writes allowed
+
+Steps:
+1. From the list top (`tvChnageAddress`), read every item row (`clCartItem`: `tvProductName`, `tvRateText` price per piece, `tvSetText` "N Pcs", `tvQtyText` sets, `tvEstimateText` line amount), dragging the list half a screen at a time
+2. Scroll to the bill (`layoutPriceDetails`, "Price Details") and read its rows: `tvMrpText` Total Price (items total), `tvDeliveryText` Delivery ("FREE" = 0; struck `tvDeliveryStrikeText` ignored), `tvDiscountedAmountText` "CODE Coupon Applied" (-), `tvSaleDiscountedAmountText` / `tvSeriesCouponDiscountText` (-), `tvGrossAmountText` Gross Amount, `tvGstText` GST, `tvTotalAmountText` Final Amount
+
+Must check:
+- Each line amount = price × pieces × sets; line amounts sum to Total Price; item rows read = bill item count `(N items)`
+- Total Price + delivery − discounts/coupons = Gross Amount; Gross + GST = Final Amount (±₹1; GST rate never assumed)
+- Any other ₹ value in the bill block fails the test as an unmapped row
+
+Do NOT do: tap Place Order, change quantities, apply coupons. Never tap Pay; never save an address.
+Source: `res/layout/payment_billing_layout.xml`, `sellerprofile/presentation/adapter/PaymentAdapter.kt:655-720,1242-1390`
+
+## Flow: CART-10 Cart item opens its product page
+Suite: regression · Priority: P1 · Status: Automated (`CartMathTest.cartItemOpensMatchingPdp`)
+Start from: cart with at least 2 items
+Preconditions: logged in; cart writes allowed
+
+Steps:
+1. Read the first item row (name, price per piece, set size)
+2. Tap its image `ivItem` (the row's only product link, `paymentItemClicked`) → product page
+3. Back → cart
+
+Must check:
+- Product page `tvTitle` = row name; `llPriceDeal/tvPrice` = row price; `llSetLedger/tvSetText` = row set size
+- Back shows the cart again; the test fails with a clear message if the tap does not open a product page
+
+Do NOT do: tap Add / the cart pill on the product page. Never tap Pay; never save an address.
+Source: `PaymentAdapter.kt:717-735`
+
+## Flow: CART-11 Payment page bill adds up
+Suite: regression · Priority: P1 · Status: Automated (`CartMathTest.paymentPageBillAddsUp`; never taps Pay)
+Start from: cart with at least 2 items and a saved address
+Preconditions: logged in; cart writes allowed
+
+Steps:
+1. Read the cart's Final Amount (`tvTotalAmountText`)
+2. Place Order (`mbPay` on the cart, see CART-06) → payment details
+3. Tap `billHeaderRow` to expand "Bill Details" (it only toggles); read each row of `billExpandableSection` (`rowTotalPrice`, `rowDelivery`, `rowDiscount`, `rowSaleDiscount`, `rowSeriesCouponDiscount`, `rowGrossAmount`, `rowGst`; value = the row's last text) and the header total `tvBillAmount`
+4. Read the split: `rowWallet/tvWalletAmount` "NCash Applied" (-), `rowAdvance/tvAdvanceAmount`, `rowCod/tvCodAmount`, and "To Pay" `llPriceInfo/tvFinalPrice` when shown
+5. `tvEditItems` → cart
+
+Must check:
+- Bill rows add up as in CART-09 (±₹1); header total = cart Final Amount
+- Advance (0 when hidden) + Pay on Delivery = total − NCash; "To Pay" = advance when both show
+
+Do NOT do: tap `mbPay` on payment details ⛔ ("Pay now" / "Confirm Order"; with NCash covering the bill it confirms the order at once). Never save an address.
+Source: `sellerprofile/presentation/view/PaymentDetailsFragment.kt:563-700,712-770`
 
 ### Orders
 
