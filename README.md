@@ -59,7 +59,7 @@ Full catalogue of app flows (70, with priority, suite, status, last safe step an
 | `ChatTest.referCardLinkOpensReferEarn` | CHAT-03 | regression |
 | `ChatTest.expertCardShowsCallMeReply` | CHAT-04 | regression |
 | `ReferTest.referralChipsFilter` | REF-01 | regression (skips: hidden in build) |
-| `HomeTest.liveButtonOutsideHoursShowsAlert` | HOME-09 | regression (skips: live button hidden for account) |
+| `HomeTest.liveButtonOutsideHoursShowsAlert` | HOME-09 | regression (skips: live button hidden for this account (RC `home_live_option`, repeat buyer, or VC popup not seen)) |
 | `ProfileTest.visitedVideosOpenTv` | TV-04 | regression |
 | `ProfileTest.continueWatchingOpensListing` | PROF-08 | regression |
 | `ProductTest.shareOpensChooserAndCloses` | PDP-05 | regression |

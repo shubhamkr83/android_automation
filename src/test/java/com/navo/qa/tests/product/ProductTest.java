@@ -73,13 +73,13 @@ public class ProductTest extends BaseTest {
 	public void couponStripOpensCouponPage() {
 		ProductScreen product = CartFlow.homeWithCartItem().openFirstProduct();
 		if (!product.hasCouponStrip()) {
-			throw new SkipException("coupon strip hidden (RC pdp_coupons)");
+			throw new SkipException("coupon strip hidden (RC pdp_coupons off or no best coupon for the cart)");
 		}
 
 		CouponPageScreen coupons = product.openCouponPage();
 		assertTrue(coupons.listsCoupons(), "Coupon page lists at least one coupon");
 
-		product.back();
+		product = coupons.backToProduct();
 		assertTrue(product.isLoaded(Duration.ofSeconds(10)), "Back on the product page");
 	}
 }

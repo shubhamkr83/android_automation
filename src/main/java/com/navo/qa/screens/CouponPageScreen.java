@@ -29,6 +29,12 @@ public class CouponPageScreen extends BaseScreen {
 		return this;
 	}
 
+	/** System back to the product page this page was opened from. */
+	public ProductScreen backToProduct() {
+		super.back();
+		return new ProductScreen().waitLoaded();
+	}
+
 	/** True when the page lists at least one coupon card within 20 s. */
 	public boolean listsCoupons() {
 		return isShown(COUPON_CARD, Duration.ofSeconds(20));

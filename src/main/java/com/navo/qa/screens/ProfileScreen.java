@@ -11,6 +11,7 @@ import java.util.Optional;
 import javax.imageio.ImageIO;
 
 import org.openqa.selenium.By;
+import org.openqa.selenium.Dimension;
 import org.openqa.selenium.NoSuchElementException;
 import org.openqa.selenium.OutputType;
 import org.openqa.selenium.Rectangle;
@@ -126,6 +127,20 @@ public class ProfileScreen extends BaseScreen {
 	/** True if the entry is displayed; call after {@link #hasEntry(Entry)} has scrolled it into view. */
 	public boolean isEntryShown(Entry entry) {
 		return isShown(entry.locator, Duration.ofSeconds(3));
+	}
+
+	/**
+	 * True when the entry has a non-empty box that overlaps the screen; call after {@link #hasEntry(Entry)} has
+	 * scrolled it into view. Reads bounds only, never taps.
+	 */
+	public boolean isEntryOnScreen(Entry entry) {
+		if (!isShown(entry.locator, Duration.ofSeconds(3))) {
+			return false;
+		}
+		Rectangle r = visible(entry.locator).getRect();
+		Dimension screen = driver.manage().window().getSize();
+		return r.width > 0 && r.height > 0 && r.x < screen.width && r.y < screen.height && r.x + r.width > 0
+				&& r.y + r.height > 0;
 	}
 
 	public VisitedVideosScreen openVisitedVideos() {

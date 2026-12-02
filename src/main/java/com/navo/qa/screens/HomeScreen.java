@@ -20,6 +20,7 @@ import org.openqa.selenium.OutputType;
 import org.openqa.selenium.Rectangle;
 import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.ui.ExpectedConditions;
 
 import com.navo.qa.core.AppControl;
 import com.navo.qa.core.BaseScreen;
@@ -345,6 +346,11 @@ public class HomeScreen extends BaseScreen {
 		return !t.isBefore(LocalTime.of(10, 0).minusMinutes(LIVE_OPENING_MARGIN_MINUTES)) && t.isBefore(LocalTime.of(19, 0));
 	}
 
+	/** The tap guard: Live may be tapped at {@code now} only outside {@link #withinLiveHours(LocalDateTime)}. */
+	public static boolean mayTapLive(LocalDateTime now) {
+		return !withinLiveHours(now);
+	}
+
 	/**
 	 * Taps the Live button outside expert hours and reports whether the "not available now" bubble showed. Re-reads
 	 * the device time right before the tap and refuses (throws) inside hours, whatever the caller checked earlier.
@@ -357,19 +363,27 @@ public class HomeScreen extends BaseScreen {
 		WebElement live = visible(LIVE);
 		// animateChatButton slides the button in from the right (1.6 s) and then shrinks it: wait until it stops.
 		Rectangle[] last = { null };
+		int[] equalReads = { 0 };
 		waitFor(Duration.ofSeconds(10)).withMessage("Live button kept moving").until(d -> {
 			Rectangle now = live.getRect();
-			boolean still = now.equals(last[0]);
+			equalReads[0] = now.equals(last[0]) ? equalReads[0] + 1 : 0;
 			last[0] = now;
-			return still;
+			return equalReads[0] >= 2;
 		});
 		LocalDateTime now = deviceTime();
-		if (withinLiveHours(now)) {
+		if (!mayTapLive(now)) {
 			throw new IllegalStateException("Refusing to tap Live at device time " + now
 					+ ": inside expert hours it joins a real live call");
 		}
 		tap(LIVE);
-		return isShown(LIVE_ALERT, Duration.ofSeconds(3));
+		// The bubble shows for only 1.5 s: poll from the click, every 100 ms.
+		try {
+			waitFor(Duration.ofSeconds(3)).pollingEvery(Duration.ofMillis(100))
+					.until(ExpectedConditions.visibilityOfElementLocated(LIVE_ALERT));
+			return true;
+		} catch (TimeoutException e) {
+			return false;
+		}
 	}
 
 	public BottomNav bottomNav() {

@@ -31,7 +31,7 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | HOME-06 | Open stories | P2 | regression | Removed from app (stories no longer exist) |
 | HOME-07 | Header actions (search, profile, chat, wallet) | P2 | regression | Automated (`HomeTest.headerActionsOpenTheirScreens`) |
 | HOME-08 | Cart bar → cart | P1 | regression | Covered by CART-01 |
-| HOME-09 | Live video-call button | P3 | regression | Implemented (`HomeTest.liveButtonOutsideHoursShowsAlert`); skips: live button hidden for this account (RC `home_live_option`) |
+| HOME-09 | Live video-call button | P3 | regression | Implemented (`HomeTest.liveButtonOutsideHoursShowsAlert`); skips: live button hidden for this account (RC `home_live_option`, repeat buyer, or VC popup not seen) |
 | SRCH-01 | Text search → product page | P1 | smoke | Automated (`SearchTest.textSearchOpensProductPage`) |
 | SRCH-02 | Recent searches and trending | P2 | regression | Automated (`SearchTest.recentSearchChipRefillsQuery`) |
 | SRCH-03 | Filter results with bucket chips | P2 | regression | Automated (`SearchTest.bucketChipFiltersResults`) |
@@ -129,6 +129,7 @@ sending WhatsApp messages, starting calls / video calls, uploading photos, picki
 gateway), and the pre-enquiry dialog's `mbPositive` ("dukaan nahi hai": sets `notSeller`, which gates the cart behind
 the KYC dialog). The low-order sheet's "Pay ₹X" (`mbPay` inside `clBottomSheetRoot`) only navigates to payment
 details, so it is safe to tap, once, and the next screen must not be tapped.
+On accounts where the floating live button `btnChat` shows (bottom-right, ~90dp above the bottom), taps on feed cards near it inside expert hours could hit it — tests tap feed cards only in the 20–70% height band.
 
 ### Debug-build behaviour
 - Login skips OTP: phone number → Home directly.
@@ -351,7 +352,7 @@ Notes: `notSeller` and RC `payment_allowed` off → WhatsApp enquiry dialog inst
 Source: `HomePageFragmentListeners.kt:33-80`, `cart/CartBarController.kt:98`
 
 ## Flow: HOME-09 Live video-call button
-Suite: regression · Priority: P3 · Status: Implemented (`HomeTest.liveButtonOutsideHoursShowsAlert`); skips: live button hidden for this account (RC `home_live_option`)
+Suite: regression · Priority: P3 · Status: Implemented (`HomeTest.liveButtonOutsideHoursShowsAlert`); skips: live button hidden for this account (RC `home_live_option`, repeat buyer, or VC popup not seen)
 Start from: logged in, Home
 Preconditions: RC `home_live_option`; not a repeat buyer; device clock controlled
 
@@ -363,7 +364,7 @@ Must check:
 - Outside hours: alert shown, nothing opened
 
 Do NOT do: tap inside expert hours (joins a real live call)
-Source: `homepage/presentation/view/Live.kt:32-59,181-224`
+Source: `homepage/presentation/view/HomePageFragmentLive.kt:32-59,181-224`
 
 ### Search
 
@@ -774,13 +775,13 @@ Suite: regression · Priority: P3 · Status: Automated (`CartTest.cartHelpOpensC
 Start from: cart
 
 Steps:
-1. Tap `layoutHelp` / `btnTalkToAgent` / `llAgentButton` → Neha chat (repeat buyers: WhatsApp)
+1. Tap `btnTalkToAgent` → Neha chat
 2. Tap `tvBack` → maybe cart-negative sheet / order-book sheet
 
 Must check:
 - Chat opens; Back sheet handled when shown
 
-Do NOT do: send a chat message to an agent; open WhatsApp
+Do NOT do: send a chat message to an agent; open WhatsApp; tap `layoutHelp` (repeat buyers → WhatsApp)
 Source: `PaymentWebviewFragment.kt:305-357`
 
 ### Orders
@@ -914,12 +915,12 @@ Suite: regression · Priority: P3 · Status: Automated (`ProfileTest.communityBa
 Start from: Profile (seller with RC `wa_community_banner`)
 
 Steps:
-1. Tap `ivJoinCommunity` → external link opens
+1. Scroll to `ivJoinCommunity` (shown-check only, never tapped)
 
 Must check:
-- External app/browser opens
+- Banner displayed with a non-empty box on screen
 
-Do NOT do: join the community
+Do NOT do: tap the banner (opens an external link) or join the community
 Source: `ProfileFragment.kt:627-636`
 
 ## Flow: PROF-07 Parcel / cart shortcut

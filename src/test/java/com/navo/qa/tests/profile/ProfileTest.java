@@ -18,6 +18,8 @@ import com.navo.qa.flows.LoginFlow;
 import com.navo.qa.screens.AddressFormDialog;
 import com.navo.qa.screens.CartScreen;
 import com.navo.qa.screens.HomeScreen;
+import com.navo.qa.screens.ProductListingScreen;
+import com.navo.qa.screens.ProductScreen;
 import com.navo.qa.screens.ProfileScreen;
 import com.navo.qa.screens.ProfileScreen.Entry;
 import com.navo.qa.screens.ProfileScreen.Field;
@@ -180,7 +182,8 @@ public class ProfileTest extends BaseTest {
 			throw new SkipException("Community banner is hidden in this build (fragment_profile/ivJoinCommunity: RC "
 					+ "wa_community_banner, sellers only)");
 		}
-		assertTrue(profile.isEntryShown(Entry.COMMUNITY), "Community banner (ivJoinCommunity) shown on Profile");
+		assertTrue(profile.isEntryOnScreen(Entry.COMMUNITY),
+				"Community banner (ivJoinCommunity) displayed with a non-empty box on screen");
 	}
 
 	/**
@@ -229,7 +232,11 @@ public class ProfileTest extends BaseTest {
 			throw new SkipException("Continue watching is hidden or empty for this account (fragment_profile/rvVideos)");
 		}
 		Destination opened = profile.openContinueWatching();
-		assertTrue(profile.showsDestination(opened), "Continue-watching card opened a " + opened);
+		if (opened == Destination.LISTING) {
+			assertTrue(new ProductListingScreen().hasProducts(), "Opened listing shows at least one product card");
+		} else {
+			assertFalse(new ProductScreen().title().isEmpty(), "Opened product page shows a product title");
+		}
 		profile.backFromDestination();
 	}
 

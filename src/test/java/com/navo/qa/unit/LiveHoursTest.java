@@ -38,4 +38,18 @@ public class LiveHoursTest {
 		assertFalse(HomeScreen.withinLiveHours(at(29, 12, 0)), "Sun 12:00");
 		assertFalse(HomeScreen.withinLiveHours(LocalDateTime.of(2026, 12, 6, 9, 55)), "Sun 09:55");
 	}
+
+	@Test
+	public void tapRefusedInsideHoursAndMargin() {
+		assertFalse(HomeScreen.mayTapLive(at(30, 10, 0)), "Mon 10:00");
+		assertFalse(HomeScreen.mayTapLive(LocalDateTime.of(2026, 12, 5, 18, 59)), "Sat 18:59");
+		assertFalse(HomeScreen.mayTapLive(at(30, 9, 55)), "Mon 09:55 (inside the 10-minute margin)");
+	}
+
+	@Test
+	public void tapAllowedOutsideHours() {
+		assertTrue(HomeScreen.mayTapLive(at(29, 12, 0)), "Sun 12:00");
+		assertTrue(HomeScreen.mayTapLive(at(30, 19, 0)), "Mon 19:00");
+		assertTrue(HomeScreen.mayTapLive(at(30, 9, 40)), "Mon 09:40");
+	}
 }

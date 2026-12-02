@@ -230,14 +230,10 @@ public class ProductScreen extends BaseScreen {
 	 * sheet) and waits for the product page. Nothing in the chooser is tapped.
 	 */
 	public ProductScreen closeShareChooser() {
-		String app = Config.get().appPackage();
 		for (int i = 0; i < 2; i++) {
 			back();
-			try {
-				waitFor(Duration.ofSeconds(5)).until(d -> app.equals(driver.getCurrentPackage()));
-				return waitLoaded();
-			} catch (TimeoutException e) {
-				log.info("Share chooser still in front after Back ({})", driver.getCurrentPackage());
+			if (isLoaded(Duration.ofSeconds(5))) {
+				return this;
 			}
 		}
 		throw new IllegalStateException("Share chooser still in front after two Backs: " + driver.getCurrentPackage());
