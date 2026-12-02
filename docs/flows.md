@@ -31,7 +31,7 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | HOME-06 | Open stories | P2 | regression | Removed from app (stories no longer exist) |
 | HOME-07 | Header actions (search, profile, chat, wallet) | P2 | regression | Automated (`HomeTest.headerActionsOpenTheirScreens`) |
 | HOME-08 | Cart bar → cart | P1 | regression | Covered by CART-01 |
-| HOME-09 | Live video-call button | P3 | regression | Needs fixture |
+| HOME-09 | Live video-call button | P3 | regression | Implemented (`HomeTest.liveButtonOutsideHoursShowsAlert`); skips: live button hidden for this account (RC `home_live_option`) |
 | SRCH-01 | Text search → product page | P1 | smoke | Automated (`SearchTest.textSearchOpensProductPage`) |
 | SRCH-02 | Recent searches and trending | P2 | regression | Automated (`SearchTest.recentSearchChipRefillsQuery`) |
 | SRCH-03 | Filter results with bucket chips | P2 | regression | Automated (`SearchTest.bucketChipFiltersResults`) |
@@ -39,18 +39,18 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | SRCH-05 | Visual search (photo) | P2 | regression | Needs fixture |
 | COLL-01 | Collections tab → open collection | P1 | smoke | Automated (`CollectionsTest.collectionTileOpensListing`) |
 | COLL-02 | Listing: sort, filter, open product | P1 | regression | Automated (`CollectionsTest.listingSortFilterAndOpenProduct`) |
-| COLL-03 | Occasion page | P3 | regression | Needs fixture |
+| COLL-03 | Occasion page | P3 | regression | Quarantined (`CollectionsTest.occasionPageLoads`): needs `test.occasion.slug` |
 | TV-01 | TV feed: swipe and open product | P1 | smoke | Automated (`TvTest.swipeAndOpenVideoProduct`) |
 | TV-02 | Contact seller from a video | P2 | regression | Manual only |
 | TV-03 | Navo Live events page | P2 | regression | Automated (`TvTest.navoLivePageLoads`) |
-| TV-04 | Visited videos | P3 | regression | Planned |
-| TV-05 | Story share studio | P3 | regression | Manual only |
+| TV-04 | Visited videos | P3 | regression | Automated (`ProfileTest.visitedVideosOpenTv`) |
+| TV-05 | Story share studio | P3 | regression | Not applicable (story studio disabled: `STATUS_BANAO_ENABLED = false`; stories removed) |
 | PDP-01 | Add product to cart | P1 | smoke | Automated (`CartTest.addToCartShowsCartPill`) |
 | PDP-02 | Product page → cart | P1 | smoke | Automated (`CartTest.productPageOpensCart`) |
 | PDP-03 | Full-screen images | P2 | regression | Automated (`ProductTest.imageOpensFullScreen`) |
 | PDP-04 | View similar products | P2 | regression | Automated (`ProductTest.similarProductsOpenAnotherProduct`); watch: failed once, passed on rerun |
-| PDP-05 | Share a product (stop at chooser) | P3 | regression | Planned |
-| PDP-06 | Product coupon strip → coupon page | P3 | regression | Needs fixture |
+| PDP-05 | Share a product (stop at chooser) | P3 | regression | Automated (`ProductTest.shareOpensChooserAndCloses`; never picks an app) |
+| PDP-06 | Product coupon strip → coupon page | P3 | regression | Implemented (`ProductTest.couponStripOpensCouponPage`); skips: strip hidden (RC `pdp_coupons`) |
 | SELL-01 | Browse a seller's catalogue | P2 | regression | Quarantined (`SellerTest.sellerTabsLoad`): no seller entry point on this build |
 | SELL-02 | Follow / unfollow a seller | P2 | regression | Quarantined (`SellerTest.followThenUnfollowRestoresState`): no seller entry point on this build |
 | SELL-03 | Order from a seller page → cart | P2 | regression | Quarantined (`SellerTest.sellerOrderOpensCart`): no seller entry point on this build |
@@ -61,7 +61,7 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | CART-05 | Apply / remove a coupon | P1 | regression | Implemented (`CartTest.couponApplyAndRemoveChangesTotal`); blocked: test account has no applicable coupon (needs fixture) |
 | CART-06 | Cart → payment details (last safe screen) | P1 | smoke | Automated (`CartTest.cartReachesPaymentDetailsAndBack`) |
 | CART-07 | Order confirmation after payment | P1 | regression | Needs fixture |
-| CART-08 | Cart help and back sheets | P3 | regression | Planned |
+| CART-08 | Cart help and back sheets | P3 | regression | Automated (`CartTest.cartHelpOpensChat`; never sends, never WhatsApp) |
 | ORD-01 | Orders list / empty state | P1 | smoke | Automated (`OrdersTest.ordersShowRowsOrEmptyState`) |
 | ORD-02 | Order detail | P1 | regression | Automated (`OrdersTest.orderDetailShowsStatus`) |
 | ORD-03 | Exchange request up to Submit | P2 | regression | Needs fixture |
@@ -71,18 +71,18 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | PROF-03 | Edit details dialog (no save) | P1 | regression | Automated (`ProfileTest.editDetailsDialogValidates`) |
 | PROF-04 | Sell on Navo up to Finish | P2 | regression | Automated (`ProfileTest.sellOnNavoValidatesWithoutRegistering`) |
 | PROF-05 | KYC via WhatsApp (intent only) | P2 | regression | Implemented (`ProfileTest.kycButtonShown`); skips: button hidden in this build |
-| PROF-06 | Join community (intent only) | P3 | regression | Needs fixture |
+| PROF-06 | Join community (intent only) | P3 | regression | Automated (`ProfileTest.communityBannerShown`; shown-check, never tapped) |
 | PROF-07 | Parcel / cart shortcut | P2 | regression | Implemented (`ProfileTest.parcelShortcutOpensCart`); skips: button hidden in this build |
-| PROF-08 | Watched videos | P3 | regression | Planned |
+| PROF-08 | Watched videos | P3 | regression | Automated (`ProfileTest.continueWatchingOpensListing`) |
 | PROF-09 | Refer & earn from Profile | P2 | regression | Automated (`ProfileTest.referBannerOpensReferEarn`) |
 | SET-01 | Settings static pages | P2 | regression | Automated (`SettingsTest.staticPagesOpen`) |
 | SET-02 | Wallet from Settings | P2 | regression | Automated (`SettingsTest.walletFromSettings`) |
-| SET-03 | Help screen via chat link | P3 | regression | Planned |
+| SET-03 | Help screen via chat link | P3 | regression | Needs fixture (no chat card links to the help screen) |
 | CHAT-01 | Open chat, greeting per source | P1 | smoke | Automated (`ChatTest.homeChatShowsGreetingAndCloses`) |
 | CHAT-02 | Send message / canned keyword reply | P1 | regression | Automated (`ChatTest.cannedKeywordGetsBotReply`) |
 | CHAT-03 | Card links from chat | P2 | regression | Automated (`ChatTest.referCardLinkOpensReferEarn`) |
 | CHAT-04 | Expert hand-off card | P2 | regression | Automated (`ChatTest.expertCardShowsCallMeReply`; never opens WhatsApp or a call) |
-| CHAT-05 | New chat / close chat dialogs | P3 | regression | Planned |
+| CHAT-05 | New chat / close chat dialogs | P3 | regression | Automated (`ChatTest.newChatAndCloseDialogs`) |
 | CHAT-06 | Photo / mic in chat | P3 | regression | Manual only |
 | REF-01 | View and filter referrals | P2 | regression | Implemented (`ReferTest.referralChipsFilter`); skips: filter chips hidden in this build |
 | REF-02 | Invite a friend up to Send | P1 | regression | Automated (`ReferTest.sendEnabledOnlyForValidNumber`) |
@@ -170,7 +170,7 @@ to `bizup.app`; routes match by substring.
 ### Auth & navigation
 
 ## Flow: AUTH-01 Fresh login (English) → Home
-Suite: smoke · Priority: P1 · Status: Automated
+Suite: smoke · Priority: P1 · Status: Automated (`LoginTest.freshLoginInEnglishLandsOnHome`)
 Start from: fresh install (app data cleared)
 Preconditions: debug build; `test.phone` configured; india-zone account
 
@@ -190,7 +190,7 @@ Do NOT do: tap `btnSendOtp` after auto-submit (double login)
 Notes: implemented by `LoginFlow.freshLogin`. Source: `newdesign/LanguageActivity.kt`, `newdesign/LoginV2Activity.kt`, `newdesign/PhoneNumberBottomSheetFragment.kt:183-188`
 
 ## Flow: AUTH-02 Fresh login (Hindi) → Home
-Suite: regression · Priority: P1 · Status: Automated
+Suite: regression · Priority: P1 · Status: Automated (`LoginTest.freshLoginInHindiLandsOnHome`)
 Start from: fresh install
 Preconditions: as AUTH-01
 
@@ -202,7 +202,7 @@ Must check:
 - `mbContinue` text is Devanagari; Home loads
 
 ## Flow: AUTH-03 Logout and stay logged out
-Suite: regression · Priority: P1 · Status: Automated
+Suite: regression · Priority: P1 · Status: Automated (`LogoutTest`)
 Start from: logged in, Home
 
 Steps:
@@ -217,7 +217,7 @@ Must check:
 Source: `ui/settings/SettingFragment.kt:79`, `MainActivity.kt:1689-1695`
 
 ## Flow: NAV-01 Bottom tabs open their screens
-Suite: smoke · Priority: P1 · Status: Automated
+Suite: smoke · Priority: P1 · Status: Automated (`HomeTest.everyVisibleBottomTabOpensItsScreen`)
 Start from: logged in, Home
 Preconditions: india zone for all four tabs
 
@@ -236,7 +236,7 @@ Notes: the Orders tab id is `dealsFragment` but it opens `MyPaymentFragment` (`M
 ### Home
 
 ## Flow: HOME-01 Home loads and shows the feed
-Suite: smoke · Priority: P1 · Status: Automated
+Suite: smoke · Priority: P1 · Status: Automated (`HomeTest.homeShowsProfileAndBottomNav`)
 Start from: logged in
 
 Steps:
@@ -249,7 +249,7 @@ Notes: no offline/error UI — with no network the shimmer stays. Interruptions:
 `HomePopupBottomSheet`, `OrderConfirmationBFragment`. Source: `homepage/presentation/view/HomePageFragment.kt:190,364`
 
 ## Flow: HOME-02 Switch category Saree / Kurti / ReadyMade
-Suite: smoke · Priority: P1 · Status: Automated
+Suite: smoke · Priority: P1 · Status: Automated (`HomeTest.categoryChoicePersistsAcrossRestart`)
 Start from: logged in, Home
 
 Steps:
@@ -265,7 +265,7 @@ Variations: same toggles on Collections and TV share the saved choice
 Notes: tapping the already-selected toggle does nothing. Source: `HomePageFragmentListeners.kt:308-409`
 
 ## Flow: HOME-03 Open a product from the feed
-Suite: smoke · Priority: P1 · Status: Automated
+Suite: smoke · Priority: P1 · Status: Automated (`HomeTest.feedProductOpensProductPage`)
 Start from: logged in, Home
 
 Steps:
@@ -278,7 +278,7 @@ Must check:
 Source: `HomePageFragmentObservers.kt:443-521`
 
 ## Flow: HOME-04 Open a collection from Home rails
-Suite: regression · Priority: P1 · Status: Automated
+Suite: regression · Priority: P1 · Status: Automated (`HomeTest.railItemOpensListing`)
 Start from: logged in, Home
 
 Steps:
@@ -306,7 +306,7 @@ Notes: an occasion banner without a slug is silently ignored. Web banners put us
 Source: `HomePageFragmentObservers.kt:564-693`
 
 ## Flow: HOME-06 Open stories (REMOVED: stories were removed from the app; no test)
-Suite: regression · Priority: P2 · Status: Removed from app
+Suite: regression · Priority: P2 · Status: Removed from app (stories no longer exist)
 Start from: logged in, Home
 
 Steps:
@@ -319,7 +319,7 @@ Must check:
 Source: `HomePageFragmentObservers.kt:540-552`
 
 ## Flow: HOME-07 Header actions
-Suite: regression · Priority: P2 (search P1) · Status: Automated
+Suite: regression · Priority: P2 (search P1) · Status: Automated (`HomeTest.headerActionsOpenTheirScreens`)
 Start from: logged in, Home
 
 Steps:
@@ -351,7 +351,7 @@ Notes: `notSeller` and RC `payment_allowed` off → WhatsApp enquiry dialog inst
 Source: `HomePageFragmentListeners.kt:33-80`, `cart/CartBarController.kt:98`
 
 ## Flow: HOME-09 Live video-call button
-Suite: regression · Priority: P3 · Status: Needs fixture
+Suite: regression · Priority: P3 · Status: Implemented (`HomeTest.liveButtonOutsideHoursShowsAlert`); skips: live button hidden for this account (RC `home_live_option`)
 Start from: logged in, Home
 Preconditions: RC `home_live_option`; not a repeat buyer; device clock controlled
 
@@ -368,7 +368,7 @@ Source: `homepage/presentation/view/Live.kt:32-59,181-224`
 ### Search
 
 ## Flow: SRCH-01 Text search → product page
-Suite: smoke · Priority: P1 · Status: Automated
+Suite: smoke · Priority: P1 · Status: Automated (`SearchTest.textSearchOpensProductPage`)
 Start from: logged in, Home
 Preconditions: india zone, not one-day-delivery (search icon visible)
 
@@ -384,7 +384,7 @@ Variations: query of 2 characters or fewer → no fetch
 Notes: no "no results" view; on failure `pbProgress` just hides. Source: `search/.../SearchResultFragment.kt:373,513-517,813`
 
 ## Flow: SRCH-02 Recent searches and trending
-Suite: regression · Priority: P2 · Status: Automated
+Suite: regression · Priority: P2 · Status: Automated (`SearchTest.recentSearchChipRefillsQuery`)
 Start from: search screen
 
 Steps:
@@ -399,7 +399,7 @@ Must check:
 Source: `search/.../SearchParentFragment.kt:221,369-374`
 
 ## Flow: SRCH-03 Filter results with bucket chips
-Suite: regression · Priority: P2 · Status: Automated
+Suite: regression · Priority: P2 · Status: Automated (`SearchTest.bucketChipFiltersResults`)
 Start from: search results
 
 Steps:
@@ -411,7 +411,7 @@ Must check:
 Source: `SearchResultFragment.kt:1167-1186`
 
 ## Flow: SRCH-04 Search deep link with query
-Suite: regression · Priority: P2 · Status: Automated
+Suite: regression · Priority: P2 · Status: Automated (`SearchTest.searchDeepLinkShowsResults`)
 Start from: logged in
 
 Steps:
@@ -440,7 +440,7 @@ Notes: picker and camera are system UI. Source: `visualsearch/.../VisualSearchRe
 ### Collections & listings
 
 ## Flow: COLL-01 Collections tab → open collection
-Suite: smoke · Priority: P1 · Status: Automated
+Suite: smoke · Priority: P1 · Status: Automated (`CollectionsTest.collectionTileOpensListing`)
 Start from: logged in, Home
 Preconditions: india zone
 
@@ -455,7 +455,7 @@ Must check:
 Notes: no empty/error UI (shimmer stays on failure). Source: `collection/presentation/MyCollectionFragment.kt:76,117,282-307`
 
 ## Flow: COLL-02 Listing: sort, filter, open product
-Suite: regression · Priority: P1 · Status: Automated
+Suite: regression · Priority: P1 · Status: Automated (`CollectionsTest.listingSortFilterAndOpenProduct`)
 Start from: a collection listing
 
 Steps:
@@ -470,7 +470,7 @@ Must check:
 Source: `NewCollectionFragment.kt:694,900-1030,1213-1243`, `sellerprofile/presentation/view/SortBottomSheetFragment.kt`, `FilterBottomDialogSheetFragment.kt`, `homepage/.../NewProductFragment.kt:664`
 
 ## Flow: COLL-03 Occasion page
-Suite: regression · Priority: P3 · Status: Needs fixture
+Suite: regression · Priority: P3 · Status: Quarantined (`CollectionsTest.occasionPageLoads`): needs `test.occasion.slug`
 Start from: logged in
 Preconditions: a valid occasion slug
 
@@ -485,7 +485,7 @@ Source: `occasion/presentation/view/OccasionPageFragment.kt:161`
 ### TV & video
 
 ## Flow: TV-01 TV feed: swipe and open product
-Suite: smoke · Priority: P1 · Status: Automated
+Suite: smoke · Priority: P1 · Status: Automated (`TvTest.swipeAndOpenVideoProduct`)
 Start from: logged in, Home
 Preconditions: india zone
 
@@ -515,7 +515,7 @@ Do NOT do: proceed past the enquiry dialog — creates a real enquiry and contac
 Source: `ui/reel/VideoViewFragment.kt:457-575`
 
 ## Flow: TV-03 Navo Live events page
-Suite: regression · Priority: P2 · Status: Automated
+Suite: regression · Priority: P2 · Status: Automated (`TvTest.navoLivePageLoads`)
 Start from: logged in
 
 Steps:
@@ -530,7 +530,7 @@ Do NOT do: Join (opens external live link); Register (asks notification permissi
 Source: `navolive/presentation/view/NavoLiveFragment.kt:228-257,313`
 
 ## Flow: TV-04 Visited videos
-Suite: regression · Priority: P3 · Status: Planned
+Suite: regression · Priority: P3 · Status: Automated (`ProfileTest.visitedVideosOpenTv`)
 Start from: Profile
 Preconditions: not one-day-delivery; some watched videos
 
@@ -543,7 +543,7 @@ Must check:
 Source: `ui/profile/ProfileFragment.kt:416-428`
 
 ## Flow: TV-05 Story share studio
-Suite: regression · Priority: P3 · Status: Manual only
+Suite: regression · Priority: P3 · Status: Not applicable (story studio disabled: `STATUS_BANAO_ENABLED = false`; stories removed)
 Start from: Profile
 
 Steps:
@@ -558,7 +558,7 @@ Source: `ui/profile/ProfileFragment.kt:195-200`
 ### Product page
 
 ## Flow: PDP-01 Add product to cart
-Suite: smoke · Priority: P1 · Status: Automated
+Suite: smoke · Priority: P1 · Status: Automated (`CartTest.addToCartShowsCartPill`)
 Start from: product page (HOME-03 / SRCH-01)
 Preconditions: test account (first add writes a buy-intent on the server)
 
@@ -571,7 +571,7 @@ Must check:
 Notes: no size/set selector; quantity is changed later in the cart. Source: `productpage/presentation/ProductDescriptionPage.kt:345-375`
 
 ## Flow: PDP-02 Product page → cart
-Suite: smoke · Priority: P1 · Status: Automated
+Suite: smoke · Priority: P1 · Status: Automated (`CartTest.productPageOpensCart`)
 Start from: product page with an item in cart
 
 Steps:
@@ -584,7 +584,7 @@ Notes: nothing happens if the cart is empty. Gate: RC `payment_allowed` false **
 Source: `ProductDescriptionPage.kt:388-393,1205-1221`
 
 ## Flow: PDP-03 Full-screen images
-Suite: regression · Priority: P2 · Status: Automated
+Suite: regression · Priority: P2 · Status: Automated (`ProductTest.imageOpensFullScreen`)
 Start from: product page
 
 Steps:
@@ -596,7 +596,7 @@ Must check:
 Notes: product videos only when RC `pdp_video_enabled` is not false. Source: `ProductDescriptionPage.kt:806-817`
 
 ## Flow: PDP-04 View similar products
-Suite: regression · Priority: P2 · Status: Automated
+Suite: regression · Priority: P2 · Status: Automated (`ProductTest.similarProductsOpenAnotherProduct`); watch: failed once, passed on rerun
 Start from: product page
 
 Steps:
@@ -608,7 +608,7 @@ Must check:
 Source: `ProductDescriptionPage.kt:821-829`
 
 ## Flow: PDP-05 Share a product
-Suite: regression · Priority: P3 · Status: Planned
+Suite: regression · Priority: P3 · Status: Automated (`ProductTest.shareOpensChooserAndCloses`; never picks an app)
 Start from: product page
 
 Steps:
@@ -621,7 +621,7 @@ Do NOT do: pick an app in the chooser
 Source: `ProductDescriptionPage.kt:394-414`
 
 ## Flow: PDP-06 Product coupon strip → coupon page
-Suite: regression · Priority: P3 · Status: Needs fixture
+Suite: regression · Priority: P3 · Status: Implemented (`ProductTest.couponStripOpensCouponPage`); skips: strip hidden (RC `pdp_coupons`)
 Start from: product page
 Preconditions: RC `pdp_coupons` = true
 
@@ -636,7 +636,7 @@ Source: `ProductDescriptionPage.kt:795,1119`
 ### Seller
 
 ## Flow: SELL-01 Browse a seller's catalogue
-Suite: regression · Priority: P2 · Status: Quarantined
+Suite: regression · Priority: P2 · Status: Quarantined (`SellerTest.sellerTabsLoad`): no seller entry point on this build
 Start from: a seller entry (saved sellers, banner with seller `clickType`)
 
 Steps:
@@ -648,7 +648,7 @@ Must check:
 Source: `sellerprofile/presentation/view/SellerNewProfileFragment.kt:349-368`
 
 ## Flow: SELL-02 Follow / unfollow a seller
-Suite: regression · Priority: P2 · Status: Quarantined
+Suite: regression · Priority: P2 · Status: Quarantined (`SellerTest.followThenUnfollowRestoresState`): no seller entry point on this build
 Start from: seller profile
 
 Steps:
@@ -661,7 +661,7 @@ Must check:
 Source: `SellerNewProfileFragment.kt:370-395,460`
 
 ## Flow: SELL-03 Order from a seller page → cart
-Suite: regression · Priority: P2 · Status: Quarantined
+Suite: regression · Priority: P2 · Status: Quarantined (`SellerTest.sellerOrderOpensCart`): no seller entry point on this build
 Start from: seller profile with items selected
 
 Steps:
@@ -675,7 +675,7 @@ Source: `SellerNewProfileFragment.kt:584-600,654`
 ### Cart & checkout
 
 ## Flow: CART-01 Open the cart
-Suite: smoke · Priority: P1 · Status: Automated
+Suite: smoke · Priority: P1 · Status: Automated (`CartTest.homeCartPillOpensCart`)
 Start from: logged in, Home
 Preconditions: seeded cart (or PDP-01 first)
 
@@ -701,7 +701,7 @@ Must check:
 Source: `cart/CartBarController.kt:107-109`, `HomePageFragment.kt:405`
 
 ## Flow: CART-03 Empty cart
-Suite: regression · Priority: P2 · Status: Automated
+Suite: regression · Priority: P2 · Status: Automated (`CartTest.emptyCartShowsEmptyState`; empties the test cart)
 Start from: cart with no items (e.g. `https://bizup.app/cart`)
 
 Steps:
@@ -713,7 +713,7 @@ Must check:
 Source: `sellerprofile/presentation/view/PaymentWebviewFragment.kt:368-380`
 
 ## Flow: CART-04 Delivery address form (no save)
-Suite: regression · Priority: P1 · Status: Needs fixture
+Suite: regression · Priority: P1 · Status: Needs fixture (account without address)
 Start from: cart with items, account without address
 
 Steps:
@@ -728,7 +728,7 @@ Do NOT do: tap `btnSaveContinue` ⛔ (saves personal data on the server)
 Source: `PaymentWebviewFragment.kt:384-425`, `sellerprofile/presentation/view/AddressFormDialogFragment.kt:161-165`
 
 ## Flow: CART-05 Apply / remove a coupon
-Suite: regression · Priority: P1 · Status: Implemented
+Suite: regression · Priority: P1 · Status: Implemented (`CartTest.couponApplyAndRemoveChangesTotal`); blocked: test account has no applicable coupon (needs fixture)
 Start from: cart with items
 Preconditions: an applicable coupon
 
@@ -742,7 +742,7 @@ Must check:
 Source: `PaymentWebviewFragment.kt:2059,2112`
 
 ## Flow: CART-06 Cart → payment details (last safe screen)
-Suite: smoke · Priority: P1 · Status: Automated
+Suite: smoke · Priority: P1 · Status: Automated (`CartTest.cartReachesPaymentDetailsAndBack`)
 Start from: cart with items and a saved address
 
 Steps:
@@ -770,7 +770,7 @@ Do NOT do: run against a live gateway
 Source: `PaymentDetailsFragment.kt:494-510`, `HomePageFragment.kt:276-301`
 
 ## Flow: CART-08 Cart help and back sheets
-Suite: regression · Priority: P3 · Status: Planned
+Suite: regression · Priority: P3 · Status: Automated (`CartTest.cartHelpOpensChat`; never sends, never WhatsApp)
 Start from: cart
 
 Steps:
@@ -786,7 +786,7 @@ Source: `PaymentWebviewFragment.kt:305-357`
 ### Orders
 
 ## Flow: ORD-01 Orders list / empty state
-Suite: smoke · Priority: P1 · Status: Automated
+Suite: smoke · Priority: P1 · Status: Automated (`OrdersTest.ordersShowRowsOrEmptyState`)
 Start from: logged in, Home
 
 Steps:
@@ -800,7 +800,7 @@ Notes: empty-state copy differs for `experimentalSegment == "b"`; optional top b
 Source: `deals/presentation/view/MyPaymentFragment.kt:343-379`
 
 ## Flow: ORD-02 Order detail
-Suite: regression · Priority: P1 · Status: Automated
+Suite: regression · Priority: P1 · Status: Automated (`OrdersTest.orderDetailShowsStatus`)
 Start from: Orders list with at least one order
 
 Steps:
@@ -829,7 +829,7 @@ Do NOT do: tap `btnSubmit` ⛔
 Source: `OrderDetailFragment.kt:472`, `deals/presentation/view/ExchangeFragment.kt:142`
 
 ## Flow: ORD-04 Wallet (read-only)
-Suite: regression · Priority: P2 · Status: Automated
+Suite: regression · Priority: P2 · Status: Automated (`WalletTest.walletShowsBalance`)
 Start from: Home `llWallet`, Settings `tvWallet`, or `https://bizup.app/wallet`
 
 Steps:
@@ -841,7 +841,7 @@ Must check:
 ### Profile
 
 ## Flow: PROF-01 Open Profile
-Suite: smoke · Priority: P1 · Status: Automated
+Suite: smoke · Priority: P1 · Status: Automated (`ProfileTest.profileShowsUserDetails`)
 Start from: logged in, Home
 
 Steps:
@@ -854,7 +854,7 @@ Notes: `onedaydelivery` hides `rvVideos`, `tvSectionText`, `tvVisitedVideo`, `mb
 `wa_community_banner` and a seller. Source: `ui/profile/ProfileFragment.kt:229-306,353-360`
 
 ## Flow: PROF-02 Switch language from Profile
-Suite: regression · Priority: P1 · Status: Implemented
+Suite: regression · Priority: P1 · Status: Implemented (`ProfileTest.languageSwitchChangesStrings`); blocked by app bug #10 (language switch after cold start in English)
 Start from: Profile
 
 Steps:
@@ -867,7 +867,7 @@ Must check:
 Source: `ProfileFragment.kt:430-484`
 
 ## Flow: PROF-03 Edit details dialog (no save)
-Suite: regression · Priority: P1 · Status: Automated
+Suite: regression · Priority: P1 · Status: Automated (`ProfileTest.editDetailsDialogValidates`)
 Start from: Profile
 
 Steps:
@@ -882,7 +882,7 @@ Do NOT do: `btnSaveContinue` ⛔
 Source: `ProfileFragment.kt:531-539`, `AddressFormDialogFragment.kt:161-165`
 
 ## Flow: PROF-04 Sell on Navo up to Finish
-Suite: regression · Priority: P2 · Status: Automated
+Suite: regression · Priority: P2 · Status: Automated (`ProfileTest.sellOnNavoValidatesWithoutRegistering`)
 Start from: Profile
 
 Steps:
@@ -897,7 +897,7 @@ Do NOT do: `btnFinish` with an interest selected ⛔ (registers as seller)
 Notes: crash risk for users without location / categories. Source: `ui/editprofile/UpdateProfileFragment.kt:92,121-132`, `UpdateInterestsFragment.kt:97,135-140`
 
 ## Flow: PROF-05 KYC via WhatsApp (intent only)
-Suite: regression · Priority: P2 · Status: Implemented
+Suite: regression · Priority: P2 · Status: Implemented (`ProfileTest.kycButtonShown`); skips: button hidden in this build
 Start from: Profile
 
 Steps:
@@ -910,7 +910,7 @@ Do NOT do: press send in WhatsApp
 Source: `ProfileFragment.kt:638-660`
 
 ## Flow: PROF-06 Join community (intent only)
-Suite: regression · Priority: P3 · Status: Needs fixture
+Suite: regression · Priority: P3 · Status: Automated (`ProfileTest.communityBannerShown`; shown-check, never tapped)
 Start from: Profile (seller with RC `wa_community_banner`)
 
 Steps:
@@ -923,7 +923,7 @@ Do NOT do: join the community
 Source: `ProfileFragment.kt:627-636`
 
 ## Flow: PROF-07 Parcel / cart shortcut
-Suite: regression · Priority: P2 · Status: Implemented
+Suite: regression · Priority: P2 · Status: Implemented (`ProfileTest.parcelShortcutOpensCart`); skips: button hidden in this build
 Start from: Profile
 
 Steps:
@@ -936,7 +936,7 @@ Must check:
 Source: `ProfileFragment.kt:396-413`
 
 ## Flow: PROF-08 Watched videos
-Suite: regression · Priority: P3 · Status: Planned
+Suite: regression · Priority: P3 · Status: Automated (`ProfileTest.continueWatchingOpensListing`)
 Start from: Profile (not one-day-delivery)
 
 Steps:
@@ -949,7 +949,7 @@ Must check:
 Source: `ProfileFragment.kt:316-330`
 
 ## Flow: PROF-09 Refer & earn from Profile
-Suite: regression · Priority: P2 · Status: Automated
+Suite: regression · Priority: P2 · Status: Automated (`ProfileTest.referBannerOpensReferEarn`)
 Start from: Profile
 
 Steps:
@@ -963,7 +963,7 @@ Source: `ProfileFragment.kt:558-564`
 ### Settings & help
 
 ## Flow: SET-01 Settings static pages
-Suite: regression · Priority: P2 · Status: Automated
+Suite: regression · Priority: P2 · Status: Automated (`SettingsTest.staticPagesOpen`)
 Start from: Profile → `ivSetting` (or `https://bizup.app/my-profile/settings`)
 
 Steps:
@@ -976,7 +976,7 @@ Must check:
 Notes: rows have no ids — select by text. Source: `ui/settings/SettingFragment.kt:63-156`
 
 ## Flow: SET-02 Wallet from Settings
-Suite: regression · Priority: P2 · Status: Automated
+Suite: regression · Priority: P2 · Status: Automated (`SettingsTest.walletFromSettings`)
 Start from: Settings
 
 Steps:
@@ -988,7 +988,7 @@ Must check:
 Source: `SettingFragment.kt:87-89`
 
 ## Flow: SET-03 Help screen via chat link
-Suite: regression · Priority: P3 · Status: Planned
+Suite: regression · Priority: P3 · Status: Needs fixture (no chat card links to the help screen)
 Start from: Neha chat card linking to `bizup.app/help`
 
 Steps:
@@ -1003,7 +1003,7 @@ Source: `chat/presentation/ChatLinkRouter.kt:51`, `ui/HelpFragment.kt:77`
 ### Chat (Neha)
 
 ## Flow: CHAT-01 Open chat, greeting per source
-Suite: smoke · Priority: P1 · Status: Automated
+Suite: smoke · Priority: P1 · Status: Automated (`ChatTest.homeChatShowsGreetingAndCloses`)
 Start from: logged in, Home
 Preconditions: none (the test starts a fresh chat itself; the header entry needs RC `bot_allowed`)
 
@@ -1019,7 +1019,7 @@ Variations: floating `flChatEntry` on Home / Collections / Orders / product page
 Notes: floating entry hidden for repeat buyers. Source: `chat/presentation/ChatSource.kt:36-77`, `MainActivityChatEntry.kt:92-157`
 
 ## Flow: CHAT-02 Send message / canned keyword reply
-Suite: regression · Priority: P1 · Status: Automated
+Suite: regression · Priority: P1 · Status: Automated (`ChatTest.cannedKeywordGetsBotReply`)
 Start from: chat
 
 Steps:
@@ -1032,7 +1032,7 @@ Variations: tap a chip in `suggestionsBar` (debug only); a free-text message goe
 Source: `ChatFragment.kt:311-315`, `chat/presentation/ChatViewModel.kt:198-208`
 
 ## Flow: CHAT-03 Card links from chat
-Suite: regression · Priority: P2 · Status: Automated
+Suite: regression · Priority: P2 · Status: Automated (`ChatTest.referCardLinkOpensReferEarn`)
 Start from: chat
 
 Steps:
@@ -1045,7 +1045,7 @@ Notes: router maps wallet, refer-earn, my-profile, settings, help, orders, claim
 order-details, home. Source: `ChatLinkRouter.kt:47-77`, `chat/sample/ChatSampleResponder.kt:58`
 
 ## Flow: CHAT-04 Expert hand-off card
-Suite: regression · Priority: P2 · Status: Automated
+Suite: regression · Priority: P2 · Status: Automated (`ChatTest.expertCardShowsCallMeReply`; never opens WhatsApp or a call)
 Start from: chat (debug)
 
 Steps:
@@ -1059,7 +1059,7 @@ Do NOT do: video call or WhatsApp actions ⛔
 Notes: expert hours Mon–Sat 10:00–18:59. Source: `ChatViewModel.kt:180-186`, `ChatSource.kt:84-88`
 
 ## Flow: CHAT-05 New chat / close chat dialogs
-Suite: regression · Priority: P3 · Status: Planned
+Suite: regression · Priority: P3 · Status: Automated (`ChatTest.newChatAndCloseDialogs`)
 Start from: chat with history
 
 Steps:
@@ -1086,7 +1086,7 @@ Do NOT do: upload real photos from automation
 ### Refer & earn
 
 ## Flow: REF-01 View and filter referrals
-Suite: regression · Priority: P2 · Status: Implemented
+Suite: regression · Priority: P2 · Status: Implemented (`ReferTest.referralChipsFilter`); skips: filter chips hidden in this build
 Start from: `https://bizup.app/refer-earn` or Profile → `ivRefer`
 
 Steps:
@@ -1099,7 +1099,7 @@ Must check:
 Source: `refer/presentation/view/ReferEarnFragment.kt:296-300`
 
 ## Flow: REF-02 Invite a friend up to Send
-Suite: regression · Priority: P1 · Status: Automated
+Suite: regression · Priority: P1 · Status: Automated (`ReferTest.sendEnabledOnlyForValidNumber`)
 Start from: Refer & earn
 
 Steps:
@@ -1142,7 +1142,7 @@ Do NOT do: Submit ⛔ (`submitVideoCallRating`)
 Source: `homepage/presentation/view/OrderSuccessBottomSheet.kt:144-151`
 
 ## Flow: ENG-03 Push notification → deep link
-Suite: regression · Priority: P2 · Status: Automated
+Suite: regression · Priority: P2 · Status: Automated (`DeepLinkTest.pushLinksOpenTargetScreens`)
 Start from: logged in
 
 Steps:

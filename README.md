@@ -59,6 +59,15 @@ Full catalogue of app flows (70, with priority, suite, status, last safe step an
 | `ChatTest.referCardLinkOpensReferEarn` | CHAT-03 | regression |
 | `ChatTest.expertCardShowsCallMeReply` | CHAT-04 | regression |
 | `ReferTest.referralChipsFilter` | REF-01 | regression (skips: hidden in build) |
+| `HomeTest.liveButtonOutsideHoursShowsAlert` | HOME-09 | regression (skips: live button hidden for account) |
+| `ProfileTest.visitedVideosOpenTv` | TV-04 | regression |
+| `ProfileTest.continueWatchingOpensListing` | PROF-08 | regression |
+| `ProductTest.shareOpensChooserAndCloses` | PDP-05 | regression |
+| `ProductTest.couponStripOpensCouponPage` | PDP-06 | regression (skips: RC pdp_coupons off) |
+| `CartTest.cartHelpOpensChat` | CART-08 | regression |
+| `ChatTest.newChatAndCloseDialogs` | CHAT-05 | regression |
+| `ProfileTest.communityBannerShown` | PROF-06 | regression |
+| `CollectionsTest.occasionPageLoads` | COLL-03 | quarantine (needs test.occasion.slug) |
 | `SellerTest (3 tests)` | SELL-01..03 | quarantine (no seller entry point) |
 
 Login journey modelled (debug build): `LanguageScreen` → `LoginLandingScreen` → `PhoneNumberSheet` → `HomeScreen`,
