@@ -8,7 +8,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
+import org.testng.SkipException;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
@@ -29,21 +31,25 @@ import com.navo.qa.tests.BaseTest;
  * LIST-02 / LIST-03: the filter sheet on both listing pages (collection: Collections tab → first tile; product: Home →
  * first top-strip item). The sheet has two groups: <b>Style</b> (multi-select chips such as {@code "v-neck (498)"},
  * the count being the products carrying the style) and <b>Price</b> (single-select ranges such as
- * {@code "1250-1500"}).
+ * {@code "1250-1500"}). Some collections offer no Style group: their Style case is skipped, and LIST-03 runs Price
+ * alone and Clear All, then is skipped as N/A for the combination.
  *
  * <p>Chips chosen: the Style chip with the smallest count (the most selective), and the Price chip whose range holds
  * the first card's price (so the result is not empty by construction; an empty result is still accepted when the
  * empty state shows).
  *
- * <p>Checks:
+ * <p>The listing shows no result total, so lists are compared card by card (name, price, MRP), each read to about
+ * {@value #CARDS} cards or to its end. Checks:
  * <ul>
- *   <li><b>Strong</b> (Price): every card read (about {@value #CARDS}, or to the list's end) shows a price
- *   ({@code mtPrice}, what the buyer pays per piece) inside the chosen range, ends included.</li>
+ *   <li><b>Strong</b> (Price): every card read shows a price ({@code mtPrice}, what the buyer pays per piece) inside
+ *   the chosen range, ends included.</li>
  *   <li><b>Strong</b> (Style): the style is not on the cards, so the first {@value #PDP_CHECKS} products are opened and
  *   their "Product Details" must carry the style as a value (e.g. Neckline: V-neck).</li>
- *   <li><b>Weak</b> (result count): the listing shows no result total, so "count" is the number of distinct cards read,
- *   capped at {@value #CARDS}: the filtered count must not exceed the unfiltered one (a real bound only when a list
- *   ends before the cap), nor a Style chip's own count.</li>
+ *   <li><b>Strong</b> (scope): when the wider list ended before the cap (read whole), every filtered card must be one
+ *   of its cards: a filter narrows the listing, it does not bring in other products.</li>
+ *   <li><b>Weak</b> (changed): the filtered list differs from the unfiltered one, unless every unfiltered card already
+ *   matches (Price) or the Style chip's count covers the whole unfiltered list; and a Style list holds no more cards
+ *   than the chip's count.</li>
  *   <li>Every filter: the filter-applied dot shows and the sheet shows exactly the chosen chips selected on reopen.</li>
  * </ul>
  * LIST-03 then clears with the sheet's Clear All: the dot goes and the first {@value #ORIGINAL_CARDS} cards equal the
@@ -51,7 +57,7 @@ import com.navo.qa.tests.BaseTest;
  */
 public class FilterTest extends BaseTest {
 
-	/** Distinct cards read per list (fewer if the list ends sooner). */
+	/** Cards read per list (fewer if the list ends sooner). */
 	private static final int CARDS = 30;
 	/** Cards compared with the unfiltered list after Clear All. */
 	private static final int ORIGINAL_CARDS = 20;
@@ -106,7 +112,11 @@ public class FilterTest extends BaseTest {
 		List<Card> unfiltered = listing.collectFromTop(CARDS);
 		assertFalse(unfiltered.isEmpty(), where + "unfiltered cards read");
 
-		String chip = chooseChip(listing, type, unfiltered, where);
+		List<String> chips = listing.filterChips(type);
+		if (type == FilterType.STYLE && chips.isEmpty()) {
+			throw new SkipException("No Style filter on this collection (" + where + "the sheet has no Style group)");
+		}
+		String chip = chooseChip(chips, type, unfiltered, where);
 		where += "'" + chip + "': ";
 		listing.applyFilters(List.of(chip), listing.visibleCards());
 		assertTrue(listing.showsFilterApplied(), where + "filter-applied dot shown");
@@ -116,7 +126,8 @@ public class FilterTest extends BaseTest {
 			return;
 		}
 		List<Card> cards = listing.collectFromTop(CARDS);
-		assertCountWithin(cards, unfiltered.size(), where + "filtered cards vs unfiltered");
+		assertWithin(cards, unfiltered, where + "filtered list vs the unfiltered listing");
+		assertChanged(cards, unfiltered, allMatch(type, chip, unfiltered), where + "filtered list vs the unfiltered one");
 		assertCardsMatch(listing, type, chip, cards, where);
 	}
 
@@ -127,15 +138,32 @@ public class FilterTest extends BaseTest {
 		String where = page.label + " '" + listing.title() + "': ";
 		assertTrue(listing.hasProducts(), where + "listing shows products");
 		List<Card> unfiltered = listing.collectFromTop(CARDS);
-		List<String> original = labels(unfiltered.subList(0, Math.min(ORIGINAL_CARDS, unfiltered.size())));
+		List<Card> original = unfiltered.subList(0, Math.min(ORIGINAL_CARDS, unfiltered.size()));
 
-		String style = chooseChip(listing, FilterType.STYLE, unfiltered, where);
+		List<String> styles = listing.filterChips(FilterType.STYLE);
+		if (styles.isEmpty()) {
+			// No Style group: Price alone, then Clear All; the combination is N/A.
+			String price = chooseChip(listing.filterChips(FilterType.PRICE), FilterType.PRICE, unfiltered, where);
+			String alone = where + "'" + price + "': ";
+			listing.applyFilters(List.of(price), listing.visibleCards());
+			assertTrue(listing.showsFilterApplied(), alone + "filter-applied dot shown");
+			assertEquals(listing.selectedFilterChips(), List.of(price), alone + "sheet shows the chip selected on reopen");
+			assertTrue(listing.hasProducts(), alone + "shows products");
+			List<Card> cards = listing.collectFromTop(CARDS);
+			assertWithin(cards, unfiltered, alone + "filtered list vs the unfiltered listing");
+			assertCardsMatch(listing, FilterType.PRICE, price, cards, alone);
+			clearAndAssertRestored(listing, original, where);
+			throw new SkipException("No Style filter on this collection: Style + Price combined is N/A (" + where
+					+ "Price alone and Clear All passed)");
+		}
+
+		String style = chooseChip(styles, FilterType.STYLE, unfiltered, where);
 		listing.applyFilters(List.of(style), listing.visibleCards());
 		assertTrue(listing.hasProducts(), where + "'" + style + "' alone shows products");
 		List<Card> styleOnly = listing.collectFromTop(CARDS);
 
 		// The price chip holding the first style-filtered card's price, so the combination is not empty by construction.
-		String price = chooseChip(listing, FilterType.PRICE, styleOnly, where);
+		String price = chooseChip(listing.filterChips(FilterType.PRICE), FilterType.PRICE, styleOnly, where);
 		listing.applyFilters(List.of(price), listing.visibleCards());
 		assertTrue(listing.hasProducts(), where + "'" + price + "' alone shows products");
 		List<Card> priceOnly = listing.collectFromTop(CARDS);
@@ -147,28 +175,34 @@ public class FilterTest extends BaseTest {
 		assertEquals(listing.selectedFilterChips(), both, combined + "sheet shows both chips selected on reopen");
 		if (listing.hasProducts()) {
 			List<Card> cards = listing.collectFromTop(CARDS);
-			assertCountWithin(cards, styleOnly.size(), combined + "combined cards vs '" + style + "' alone");
-			assertCountWithin(cards, priceOnly.size(), combined + "combined cards vs '" + price + "' alone");
+			assertWithin(cards, styleOnly, combined + "combined list vs '" + style + "' alone");
+			assertWithin(cards, priceOnly, combined + "combined list vs '" + price + "' alone");
+			assertChanged(cards, styleOnly, allMatch(FilterType.PRICE, price, styleOnly),
+					combined + "combined list vs '" + style + "' alone");
 			assertCardsMatch(listing, FilterType.PRICE, price, cards, combined);
 			assertCardsMatch(listing, FilterType.STYLE, style, cards, combined);
 		} else {
 			assertTrue(listing.showsEmptyState(), combined + "no products, so the empty state shows");
 		}
+		clearAndAssertRestored(listing, original, where);
+	}
 
+	/** Clear All: the dot goes, no chip stays selected and the first cards equal {@code original}. */
+	private static void clearAndAssertRestored(ProductListingScreen listing, List<Card> original, String where) {
 		listing.clearFilters(listing.visibleCards());
 		assertTrue(listing.filterAppliedGone(), where + "filter-applied dot gone after Clear All");
 		assertEquals(listing.selectedFilterChips(), List.of(), where + "no chip selected after Clear All");
 		assertTrue(listing.hasProducts(), where + "listing shows products after Clear All");
-		List<String> restored = labels(listing.collectFromTop(original.size()));
-		assertEquals(restored, original, where + "first cards after Clear All equal the unfiltered list");
+		List<Card> restored = listing.collectFromTop(original.size());
+		assertEquals(identities(restored), identities(original),
+				where + "first cards after Clear All equal the unfiltered list");
 	}
 
 	/**
 	 * Style: the chip with the smallest count. Price: the chip whose range holds the first of {@code cards}' price, else
 	 * the first chip.
 	 */
-	private static String chooseChip(ProductListingScreen listing, FilterType type, List<Card> cards, String where) {
-		List<String> chips = listing.filterChips(type);
+	private static String chooseChip(List<String> chips, FilterType type, List<Card> cards, String where) {
 		assertFalse(chips.isEmpty(), where + "filter sheet offers " + type + " chips");
 		if (type == FilterType.STYLE) {
 			return chips.stream()
@@ -179,9 +213,38 @@ public class FilterTest extends BaseTest {
 				.findFirst().orElse(chips.get(0));
 	}
 
-	/** Weak count check: cards read (capped at {@link #CARDS}) must not exceed {@code bound}. */
-	private static void assertCountWithin(List<Card> cards, int bound, String what) {
-		assertTrue(cards.size() <= bound, what + ": " + cards.size() + " cards read, more than " + bound);
+	/**
+	 * Scope: when {@code wider} was read to its end (fewer than {@link #CARDS} cards), every card of {@code narrowed}
+	 * must be one of its cards.
+	 */
+	private static void assertWithin(List<Card> narrowed, List<Card> wider, String what) {
+		if (wider.size() >= CARDS) {
+			return; // read only in part: a card past the cap may be any of the listing's products
+		}
+		Set<String> known = Set.copyOf(identities(wider));
+		List<Card> foreign = narrowed.stream().filter(c -> !known.contains(c.identity())).toList();
+		assertTrue(foreign.isEmpty(), what + ": " + foreign.size() + " of " + narrowed.size()
+				+ " cards are not in the wider list (read to its end, " + wider.size() + " cards): " + foreign
+				+ "; wider list: " + wider);
+	}
+
+	/** The filter changed the list, unless {@code allMatched} (every unfiltered card already matches it). */
+	private static void assertChanged(List<Card> filtered, List<Card> unfiltered, boolean allMatched, String what) {
+		if (!allMatched) {
+			assertFalse(identities(filtered).equals(identities(unfiltered)),
+					what + ": the filter left the list unchanged (" + filtered.size() + " cards)");
+		}
+	}
+
+	/**
+	 * Whether every card of {@code unfiltered} is known to match: Price by the cards' prices; Style when the list was
+	 * read to its end and the chip's count covers all of it (the style is not on the cards).
+	 */
+	private static boolean allMatch(FilterType type, String chip, List<Card> unfiltered) {
+		if (type == FilterType.PRICE) {
+			return FilterMatch.outsideRange(unfiltered, Card::price, FilterMatch.priceRange(chip)).isEmpty();
+		}
+		return unfiltered.size() < CARDS && FilterMatch.styleCount(chip).orElse(0) >= unfiltered.size();
 	}
 
 	private static void assertCardsMatch(ProductListingScreen listing, FilterType type, String chip, List<Card> cards,
@@ -191,12 +254,13 @@ public class FilterTest extends BaseTest {
 			List<Card> outside = FilterMatch.outsideRange(cards, Card::price, range);
 			boolean byMrp = !outside.isEmpty()
 					&& outside.stream().allMatch(c -> FilterMatch.mrpInsteadOfPrice(c.price(), c.mrp(), range));
-			assertTrue(outside.isEmpty(), where + (byMrp ? "APP BUG #14: filter matched the MRP, not the shown price; " : "")
+			assertTrue(outside.isEmpty(), where + (byMrp ? "filter matched the MRP, not the shown price; " : "")
 					+ "cards priced outside " + range + ": " + outside + " (of " + cards.size() + " cards read)");
 			return;
 		}
 		String style = FilterMatch.styleCount(chip).isPresent() ? FilterMatch.styleName(chip) : chip;
-		FilterMatch.styleCount(chip).ifPresent(count -> assertCountWithin(cards, count, where + "cards vs chip count"));
+		FilterMatch.styleCount(chip).ifPresent(count -> assertTrue(cards.size() <= count,
+				where + cards.size() + " cards read, more than the chip's count " + count));
 		listing.scrollToTop();
 		int checks = Math.min(PDP_CHECKS, cards.size());
 		for (int i = 0; i < checks; i++) {
@@ -210,11 +274,7 @@ public class FilterTest extends BaseTest {
 		}
 	}
 
-	private static List<String> labels(List<Card> cards) {
-		List<String> labels = new ArrayList<>();
-		for (Card card : cards) {
-			labels.add(card.label());
-		}
-		return labels;
+	private static List<String> identities(List<Card> cards) {
+		return cards.stream().map(Card::identity).toList();
 	}
 }

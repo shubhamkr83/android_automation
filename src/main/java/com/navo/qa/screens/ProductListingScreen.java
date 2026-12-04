@@ -49,10 +49,18 @@ public class ProductListingScreen extends BaseScreen {
 	private static final By EMPTY = id("emptyStateContainer");
 	/**
 	 * The product grid: the {@code rvCatalog} that holds cards. The value-prop strip above it reuses the id
-	 * {@code rvCatalog} and comes first in the tree, so a plain id match finds the strip.
+	 * {@code rvCatalog} and comes first in the tree, so a plain id match finds the strip. The grid is told apart by a
+	 * card child or by its class ({@code GridView}, its grid layout): after a filter the list reloads at the old scroll
+	 * offset, which can show only inline video rows or the "Similar Collections" footer, no card (seen on device).
 	 */
 	private static final By LIST = By.xpath("//*[@resource-id='" + rid("rvCatalog") + "'][./*[@resource-id='"
-			+ rid("clItem") + "']]");
+			+ rid("clItem") + "'] or @class='android.widget.GridView']");
+	/**
+	 * The list's last row: "Similar Collections" ({@code seller_cart_item}: {@code tvTopic} over a row of collection
+	 * tiles). The same layout also shows mid-list with other topics, so the text tells the footer apart.
+	 */
+	private static final By LIST_END = By.xpath("//*[@resource-id='" + rid("tvTopic")
+			+ "'][@text='Similar Collections']");
 	/** Pre-discount price, shown struck through beside {@code mtPrice} only on discounted cards. */
 	private static final By PRODUCT_MRP = id("mtOldPrice");
 	private static final By PRODUCT_IMAGE = id("ivItem");
@@ -200,6 +208,11 @@ public class ProductListingScreen extends BaseScreen {
 			return name + " | ₹" + price.toPlainString();
 		}
 
+		/** Everything the card shows about the product: name, price and MRP. */
+		public String identity() {
+			return label() + mrp.map(m -> " | MRP ₹" + m.toPlainString()).orElse("");
+		}
+
 		@Override
 		public String toString() {
 			return "'" + name + "' ₹" + price.toPlainString()
@@ -293,10 +306,13 @@ public class ProductListingScreen extends BaseScreen {
 	}
 
 	/**
-	 * Reads the list from where it is, scrolling forward, until {@code target} distinct cards are read or two scrolls
+	 * Reads the list from where it is, scrolling forward, until {@code target} cards are read or two scrolls
 	 * in a row add none (the list's end). Only cards wholly inside the list with a name and a price count, so a card
 	 * cut off at the bottom is read on a later screen and the result stays in list order. Cards are told apart by
-	 * name and price.
+	 * name, price and MRP; two such twins in the list are both kept (screens are merged at their overlap, see
+	 * {@link Ordering#appendAfterOverlap}). Each screen is read again if the list re-renders under the read. Stops at
+	 * the "Similar Collections" footer (the list's last row): dragging on its collection tiles once the list cannot
+	 * scroll further opened another page (seen on device).
 	 */
 	public List<Card> collectCards(int target) {
 		List<Card> seen = new ArrayList<>();
@@ -305,7 +321,11 @@ public class ProductListingScreen extends BaseScreen {
 			if (i > 0) {
 				dragListForward(LIST, COLLECT_STEP);
 			}
-			stalls = Ordering.appendNew(seen, wholeCardsOnScreen(), Card::label) == 0 ? stalls + 1 : 0;
+			List<Card> screen = waitFor().until(d -> wholeCardsOnScreen());
+			stalls = Ordering.appendAfterOverlap(seen, screen, Card::identity) == 0 ? stalls + 1 : 0;
+			if (isPresent(LIST_END)) {
+				break;
+			}
 		}
 		return seen;
 	}
@@ -518,12 +538,15 @@ public class ProductListingScreen extends BaseScreen {
 		return isShown(EMPTY, RELOAD_TIMEOUT);
 	}
 
-	/** Scrolls the list back to its start: drags it back until the cards on screen stop changing. */
+	/**
+	 * Scrolls the list back to its start: drags it back until the cards on screen stop changing. Each read is
+	 * repeated if the list re-renders under it.
+	 */
 	public ProductListingScreen scrollToTop() {
-		List<String> last = visibleCards();
+		List<String> last = waitFor().until(d -> visibleCards());
 		for (int i = 0; i < MAX_COLLECT_SCROLLS; i++) {
 			dragListBackward(LIST, 0.6);
-			List<String> now = visibleCards();
+			List<String> now = waitFor().until(d -> visibleCards());
 			if (now.equals(last)) {
 				break;
 			}

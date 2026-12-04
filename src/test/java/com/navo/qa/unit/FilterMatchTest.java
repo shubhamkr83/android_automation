@@ -27,6 +27,15 @@ public class FilterMatchTest {
 		assertEquals(FilterMatch.priceRange(" ₹1 - ₹250 "), new PriceRange(rs(1), rs(250)));
 	}
 
+	@Test
+	public void priceRangeReadsAnOpenEndedChip() {
+		PriceRange range = FilterMatch.priceRange("120+");
+		assertEquals(range, new PriceRange(rs(120), null));
+		assertTrue(range.contains(rs(120)));
+		assertTrue(range.contains(rs(5000)));
+		assertFalse(range.contains(rs(119)));
+	}
+
 	@Test(expectedExceptions = IllegalArgumentException.class)
 	public void priceRangeRejectsOtherText() {
 		FilterMatch.priceRange("round neck (2243)");

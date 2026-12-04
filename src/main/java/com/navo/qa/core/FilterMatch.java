@@ -19,25 +19,34 @@ import java.util.regex.Pattern;
 public final class FilterMatch {
 
 	private static final Pattern RANGE = Pattern.compile("\\s*₹?\\s*(\\d+)\\s*-\\s*₹?\\s*(\\d+)\\s*");
+	/** Open-ended top range, {@code "120+"} (seen on a collection's price chips). */
+	private static final Pattern OPEN_RANGE = Pattern.compile("\\s*₹?\\s*(\\d+)\\s*\\+\\s*");
 	private static final Pattern STYLE = Pattern.compile("\\s*(.*?)\\s*\\((\\d+)\\)\\s*");
 
 	private FilterMatch() {
 	}
 
-	/** A price chip's range, both ends included ({@code "250-500"} holds 250 and 500). */
+	/**
+	 * A price chip's range, both ends included ({@code "250-500"} holds 250 and 500); {@code to} is null for an
+	 * open-ended chip ({@code "120+"} holds 120 and above).
+	 */
 	public record PriceRange(BigDecimal from, BigDecimal to) {
 		public boolean contains(BigDecimal price) {
-			return price.compareTo(from) >= 0 && price.compareTo(to) <= 0;
+			return price.compareTo(from) >= 0 && (to == null || price.compareTo(to) <= 0);
 		}
 
 		@Override
 		public String toString() {
-			return "₹" + from.toPlainString() + "-₹" + to.toPlainString();
+			return "₹" + from.toPlainString() + (to == null ? "+" : "-₹" + to.toPlainString());
 		}
 	}
 
-	/** Range of a price chip ({@code "1250-1500"}); fails on any other text. */
+	/** Range of a price chip ({@code "1250-1500"}, or open-ended {@code "120+"}); fails on any other text. */
 	public static PriceRange priceRange(String chip) {
+		Matcher open = OPEN_RANGE.matcher(chip);
+		if (open.matches()) {
+			return new PriceRange(new BigDecimal(open.group(1)), null);
+		}
 		Matcher m = RANGE.matcher(chip);
 		if (!m.matches()) {
 			throw new IllegalArgumentException("Not a price range chip: '" + chip + "'");

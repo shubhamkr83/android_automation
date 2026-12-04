@@ -60,18 +60,36 @@ public class OrderingTest {
 	}
 
 	@Test
-	public void appendNewMergesOverlappingScreensInOrder() {
+	public void appendAfterOverlapMergesOverlappingScreensInOrder() {
 		List<String> seen = new ArrayList<>();
-		assertEquals(Ordering.appendNew(seen, List.of("A|1", "B|2", "C|3"), Function.identity()), 3);
-		assertEquals(Ordering.appendNew(seen, List.of("B|2", "C|3", "D|4"), Function.identity()), 1);
-		assertEquals(Ordering.appendNew(seen, List.of("C|3", "D|4"), Function.identity()), 0);
+		assertEquals(Ordering.appendAfterOverlap(seen, List.of("A|1", "B|2", "C|3"), Function.identity()), 3);
+		assertEquals(Ordering.appendAfterOverlap(seen, List.of("B|2", "C|3", "D|4"), Function.identity()), 1);
+		assertEquals(Ordering.appendAfterOverlap(seen, List.of("C|3", "D|4"), Function.identity()), 0);
 		assertEquals(seen, List.of("A|1", "B|2", "C|3", "D|4"));
 	}
 
 	@Test
-	public void appendNewDropsRepeatsWithinOneScreen() {
-		List<String> seen = new ArrayList<>(List.of("A"));
-		assertEquals(Ordering.appendNew(seen, List.of("B", "B", "A"), Function.identity()), 1);
-		assertEquals(seen, List.of("A", "B"));
+	public void appendAfterOverlapKeepsRepeatedKeys() {
+		// Two different products with the same name and price, side by side and again further down.
+		List<String> seen = new ArrayList<>();
+		assertEquals(Ordering.appendAfterOverlap(seen, List.of("A", "K", "K", "B"), Function.identity()), 4);
+		assertEquals(Ordering.appendAfterOverlap(seen, List.of("K", "B", "C", "K"), Function.identity()), 2);
+		assertEquals(Ordering.appendAfterOverlap(seen, List.of("C", "K", "K", "D"), Function.identity()), 2);
+		assertEquals(seen, List.of("A", "K", "K", "B", "C", "K", "K", "D"));
+	}
+
+	@Test
+	public void appendAfterOverlapSkipsAnItemAboveTheOverlap() {
+		// The top card was not read on the earlier screen (cut off), so the overlap starts one item in.
+		List<String> seen = new ArrayList<>(List.of("A", "B", "C"));
+		assertEquals(Ordering.appendAfterOverlap(seen, List.of("X", "B", "C", "D"), Function.identity()), 1);
+		assertEquals(seen, List.of("A", "B", "C", "D"));
+	}
+
+	@Test
+	public void appendAfterOverlapAppendsAScreenWithNoOverlap() {
+		List<String> seen = new ArrayList<>(List.of("A", "B"));
+		assertEquals(Ordering.appendAfterOverlap(seen, List.of("C", "D"), Function.identity()), 2);
+		assertEquals(seen, List.of("A", "B", "C", "D"));
 	}
 }

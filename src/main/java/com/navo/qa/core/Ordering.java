@@ -1,11 +1,9 @@
 package com.navo.qa.core;
 
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
-import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -44,21 +42,26 @@ public final class Ordering {
 	}
 
 	/**
-	 * Appends to {@code seen} each item of {@code screen} (in its order) whose key is not in {@code seen} yet, and
-	 * returns how many it added. For merging overlapping screens of a scrolled list into one list in list order.
+	 * Merges one screen of a scrolled list into {@code seen}, the list read so far, and returns how many items it
+	 * added. The screen overlaps the end of {@code seen}: the longest run of {@code seen}'s last items (by {@code key})
+	 * found in a row on the screen marks the overlap, and the items after that run are appended. Items are not told
+	 * apart by key alone, so a list that repeats a key (two products with the same name and price) keeps both. With no
+	 * overlap at all, the whole screen is appended.
 	 */
-	public static <T, K> int appendNew(List<T> seen, List<T> screen, Function<? super T, K> key) {
-		Set<K> keys = new HashSet<>();
-		for (T item : seen) {
-			keys.add(key.apply(item));
-		}
-		int added = 0;
-		for (T item : screen) {
-			if (keys.add(key.apply(item))) {
-				seen.add(item);
-				added++;
+	public static <T, K> int appendAfterOverlap(List<T> seen, List<T> screen, Function<? super T, K> key) {
+		List<K> read = seen.stream().<K>map(key).toList();
+		List<K> shown = screen.stream().<K>map(key).toList();
+		for (int k = Math.min(read.size(), shown.size()); k > 0; k--) {
+			List<K> tail = read.subList(read.size() - k, read.size());
+			for (int j = 0; j + k <= shown.size(); j++) {
+				if (shown.subList(j, j + k).equals(tail)) {
+					List<T> after = screen.subList(j + k, screen.size());
+					seen.addAll(after);
+					return after.size();
+				}
 			}
 		}
-		return added;
+		seen.addAll(screen);
+		return screen.size();
 	}
 }
