@@ -50,11 +50,13 @@ public class ProductListingScreen extends BaseScreen {
 	/**
 	 * The product grid: the {@code rvCatalog} that holds cards. The value-prop strip above it reuses the id
 	 * {@code rvCatalog} and comes first in the tree, so a plain id match finds the strip. The grid is told apart by a
-	 * card child or by its class ({@code GridView}, its grid layout): after a filter the list reloads at the old scroll
-	 * offset, which can show only inline video rows or the "Similar Collections" footer, no card (seen on device).
+	 * card child or by its class ({@code GridView}, its grid layout), and otherwise by being the LAST {@code rvCatalog}:
+	 * after a filter the list reloads at the old scroll offset, which can show only inline video rows or the "Similar
+	 * Collections" footer, no card, and the grid then has neither marker (seen on device).
 	 */
-	private static final By LIST = By.xpath("//*[@resource-id='" + rid("rvCatalog") + "'][./*[@resource-id='"
-			+ rid("clItem") + "'] or @class='android.widget.GridView']");
+	private static final By LIST = By.xpath("(//*[@resource-id='" + rid("rvCatalog") + "'][./*[@resource-id='"
+			+ rid("clItem") + "'] or @class='android.widget.GridView'] | (//*[@resource-id='" + rid("rvCatalog")
+			+ "'])[last()])[1]");
 	/**
 	 * The list's last row: "Similar Collections" ({@code seller_cart_item}: {@code tvTopic} over a row of collection
 	 * tiles). The same layout also shows mid-list with other topics, so the text tells the footer apart.
@@ -330,9 +332,30 @@ public class ProductListingScreen extends BaseScreen {
 		return seen;
 	}
 
-	/** Cards wholly inside the list, top to bottom then left to right (the grid has two columns). */
+	/**
+	 * Cards wholly inside the list, top to bottom then left to right (the grid has two columns); null while the list is
+	 * hidden (see {@link #wholeCardViews()}), so the caller's wait reads again.
+	 */
 	private List<Card> wholeCardsOnScreen() {
-		Rectangle list = visible(LIST).getRect();
+		List<CardView> views = wholeCardViews();
+		return views == null ? null : views.stream().map(CardView::card).toList();
+	}
+
+	/** A card as read and the view it was read from. */
+	private record CardView(Card card, WebElement view) {
+	}
+
+	/**
+	 * {@link #wholeCardsOnScreen()} with each card's view. Null when no list shows: the in-app rating sheet (ENG-01) can
+	 * pop up over the listing at any moment and hides its views (seen on device mid-read); it is dismissed (Not Now).
+	 */
+	private List<CardView> wholeCardViews() {
+		List<WebElement> lists = all(LIST);
+		if (lists.isEmpty()) {
+			new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(1));
+			return null;
+		}
+		Rectangle list = lists.get(0).getRect();
 		int listBottom = list.y + list.height;
 		List<WebElement> cards = all(PRODUCT);
 		List<Rectangle> rects = new ArrayList<>();
@@ -342,7 +365,7 @@ public class ProductListingScreen extends BaseScreen {
 			order.add(i);
 		}
 		order.sort(Comparator.<Integer>comparingInt(i -> rects.get(i).y).thenComparingInt(i -> rects.get(i).x));
-		List<Card> read = new ArrayList<>();
+		List<CardView> read = new ArrayList<>();
 		for (int i : order) {
 			Rectangle r = rects.get(i);
 			if (r.y + r.height >= listBottom) {
@@ -355,8 +378,8 @@ public class ProductListingScreen extends BaseScreen {
 				continue;
 			}
 			String mrp = textIn(card, PRODUCT_MRP);
-			read.add(new Card(name, BillMath.signedAmount(price),
-					mrp.isEmpty() ? Optional.empty() : Optional.of(BillMath.signedAmount(mrp))));
+			read.add(new CardView(new Card(name, BillMath.signedAmount(price),
+					mrp.isEmpty() ? Optional.empty() : Optional.of(BillMath.signedAmount(mrp))), card));
 		}
 		return read;
 	}
@@ -564,35 +587,25 @@ public class ProductListingScreen extends BaseScreen {
 	}
 
 	/**
-	 * Opens the {@code index}-th (0-based) card on screen whose picture lies wholly between the Sort/Filters bar and
-	 * the list's bottom, top to bottom then left to right.
+	 * Opens the product of {@code card}, a card {@link #collectCards} read: looks for it among the whole cards on
+	 * screen, scrolling forward until it shows, and taps its picture. Cards are opened in list order, so the search goes
+	 * forward from where the list is (a product page's Back returns to the same offset).
 	 */
-	public ProductScreen openProductOnScreen(int index) {
-		Rectangle bar = visible(LANDMARK).getRect();
-		int barBottom = bar.y + bar.height;
-		Rectangle list = visible(LIST).getRect();
-		int listBottom = list.y + list.height;
-		List<WebElement> images = new ArrayList<>();
-		List<Rectangle> rects = new ArrayList<>();
-		for (WebElement card : all(PRODUCT)) {
-			List<WebElement> image = card.findElements(PRODUCT_IMAGE);
-			if (!image.isEmpty()) {
-				Rectangle r = image.get(0).getRect();
-				if (r.y >= barBottom && r.height > 0 && r.y + r.height < listBottom) {
-					images.add(image.get(0));
-					rects.add(r);
-				}
+	public ProductScreen openProduct(Card card) {
+		for (int i = 0; i <= MAX_COLLECT_SCROLLS; i++) {
+			if (i > 0) {
+				dragListForward(LIST, COLLECT_STEP);
+			}
+			Optional<WebElement> found = waitFor().until(d -> wholeCardViews()).stream()
+					.filter(v -> v.card().identity().equals(card.identity())).map(CardView::view).findFirst();
+			if (found.isPresent()) {
+				found.get().findElement(PRODUCT_IMAGE).click();
+				return new ProductScreen().waitLoaded();
+			}
+			if (isPresent(LIST_END)) {
+				break;
 			}
 		}
-		List<Integer> order = new ArrayList<>();
-		for (int i = 0; i < images.size(); i++) {
-			order.add(i);
-		}
-		order.sort(Comparator.<Integer>comparingInt(i -> rects.get(i).y).thenComparingInt(i -> rects.get(i).x));
-		if (index >= order.size()) {
-			throw new IllegalStateException("Only " + order.size() + " whole cards on screen, wanted #" + (index + 1));
-		}
-		images.get(order.get(index)).click();
-		return new ProductScreen().waitLoaded();
+		throw new IllegalStateException("Card " + card + " not found scrolling forward to the list's end");
 	}
 }

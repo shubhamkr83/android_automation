@@ -149,6 +149,19 @@ public class ProductScreen extends BaseScreen {
 		return waitLoaded();
 	}
 
+	/**
+	 * "Out of Stock" tag under the images. An out-of-stock product's page shows it where the description block goes:
+	 * the page then has no title, price or "Product Details" (seen on device, 4.1.4 debug).
+	 */
+	private static final By OUT_OF_STOCK_TAG = id("ivOutOfStock");
+
+	/** True when the page shows the "Out of Stock" tag in place of its description block; false once the title shows. */
+	public boolean isOutOfStock() {
+		return waitForAny(Duration.ofSeconds(20), TITLE, OUT_OF_STOCK_TAG)
+				.orElseThrow(() -> new IllegalStateException("Product page shows neither its title nor Out of Stock"))
+				.equals(OUT_OF_STOCK_TAG);
+	}
+
 	/** The product's name as shown in the description block. */
 	public String title() {
 		return waitFor().until(d -> {

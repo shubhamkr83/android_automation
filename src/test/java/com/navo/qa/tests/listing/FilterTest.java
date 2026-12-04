@@ -43,8 +43,9 @@ import com.navo.qa.tests.BaseTest;
  * <ul>
  *   <li><b>Strong</b> (Price): every card read shows a price ({@code mtPrice}, what the buyer pays per piece) inside
  *   the chosen range, ends included.</li>
- *   <li><b>Strong</b> (Style): the style is not on the cards, so the first {@value #PDP_CHECKS} products are opened and
- *   their "Product Details" must carry the style as a value (e.g. Neckline: V-neck).</li>
+ *   <li><b>Strong</b> (Style): the style is not on the cards, so the first {@value #PDP_CHECKS} in-stock products are opened
+ *   (out-of-stock ones, which show no details, are passed over; at least one must be in stock) and their "Product
+ *   Details" must carry the style as a value (e.g. Neckline: V-neck).</li>
  *   <li><b>Strong</b> (scope): when the wider list ended before the cap (read whole), every filtered card must be one
  *   of its cards: a filter narrows the listing, it does not bring in other products.</li>
  *   <li><b>Weak</b> (changed): the filtered list differs from the unfiltered one, unless every unfiltered card already
@@ -63,6 +64,11 @@ public class FilterTest extends BaseTest {
 	private static final int ORIGINAL_CARDS = 20;
 	/** Products opened to check a Style filter on their details page. */
 	private static final int PDP_CHECKS = 3;
+	/**
+	 * Products opened at most to find {@value #PDP_CHECKS} in stock: the listing shows out-of-stock products with no
+	 * mark, and their page has no "Product Details" (seen on device).
+	 */
+	private static final int PDP_OPENS = 8;
 
 	enum Page {
 		COLLECTION("Collection listing"), PRODUCT("Product listing");
@@ -262,16 +268,26 @@ public class FilterTest extends BaseTest {
 		FilterMatch.styleCount(chip).ifPresent(count -> assertTrue(cards.size() <= count,
 				where + cards.size() + " cards read, more than the chip's count " + count));
 		listing.scrollToTop();
-		int checks = Math.min(PDP_CHECKS, cards.size());
-		for (int i = 0; i < checks; i++) {
-			ProductScreen product = listing.openProductOnScreen(i);
+		List<Card> outOfStock = new ArrayList<>();
+		int checked = 0;
+		for (int i = 0; i < Math.min(PDP_OPENS, cards.size()) && checked < PDP_CHECKS; i++) {
+			ProductScreen product = listing.openProduct(cards.get(i));
+			if (product.isOutOfStock()) {
+				outOfStock.add(cards.get(i));
+				product.back();
+				listing.waitLoaded();
+				continue;
+			}
 			String title = product.title();
 			Map<String, String> specs = product.specs();
 			product.back();
 			listing.waitLoaded();
 			assertTrue(FilterMatch.specsCarry(specs.values(), style),
 					where + "product #" + (i + 1) + " '" + title + "' details carry '" + style + "': " + specs);
+			checked++;
 		}
+		assertTrue(checked > 0, where + "no in-stock product among the first " + outOfStock.size()
+				+ " opened (an out-of-stock page shows no Product Details): " + outOfStock);
 	}
 
 	private static List<String> identities(List<Card> cards) {

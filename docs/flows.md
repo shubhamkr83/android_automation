@@ -41,8 +41,8 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | COLL-02 | Listing: sort, filter, open product | P1 | regression | Automated (`CollectionsTest.listingSortFilterAndOpenProduct`) |
 | COLL-03 | Occasion page | P3 | regression | Quarantined (`CollectionsTest.occasionPageLoads`): needs `test.occasion.slug` |
 | LIST-01 | Sort options on collection and product listing pages | P1 | regression | Automated (`SortTest.sortOptionOrdersListingAndPersists`, 2 pages × 5 options); price cases FAILING on app bug #13 (price sort uses MRP) whenever a discounted card breaks the order |
-| LIST-02 | Each filter type on collection and product listing pages | P1 | regression | In progress (`FilterTest.filterNarrowsListingToMatches`; first device run 2026-12-04: product-listing Price passes, other cases not yet passing) |
-| LIST-03 | Combined filters and Clear All on collection and product listing pages | P1 | regression | In progress (`FilterTest.combinedFiltersNarrowAndClearRestores`; not yet passing on device) |
+| LIST-02 | Each filter type on collection and product listing pages | P1 | regression | Automated (`FilterTest.filterNarrowsListingToMatches`, 2 pages × Style, Price); collection Style skipped when the collection has no Style group; Price cases FAIL on app bug #14 (price filter matches the MRP) whenever a discounted card's MRP alone is in range |
+| LIST-03 | Combined filters and Clear All on collection and product listing pages | P1 | regression | Automated (`FilterTest.combinedFiltersNarrowAndClearRestores`, 2 pages); a collection with no Style group runs Price alone and Clear All, then skips the combination as N/A |
 | TV-01 | TV feed: swipe and open product | P1 | smoke | Automated (`TvTest.swipeAndOpenVideoProduct`) |
 | TV-02 | Contact seller from a video | P2 | regression | Manual only |
 | TV-03 | Navo Live events page | P2 | regression | Automated (`TvTest.navoLivePageLoads`) |
@@ -519,14 +519,16 @@ Source: `sellerprofile/presentation/view/SortBottomSheetFragment.kt`, `NewCollec
 `homepage/presentation/view/NewProductFragment.kt:197-199,1054-1075`
 
 ## Flow: LIST-02 Each filter type on collection and product listing pages
-Suite: regression · Priority: P1 · Status: In progress (`FilterTest.filterNarrowsListingToMatches`; first device run 2026-12-04: product-listing Price passes, other cases not yet passing)
+Suite: regression · Priority: P1 · Status: Automated (`FilterTest.filterNarrowsListingToMatches`, 2 pages × Style, Price); collection Style skipped when the collection has no Style group; Price cases FAIL on app bug #14 (price filter matches the MRP) whenever a discounted card's MRP alone is in range
 Start from: a collection listing (Collections tab → first tile) and a product listing (Home → first top-strip item)
 
-Filter sheet on device (`mbFilters` → `FilterBottomDialogSheetFragment`, title `tvFilters`); the collection " Winter
-Budget Bazaar" showed no Style group (hidden when the listing has no style buckets):
+Filter groups found on device (`mbFilters` → `FilterBottomDialogSheetFragment`, title `tvFilters`). Some collections
+have no Style group (hidden when the listing has no style buckets; e.g. " Winter Budget Bazaar"): their Style case is
+skipped:
 - **Style** (`chipgroup`, multi-select chips with the number of products carrying the style, e.g. "v-neck (498)",
   "round neck (2243)", "embroidery (2049)", "polythene packing (2986)")
-- **Price** (`chipgroupPrice`, single-select ranges: 1-250, 250-500, 500-750, 750-1000, 1000-1250, 1250-1500)
+- **Price** (`chipgroupPrice`, single-select ranges such as 1-250 … 1250-1500, or 300-400 on "Windcheaters"; the
+  last may be open-ended, "N+")
 - "Clear All" (`tvClear`, resets every filter and closes the sheet), close `ivClose`, `mbApply`. No Category, Fabric,
   Colour, Size or Discount groups. Chip counts do not change after a filter is applied. The listing shows no result
   total.
@@ -536,19 +538,24 @@ Steps (once per page × type):
 2. Open the sheet → pick a chip (Style: smallest count; Price: the range holding the first card's price) → `mbApply`
    → list reloads page 1, `ivAppliedFilters` shown
 3. Reopen the sheet: exactly the chosen chip is `checked` → close
-4. Read ~30 cards from the top (or to the list's end); Style: open the first 3 products and read "Product Details"
+4. Read ~30 cards from the top (or to the list's end); Style: open the first 3 in-stock products (up to 8 opened) and
+   read "Product Details". The listing marks no card out of stock, and an out-of-stock product's page shows the
+   "Out of Stock" tag (`ivOutOfStock`) where the title, price and "Product Details" go, so those are passed over
 
 Must check:
-- **Strong** (Price): every card's shown price `mtPrice` is inside the range, ends included
-- **Strong** (Style): each opened product's "Product Details" (`tvSpecLabel` / `tvSpecValue`) carries the style as a
-  value (e.g. Neckline: V-neck), ignoring case
-- **Weak** (count): cards read (capped at 30) ≤ unfiltered cards read, and ≤ the Style chip's count
+- **Strong** (Price): every card's shown price `mtPrice` is inside the range, ends included. The check uses the
+  displayed price, not the MRP; a card in the result only by its MRP is reported as bug #14
+- **Strong** (Style): each opened in-stock product's "Product Details" (`tvSpecLabel` / `tvSpecValue`) carries the
+  style as a value (e.g. Neckline: V-neck), ignoring case; at least one opened product must be in stock
+- **Strong** (scope): when the unfiltered list was read to its end, every filtered card is one of its cards
+- **Weak** (changed / count): the filtered list differs from the unfiltered one unless every unfiltered card already
+  matches; cards read ≤ the Style chip's count
 - `ivAppliedFilters` shown; no products → `emptyStateContainer` shown (accepted, not a failure)
 
 Source: `sellerprofile/presentation/view/FilterBottomDialogSheetFragment.kt`, `res/layout/filter_bottomsheet_fragment.xml`
 
 ## Flow: LIST-03 Combined filters and Clear All on collection and product listing pages
-Suite: regression · Priority: P1 · Status: In progress (`FilterTest.combinedFiltersNarrowAndClearRestores`; not yet passing on device)
+Suite: regression · Priority: P1 · Status: Automated (`FilterTest.combinedFiltersNarrowAndClearRestores`, 2 pages); a collection with no Style group runs Price alone and Clear All, then skips the combination as N/A
 Start from: as LIST-02
 
 Steps (once per page):
@@ -1423,4 +1430,10 @@ Fixtures to arrange with backend / product:
     buyer pays (`mtPrice`). Product listing "Kurti Set", Low to High: ₹223 (MRP ₹235) then ₹221 (MRP ₹245); High to
     Low: ₹1265 (MRP ₹1405) then ₹1316 (MRP ₹1385). Collection " Winter Budget Bazaar", High to Low: ₹656 (MRP ₹690)
     then ₹670. "Fancy Saree", Low to High: ₹167 (MRP ₹185), ₹200 (MRP ₹210), ₹194 (MRP ₹215). Which price the sort
-    should use is for the product owner; the test checks the price shown. Caught by LIST-01.
+    should use is for the product owner; the test checks the price shown. Data-dependent: it shows only when the
+    listing's MRP order differs from its shown-price order (a discount big enough to swap two neighbours), so a run
+    can pass on a day the data lines up. Caught by LIST-01.
+14. **Price filter matches the MRP, not the price shown** (seen on device 2026-12-04, 4.1.4 debug): product listing
+    "Windcheaters", Price "300-400" listed 'Tpu - Long - Blue, Black, Grey, Olive, Teal' at ₹275 (MRP ₹305): only its
+    MRP is in range. Same cause as #13 and data-dependent the same way: it shows only when a discounted card's MRP is
+    in the range and its shown price is not. The test checks the price shown. Caught by LIST-02.
