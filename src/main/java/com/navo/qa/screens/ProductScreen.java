@@ -2,6 +2,9 @@ package com.navo.qa.screens;
 
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
 
@@ -176,6 +179,36 @@ public class ProductScreen extends BaseScreen {
 		return Integer.parseInt(digits);
 	}
 
+	/** "Product Details" heading, above its rows ({@code tvSpecLabel} / {@code tvSpecValue}: Fabric / Georgette). */
+	private static final By SPEC_HEADER = id("tvProductDetails");
+	private static final By SPEC_LABEL = id("tvSpecLabel");
+	private static final By SPEC_VALUE = id("tvSpecValue");
+	/** "Products you may like" heading, right after the spec rows and the trust row. */
+	private static final By SIMILAR_HEADING = id("tvSimilar");
+	private static final int MAX_SPEC_SCROLLS = 4;
+
+	/**
+	 * The "Product Details" rows, label to value in page order ({@code Neckline -> V-neck}), read while scrolling
+	 * down to "Products you may like". Fails if the page has no "Product Details".
+	 */
+	public Map<String, String> specs() {
+		Map<String, String> specs = new LinkedHashMap<>();
+		if (!isPresentWithin(SPEC_HEADER, Duration.ofSeconds(1))) {
+			scrollToId("tvProductDetails");
+		}
+		for (int i = 0; i <= MAX_SPEC_SCROLLS; i++) {
+			List<WebElement> labels = all(SPEC_LABEL);
+			List<WebElement> values = all(SPEC_VALUE);
+			for (int k = 0; k < Math.min(labels.size(), values.size()); k++) {
+				specs.putIfAbsent(labels.get(k).getText(), values.get(k).getText());
+			}
+			if (isPresent(SIMILAR_HEADING)) {
+				break;
+			}
+			swipe(Direction.UP);
+		}
+		return specs;
+	}
 	/** True when the out-of-stock "View similar" button shows. */
 	public boolean hasViewSimilar() {
 		return isShown(VIEW_SIMILAR, Duration.ofSeconds(3));

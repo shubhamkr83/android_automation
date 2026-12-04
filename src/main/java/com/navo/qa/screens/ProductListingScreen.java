@@ -70,6 +70,8 @@ public class ProductListingScreen extends BaseScreen {
 	private static final By SHEET_APPLY = id("mbApply");
 	private static final By SORT_APPLIED = id("ivAppliedSort");
 	private static final By FILTER_APPLIED = id("ivAppliedFilters");
+	/** Filter sheet's "Clear All": resets every filter and closes the sheet. */
+	private static final By FILTER_CLEAR = id("tvClear");
 
 	private static final Duration RELOAD_TIMEOUT = Duration.ofSeconds(20);
 
@@ -233,18 +235,24 @@ public class ProductListingScreen extends BaseScreen {
 		return this;
 	}
 
-	/**
-	 * Taps Sort and waits for the sheet. The in-app rating sheet (ENG-01) can pop up over the listing at any time after
-	 * launch and swallow the tap; it is dismissed (Not Now) and Sort tapped again.
-	 */
+	/** Taps Sort and waits for the sheet (see {@link #openSheet}). */
 	private void openSortSheet() {
-		tap(LANDMARK);
-		if (waitForAny(Duration.ofSeconds(10), SORT_TITLE, SystemDialogs.RATING_NOT_NOW)
+		openSheet(LANDMARK, SORT_TITLE);
+	}
+
+	/**
+	 * Taps {@code button} and waits for the sheet titled {@code title}. The in-app rating sheet (ENG-01) can pop up
+	 * over the listing at any time after launch and swallow the tap; it is dismissed (Not Now) and the button tapped
+	 * again.
+	 */
+	private void openSheet(By button, By title) {
+		tap(button);
+		if (waitForAny(Duration.ofSeconds(10), title, SystemDialogs.RATING_NOT_NOW)
 				.filter(SystemDialogs.RATING_NOT_NOW::equals).isPresent()) {
 			new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(1));
-			tap(LANDMARK);
+			tap(button);
 		}
-		visible(SORT_TITLE);
+		visible(title);
 	}
 
 	/**
@@ -385,5 +393,183 @@ public class ProductListingScreen extends BaseScreen {
 			}
 		}
 		throw new IllegalStateException("No product card below the Sort/Filters bar");
+	}
+
+	// ---- Filter sheet (LIST-02 / LIST-03) ----
+
+	/**
+	 * Groups of the filter sheet as the device build shows them: Style chips (multi-select, {@code "v-neck (498)"},
+	 * the count being the products carrying the style) and Price chips (single-select ranges, {@code "1250-1500"}).
+	 */
+	public enum FilterType {
+		STYLE("Style", STYLE_CHIP), PRICE("Price", PRICE_CHIP);
+
+		public final String label;
+		final By chips;
+
+		FilterType(String label, By chips) {
+			this.label = label;
+			this.chips = chips;
+		}
+
+		@Override
+		public String toString() {
+			return label;
+		}
+	}
+
+	/** Opens the filter sheet, reads the chip texts of {@code type} in sheet order and closes it without applying. */
+	public List<String> filterChips(FilterType type) {
+		openSheet(FILTERS, FILTER_TITLE);
+		List<String> chips = new ArrayList<>();
+		for (WebElement chip : all(type.chips)) {
+			chips.add(chip.getText());
+		}
+		closeFilterSheet();
+		return chips;
+	}
+
+	/** Opens the filter sheet and returns the texts of the chips shown selected, Style first; closes it unapplied. */
+	public List<String> selectedFilterChips() {
+		openSheet(FILTERS, FILTER_TITLE);
+		List<String> selected = checkedChips();
+		closeFilterSheet();
+		return selected;
+	}
+
+	private List<String> checkedChips() {
+		List<String> checked = new ArrayList<>();
+		for (FilterType type : FilterType.values()) {
+			for (WebElement chip : all(type.chips)) {
+				if (Boolean.parseBoolean(chip.getAttribute("checked"))) {
+					checked.add(chip.getText());
+				}
+			}
+		}
+		return checked;
+	}
+
+	/**
+	 * Opens the filter sheet, makes {@code wanted} (chip texts of either group) exactly the selected chips, applies
+	 * and waits for the list to reload (see {@link #waitReloaded}). The sheet opens with the listing's current filters
+	 * selected, so chips not wanted are tapped off. Fails if the sheet does not end up with exactly {@code wanted}.
+	 */
+	public ProductListingScreen applyFilters(List<String> wanted, List<String> before) {
+		openSheet(FILTERS, FILTER_TITLE);
+		List<String> checked = checkedChips();
+		for (FilterType type : FilterType.values()) {
+			for (WebElement chip : all(type.chips)) {
+				String text = chip.getText();
+				if (checked.contains(text) != wanted.contains(text)) {
+					chip.click();
+				}
+			}
+		}
+		List<String> now = checkedChips();
+		if (!(now.containsAll(wanted) && wanted.containsAll(now))) {
+			throw new IllegalStateException("Filter sheet selected " + now + " instead of " + wanted);
+		}
+		tap(SHEET_APPLY);
+		waitGone(FILTER_TITLE);
+		waitReloaded(before);
+		return this;
+	}
+
+	/** Opens the filter sheet, taps Clear All (it closes the sheet) and waits for the list to reload. */
+	public ProductListingScreen clearFilters(List<String> before) {
+		openSheet(FILTERS, FILTER_TITLE);
+		tap(FILTER_CLEAR);
+		waitGone(FILTER_TITLE);
+		waitReloaded(before);
+		return this;
+	}
+
+	private void closeFilterSheet() {
+		tap(SORT_CLOSE); // both sheets close with ivClose
+		waitGone(FILTER_TITLE);
+	}
+
+	/**
+	 * After a filter change: waits up to {@code RELOAD_TIMEOUT} for the empty state or for cards on screen that differ
+	 * from {@code before} (the adapter is cleared and page 1 reloaded), then for the cards to settle if any show. A
+	 * filter that leaves the first cards unchanged only costs the timeout; the caller asserts what it needs.
+	 */
+	private void waitReloaded(List<String> before) {
+		try {
+			waitFor(RELOAD_TIMEOUT).until(d -> {
+				List<String> now = cardsUnlessRatingSheet();
+				return (!now.isEmpty() && !now.equals(before)) || isPresent(EMPTY);
+			});
+		} catch (TimeoutException e) {
+			log.info("Cards on screen unchanged after the filter change: {}", before);
+		}
+		if (!isPresent(EMPTY)) {
+			settledCards();
+		}
+	}
+
+	/** True when the filter-applied dot has gone within 10 s. */
+	public boolean filterAppliedGone() {
+		return isGoneWithin(FILTER_APPLIED, Duration.ofSeconds(10));
+	}
+
+	/** True when the listing's empty state shows within {@code RELOAD_TIMEOUT}. */
+	public boolean showsEmptyState() {
+		return isShown(EMPTY, RELOAD_TIMEOUT);
+	}
+
+	/** Scrolls the list back to its start: drags it back until the cards on screen stop changing. */
+	public ProductListingScreen scrollToTop() {
+		List<String> last = visibleCards();
+		for (int i = 0; i < MAX_COLLECT_SCROLLS; i++) {
+			dragListBackward(LIST, 0.6);
+			List<String> now = visibleCards();
+			if (now.equals(last)) {
+				break;
+			}
+			last = now;
+		}
+		return this;
+	}
+
+	/**
+	 * {@link #scrollToTop}, then {@link #collectCards}: a reload after a filter change may keep the old scroll offset,
+	 * so filtered lists are read from here.
+	 */
+	public List<Card> collectFromTop(int target) {
+		return scrollToTop().collectCards(target);
+	}
+
+	/**
+	 * Opens the {@code index}-th (0-based) card on screen whose picture lies wholly between the Sort/Filters bar and
+	 * the list's bottom, top to bottom then left to right.
+	 */
+	public ProductScreen openProductOnScreen(int index) {
+		Rectangle bar = visible(LANDMARK).getRect();
+		int barBottom = bar.y + bar.height;
+		Rectangle list = visible(LIST).getRect();
+		int listBottom = list.y + list.height;
+		List<WebElement> images = new ArrayList<>();
+		List<Rectangle> rects = new ArrayList<>();
+		for (WebElement card : all(PRODUCT)) {
+			List<WebElement> image = card.findElements(PRODUCT_IMAGE);
+			if (!image.isEmpty()) {
+				Rectangle r = image.get(0).getRect();
+				if (r.y >= barBottom && r.height > 0 && r.y + r.height < listBottom) {
+					images.add(image.get(0));
+					rects.add(r);
+				}
+			}
+		}
+		List<Integer> order = new ArrayList<>();
+		for (int i = 0; i < images.size(); i++) {
+			order.add(i);
+		}
+		order.sort(Comparator.<Integer>comparingInt(i -> rects.get(i).y).thenComparingInt(i -> rects.get(i).x));
+		if (index >= order.size()) {
+			throw new IllegalStateException("Only " + order.size() + " whole cards on screen, wanted #" + (index + 1));
+		}
+		images.get(order.get(index)).click();
+		return new ProductScreen().waitLoaded();
 	}
 }

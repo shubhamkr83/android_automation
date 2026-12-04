@@ -41,6 +41,8 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | COLL-02 | Listing: sort, filter, open product | P1 | regression | Automated (`CollectionsTest.listingSortFilterAndOpenProduct`) |
 | COLL-03 | Occasion page | P3 | regression | Quarantined (`CollectionsTest.occasionPageLoads`): needs `test.occasion.slug` |
 | LIST-01 | Sort options on collection and product listing pages | P1 | regression | Automated (`SortTest.sortOptionOrdersListingAndPersists`, 2 pages × 5 options); price cases FAILING on app bug #13 (price sort uses MRP) whenever a discounted card breaks the order |
+| LIST-02 | Each filter type on collection and product listing pages | P1 | regression | In progress (`FilterTest.filterNarrowsListingToMatches`; first device run 2026-12-04: product-listing Price passes, other cases not yet passing) |
+| LIST-03 | Combined filters and Clear All on collection and product listing pages | P1 | regression | In progress (`FilterTest.combinedFiltersNarrowAndClearRestores`; not yet passing on device) |
 | TV-01 | TV feed: swipe and open product | P1 | smoke | Automated (`TvTest.swipeAndOpenVideoProduct`) |
 | TV-02 | Contact seller from a video | P2 | regression | Manual only |
 | TV-03 | Navo Live events page | P2 | regression | Automated (`TvTest.navoLivePageLoads`) |
@@ -515,6 +517,53 @@ Must check:
 
 Source: `sellerprofile/presentation/view/SortBottomSheetFragment.kt`, `NewCollectionFragment.kt:183-185,997-1022`,
 `homepage/presentation/view/NewProductFragment.kt:197-199,1054-1075`
+
+## Flow: LIST-02 Each filter type on collection and product listing pages
+Suite: regression · Priority: P1 · Status: In progress (`FilterTest.filterNarrowsListingToMatches`; first device run 2026-12-04: product-listing Price passes, other cases not yet passing)
+Start from: a collection listing (Collections tab → first tile) and a product listing (Home → first top-strip item)
+
+Filter sheet on device (`mbFilters` → `FilterBottomDialogSheetFragment`, title `tvFilters`); the collection " Winter
+Budget Bazaar" showed no Style group (hidden when the listing has no style buckets):
+- **Style** (`chipgroup`, multi-select chips with the number of products carrying the style, e.g. "v-neck (498)",
+  "round neck (2243)", "embroidery (2049)", "polythene packing (2986)")
+- **Price** (`chipgroupPrice`, single-select ranges: 1-250, 250-500, 500-750, 750-1000, 1000-1250, 1250-1500)
+- "Clear All" (`tvClear`, resets every filter and closes the sheet), close `ivClose`, `mbApply`. No Category, Fabric,
+  Colour, Size or Discount groups. Chip counts do not change after a filter is applied. The listing shows no result
+  total.
+
+Steps (once per page × type):
+1. Read ~30 distinct cards from the top (unfiltered)
+2. Open the sheet → pick a chip (Style: smallest count; Price: the range holding the first card's price) → `mbApply`
+   → list reloads page 1, `ivAppliedFilters` shown
+3. Reopen the sheet: exactly the chosen chip is `checked` → close
+4. Read ~30 cards from the top (or to the list's end); Style: open the first 3 products and read "Product Details"
+
+Must check:
+- **Strong** (Price): every card's shown price `mtPrice` is inside the range, ends included
+- **Strong** (Style): each opened product's "Product Details" (`tvSpecLabel` / `tvSpecValue`) carries the style as a
+  value (e.g. Neckline: V-neck), ignoring case
+- **Weak** (count): cards read (capped at 30) ≤ unfiltered cards read, and ≤ the Style chip's count
+- `ivAppliedFilters` shown; no products → `emptyStateContainer` shown (accepted, not a failure)
+
+Source: `sellerprofile/presentation/view/FilterBottomDialogSheetFragment.kt`, `res/layout/filter_bottomsheet_fragment.xml`
+
+## Flow: LIST-03 Combined filters and Clear All on collection and product listing pages
+Suite: regression · Priority: P1 · Status: In progress (`FilterTest.combinedFiltersNarrowAndClearRestores`; not yet passing on device)
+Start from: as LIST-02
+
+Steps (once per page):
+1. Read ~30 cards from the top (unfiltered)
+2. Apply the smallest-count Style chip alone → read cards; then the Price chip holding the first of those cards' price
+   alone → read cards; then both together → read cards
+3. Reopen the sheet: both chips `checked` → close
+4. Clear All → read the first 20 cards
+
+Must check:
+- Combined: every card's price inside the range (strong) and the first 3 products carry the style (strong); cards
+  read ≤ each single filter's cards read (weak, capped at 30)
+- After Clear All: `ivAppliedFilters` gone, no chip checked, first 20 cards equal the unfiltered list
+
+Source: as LIST-02 (`tvClear` sends a request with no tag and no price)
 
 ### TV & video
 
