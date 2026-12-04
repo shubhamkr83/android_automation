@@ -42,7 +42,7 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | COLL-03 | Occasion page | P3 | regression | Quarantined (`CollectionsTest.occasionPageLoads`): needs `test.occasion.slug` |
 | LIST-01 | Sort options on collection and product listing pages | P1 | regression | Automated (`SortTest.sortOptionOrdersListingAndPersists`, 2 pages × 5 options); price cases FAILING on app bug #13 (price sort uses MRP) whenever a discounted card breaks the order |
 | LIST-02 | Each filter type on collection and product listing pages | P1 | regression | Automated (`FilterTest.filterNarrowsListingToMatches`, 2 pages × Style, Price); collection Style skipped when the collection has no Style group; Price cases FAIL on app bug #14 (price filter matches the MRP) whenever a discounted card's MRP alone is in range |
-| LIST-03 | Combined filters and Clear All on collection and product listing pages | P1 | regression | Automated (`FilterTest.combinedFiltersNarrowAndClearRestores`, 2 pages); a collection with no Style group runs Price alone and Clear All, then skips the combination as N/A |
+| LIST-03 | Combined filters and Clear All on collection and product listing pages | P1 | regression | Automated (`FilterTest.combinedFiltersNarrowAndClearRestores`, 2 pages); a collection with no Style group runs Price alone and Clear All, then skips the combination as N/A; not yet run on device: the 2026-12-04 run (after the review fixes) stopped at launch on both pages because the device sat on its secure lock screen |
 | TV-01 | TV feed: swipe and open product | P1 | smoke | Automated (`TvTest.swipeAndOpenVideoProduct`) |
 | TV-02 | Contact seller from a video | P2 | regression | Manual only |
 | TV-03 | Navo Live events page | P2 | regression | Automated (`TvTest.navoLivePageLoads`) |
@@ -555,7 +555,7 @@ Must check:
 Source: `sellerprofile/presentation/view/FilterBottomDialogSheetFragment.kt`, `res/layout/filter_bottomsheet_fragment.xml`
 
 ## Flow: LIST-03 Combined filters and Clear All on collection and product listing pages
-Suite: regression · Priority: P1 · Status: Automated (`FilterTest.combinedFiltersNarrowAndClearRestores`, 2 pages); a collection with no Style group runs Price alone and Clear All, then skips the combination as N/A
+Suite: regression · Priority: P1 · Status: Automated (`FilterTest.combinedFiltersNarrowAndClearRestores`, 2 pages); a collection with no Style group runs Price alone and Clear All, then skips the combination as N/A; not yet run on device: the 2026-12-04 run (after the review fixes) stopped at launch on both pages because the device sat on its secure lock screen
 Start from: as LIST-02
 
 Steps (once per page):

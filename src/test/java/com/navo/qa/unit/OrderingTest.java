@@ -79,6 +79,24 @@ public class OrderingTest {
 	}
 
 	@Test
+	public void appendAfterOverlapKeepsARunThatContinuesOnTheNextScreen() {
+		// A run of identical cards (seen on device: 5+ in a row) spills over from one screen to the next.
+		List<String> seen = new ArrayList<>(List.of("A", "K", "K"));
+		assertEquals(Ordering.appendAfterOverlap(seen, List.of("K", "K", "K", "B"), Function.identity()), 2);
+		assertEquals(seen, List.of("A", "K", "K", "K", "B"));
+	}
+
+	@Test
+	public void appendAfterOverlapAlignsAtTheScreenTopBeforeALongerRunFurtherDown() {
+		// The screen starts with seen's last two cards; a longer run of the same card further down is new, not the
+		// overlap, so nothing between them is lost.
+		List<String> seen = new ArrayList<>(List.of("P", "K", "K", "K"));
+		assertEquals(Ordering.appendAfterOverlap(seen, List.of("K", "K", "B", "K", "K", "K", "C"), Function.identity()),
+				5);
+		assertEquals(seen, List.of("P", "K", "K", "K", "B", "K", "K", "K", "C"));
+	}
+
+	@Test
 	public void appendAfterOverlapSkipsAnItemAboveTheOverlap() {
 		// The top card was not read on the earlier screen (cut off), so the overlap starts one item in.
 		List<String> seen = new ArrayList<>(List.of("A", "B", "C"));

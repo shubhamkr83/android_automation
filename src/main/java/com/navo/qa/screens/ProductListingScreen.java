@@ -48,15 +48,14 @@ public class ProductListingScreen extends BaseScreen {
 	private static final By PRODUCT_PRICE = id("mtPrice");
 	private static final By EMPTY = id("emptyStateContainer");
 	/**
-	 * The product grid: the {@code rvCatalog} that holds cards. The value-prop strip above it reuses the id
-	 * {@code rvCatalog} and comes first in the tree, so a plain id match finds the strip. The grid is told apart by a
-	 * card child or by its class ({@code GridView}, its grid layout), and otherwise by being the LAST {@code rvCatalog}:
-	 * after a filter the list reloads at the old scroll offset, which can show only inline video rows or the "Similar
-	 * Collections" footer, no card, and the grid then has neither marker (seen on device).
+	 * The product grid: the outermost {@code rvCatalog}. The value-prop strip ({@code scrolling_text_marquee}, the
+	 * adapter's {@code VIEW_TYPE_SCROLL} row) is a row INSIDE the grid and reuses the id {@code rvCatalog}, so it is a
+	 * descendant of the grid; the grid is the one with no {@code rvCatalog} ancestor. That holds with no card on screen
+	 * too (after a filter the list reloads at the old scroll offset, which can show only inline video rows or the
+	 * "Similar Collections" footer, seen on device).
 	 */
-	private static final By LIST = By.xpath("(//*[@resource-id='" + rid("rvCatalog") + "'][./*[@resource-id='"
-			+ rid("clItem") + "'] or @class='android.widget.GridView'] | (//*[@resource-id='" + rid("rvCatalog")
-			+ "'])[last()])[1]");
+	private static final By LIST = By.xpath("//*[@resource-id='" + rid("rvCatalog") + "'][not(ancestor::*[@resource-id='"
+			+ rid("rvCatalog") + "'])]");
 	/**
 	 * The list's last row: "Similar Collections" ({@code seller_cart_item}: {@code tvTopic} over a row of collection
 	 * tiles). The same layout also shows mid-list with other topics, so the text tells the footer apart.
@@ -225,6 +224,8 @@ public class ProductListingScreen extends BaseScreen {
 	/** Scroll step for {@link #collectCards}: under half the list, so every card is wholly on screen once. */
 	private static final double COLLECT_STEP = 0.5;
 	private static final int MAX_COLLECT_SCROLLS = 25;
+	/** Drag back for {@link #openProduct}: brings a card out from under the Sort/Filters bar. */
+	private static final double UNCOVER_STEP = 0.25;
 	/** A radio drawn selected (orange disc) is far darker than the white unselected ones (seen on device). */
 	private static final double RADIO_SELECTED_MARGIN = 15;
 
@@ -309,8 +310,9 @@ public class ProductListingScreen extends BaseScreen {
 
 	/**
 	 * Reads the list from where it is, scrolling forward, until {@code target} cards are read or two scrolls
-	 * in a row add none (the list's end). Only cards wholly inside the list with a name and a price count, so a card
-	 * cut off at the bottom is read on a later screen and the result stays in list order. Cards are told apart by
+	 * in a row add none (the list's end), and returns at most the first {@code target} (a screen read can overshoot).
+	 * Only cards wholly inside the list with a name and a price count, so a card cut off at the bottom is read on a
+	 * later screen and the result stays in list order. Cards are told apart by
 	 * name, price and MRP; two such twins in the list are both kept (screens are merged at their overlap, see
 	 * {@link Ordering#appendAfterOverlap}). Each screen is read again if the list re-renders under the read. Stops at
 	 * the "Similar Collections" footer (the list's last row): dragging on its collection tiles once the list cannot
@@ -329,7 +331,7 @@ public class ProductListingScreen extends BaseScreen {
 				break;
 			}
 		}
-		return seen;
+		return seen.size() > target ? new ArrayList<>(seen.subList(0, target)) : seen;
 	}
 
 	/**
@@ -426,16 +428,21 @@ public class ProductListingScreen extends BaseScreen {
 	 * list, so a card scrolled up under it cannot be tapped.
 	 */
 	public ProductScreen openProductBelowHeader() {
-		Rectangle bar = visible(LANDMARK).getRect();
-		int barBottom = bar.y + bar.height;
 		for (WebElement card : all(PRODUCT)) {
 			List<WebElement> image = card.findElements(PRODUCT_IMAGE);
-			if (!image.isEmpty() && image.get(0).getRect().y >= barBottom && image.get(0).getRect().height > 0) {
+			if (!image.isEmpty() && isBelowHeader(image.get(0))) {
 				image.get(0).click();
 				return new ProductScreen().waitLoaded();
 			}
 		}
 		throw new IllegalStateException("No product card below the Sort/Filters bar");
+	}
+
+	/** True when {@code image} (a card's picture) starts below the Sort/Filters bar and shows, so a tap reaches it. */
+	private boolean isBelowHeader(WebElement image) {
+		Rectangle bar = visible(LANDMARK).getRect();
+		Rectangle r = image.getRect();
+		return r.y >= bar.y + bar.height && r.height > 0;
 	}
 
 	// ---- Filter sheet (LIST-02 / LIST-03) ----
@@ -562,20 +569,29 @@ public class ProductListingScreen extends BaseScreen {
 	}
 
 	/**
-	 * Scrolls the list back to its start: drags it back until the cards on screen stop changing. Each read is
-	 * repeated if the list re-renders under it.
+	 * Scrolls the list back to its start: drags it back until the cards on screen stop changing. Each read waits for
+	 * at least one card (an empty read, e.g. mid re-render or under the rating sheet, never counts as the top) and
+	 * fails if none shows.
 	 */
 	public ProductListingScreen scrollToTop() {
-		List<String> last = waitFor().until(d -> visibleCards());
+		List<String> last = someCards();
 		for (int i = 0; i < MAX_COLLECT_SCROLLS; i++) {
 			dragListBackward(LIST, 0.6);
-			List<String> now = waitFor().until(d -> visibleCards());
+			List<String> now = someCards();
 			if (now.equals(last)) {
 				break;
 			}
 			last = now;
 		}
 		return this;
+	}
+
+	/** Cards on screen once at least one shows (see {@link #cardsUnlessRatingSheet}); fails if none does. */
+	private List<String> someCards() {
+		return waitFor().withMessage("No product card on screen while scrolling the listing to its top").until(d -> {
+			List<String> now = cardsUnlessRatingSheet();
+			return now.isEmpty() ? null : now;
+		});
 	}
 
 	/**
@@ -589,22 +605,31 @@ public class ProductListingScreen extends BaseScreen {
 	/**
 	 * Opens the product of {@code card}, a card {@link #collectCards} read: looks for it among the whole cards on
 	 * screen, scrolling forward until it shows, and taps its picture. Cards are opened in list order, so the search goes
-	 * forward from where the list is (a product page's Back returns to the same offset).
+	 * forward from where the list is (a product page's Back returns to the same offset). A card found with its picture
+	 * under the Sort/Filters bar (see {@link #openProductBelowHeader}) is brought down with a short drag back first.
 	 */
 	public ProductScreen openProduct(Card card) {
+		boolean forward = false;
 		for (int i = 0; i <= MAX_COLLECT_SCROLLS; i++) {
-			if (i > 0) {
+			if (forward) {
 				dragListForward(LIST, COLLECT_STEP);
 			}
 			Optional<WebElement> found = waitFor().until(d -> wholeCardViews()).stream()
 					.filter(v -> v.card().identity().equals(card.identity())).map(CardView::view).findFirst();
 			if (found.isPresent()) {
-				found.get().findElement(PRODUCT_IMAGE).click();
-				return new ProductScreen().waitLoaded();
+				WebElement image = found.get().findElement(PRODUCT_IMAGE);
+				if (isBelowHeader(image)) {
+					image.click();
+					return new ProductScreen().waitLoaded();
+				}
+				dragListBackward(LIST, UNCOVER_STEP);
+				forward = false;
+				continue;
 			}
 			if (isPresent(LIST_END)) {
 				break;
 			}
+			forward = true;
 		}
 		throw new IllegalStateException("Card " + card + " not found scrolling forward to the list's end");
 	}

@@ -43,18 +43,20 @@ public final class Ordering {
 
 	/**
 	 * Merges one screen of a scrolled list into {@code seen}, the list read so far, and returns how many items it
-	 * added. The screen overlaps the end of {@code seen}: the longest run of {@code seen}'s last items (by {@code key})
-	 * found in a row on the screen marks the overlap, and the items after that run are appended. Items are not told
-	 * apart by key alone, so a list that repeats a key (two products with the same name and price) keeps both. With no
-	 * overlap at all, the whole screen is appended.
+	 * added. The screen overlaps the end of {@code seen}: the overlap is a run of {@code seen}'s last items (by
+	 * {@code key}) found in a row on the screen, and the items after it are appended. The overlap is looked for at the
+	 * screen's top first and only then further down (a top card may not have been read before), and at each start the
+	 * longest run wins. So a screen that starts with the overlap is never aligned to a later, longer run of the same
+	 * keys, which would drop the cards between. Items are not told apart by key alone, so a list that repeats a key (two
+	 * products with the same name and price) keeps both; a run of identical items is taken to overlap as far as it
+	 * can, which is inherently ambiguous. With no overlap at all, the whole screen is appended.
 	 */
 	public static <T, K> int appendAfterOverlap(List<T> seen, List<T> screen, Function<? super T, K> key) {
 		List<K> read = seen.stream().<K>map(key).toList();
 		List<K> shown = screen.stream().<K>map(key).toList();
-		for (int k = Math.min(read.size(), shown.size()); k > 0; k--) {
-			List<K> tail = read.subList(read.size() - k, read.size());
-			for (int j = 0; j + k <= shown.size(); j++) {
-				if (shown.subList(j, j + k).equals(tail)) {
+		for (int j = 0; j < shown.size(); j++) {
+			for (int k = Math.min(read.size(), shown.size() - j); k > 0; k--) {
+				if (shown.subList(j, j + k).equals(read.subList(read.size() - k, read.size()))) {
 					List<T> after = screen.subList(j + k, screen.size());
 					seen.addAll(after);
 					return after.size();

@@ -115,8 +115,7 @@ public class FilterTest extends BaseTest {
 		ProductListingScreen listing = page.open();
 		String where = page.label + " '" + listing.title() + "' / " + type + ": ";
 		assertTrue(listing.hasProducts(), where + "listing shows products");
-		List<Card> unfiltered = listing.collectFromTop(CARDS);
-		assertFalse(unfiltered.isEmpty(), where + "unfiltered cards read");
+		List<Card> unfiltered = readCards(listing, where + "unfiltered listing");
 
 		List<String> chips = listing.filterChips(type);
 		if (type == FilterType.STYLE && chips.isEmpty()) {
@@ -131,7 +130,7 @@ public class FilterTest extends BaseTest {
 			assertTrue(listing.showsEmptyState(), where + "no products, so the empty state shows");
 			return;
 		}
-		List<Card> cards = listing.collectFromTop(CARDS);
+		List<Card> cards = readCards(listing, where + "after the filter");
 		assertWithin(cards, unfiltered, where + "filtered list vs the unfiltered listing");
 		assertChanged(cards, unfiltered, allMatch(type, chip, unfiltered), where + "filtered list vs the unfiltered one");
 		assertCardsMatch(listing, type, chip, cards, where);
@@ -143,7 +142,7 @@ public class FilterTest extends BaseTest {
 		ProductListingScreen listing = page.open();
 		String where = page.label + " '" + listing.title() + "': ";
 		assertTrue(listing.hasProducts(), where + "listing shows products");
-		List<Card> unfiltered = listing.collectFromTop(CARDS);
+		List<Card> unfiltered = readCards(listing, where + "unfiltered listing");
 		List<Card> original = unfiltered.subList(0, Math.min(ORIGINAL_CARDS, unfiltered.size()));
 
 		List<String> styles = listing.filterChips(FilterType.STYLE);
@@ -155,7 +154,7 @@ public class FilterTest extends BaseTest {
 			assertTrue(listing.showsFilterApplied(), alone + "filter-applied dot shown");
 			assertEquals(listing.selectedFilterChips(), List.of(price), alone + "sheet shows the chip selected on reopen");
 			assertTrue(listing.hasProducts(), alone + "shows products");
-			List<Card> cards = listing.collectFromTop(CARDS);
+			List<Card> cards = readCards(listing, alone + "after the filter");
 			assertWithin(cards, unfiltered, alone + "filtered list vs the unfiltered listing");
 			assertCardsMatch(listing, FilterType.PRICE, price, cards, alone);
 			clearAndAssertRestored(listing, original, where);
@@ -166,13 +165,13 @@ public class FilterTest extends BaseTest {
 		String style = chooseChip(styles, FilterType.STYLE, unfiltered, where);
 		listing.applyFilters(List.of(style), listing.visibleCards());
 		assertTrue(listing.hasProducts(), where + "'" + style + "' alone shows products");
-		List<Card> styleOnly = listing.collectFromTop(CARDS);
+		List<Card> styleOnly = readCards(listing, where + "after filter '" + style + "' alone");
 
 		// The price chip holding the first style-filtered card's price, so the combination is not empty by construction.
 		String price = chooseChip(listing.filterChips(FilterType.PRICE), FilterType.PRICE, styleOnly, where);
 		listing.applyFilters(List.of(price), listing.visibleCards());
 		assertTrue(listing.hasProducts(), where + "'" + price + "' alone shows products");
-		List<Card> priceOnly = listing.collectFromTop(CARDS);
+		List<Card> priceOnly = readCards(listing, where + "after filter '" + price + "' alone");
 
 		List<String> both = List.of(style, price);
 		String combined = where + both + ": ";
@@ -180,7 +179,7 @@ public class FilterTest extends BaseTest {
 		assertTrue(listing.showsFilterApplied(), combined + "filter-applied dot shown");
 		assertEquals(listing.selectedFilterChips(), both, combined + "sheet shows both chips selected on reopen");
 		if (listing.hasProducts()) {
-			List<Card> cards = listing.collectFromTop(CARDS);
+			List<Card> cards = readCards(listing, combined + "after the combined filter");
 			assertWithin(cards, styleOnly, combined + "combined list vs '" + style + "' alone");
 			assertWithin(cards, priceOnly, combined + "combined list vs '" + price + "' alone");
 			assertChanged(cards, styleOnly, allMatch(FilterType.PRICE, price, styleOnly),
@@ -201,7 +200,17 @@ public class FilterTest extends BaseTest {
 		assertTrue(listing.hasProducts(), where + "listing shows products after Clear All");
 		List<Card> restored = listing.collectFromTop(original.size());
 		assertEquals(identities(restored), identities(original),
-				where + "first cards after Clear All equal the unfiltered list");
+				where + "first " + original.size() + " cards after Clear All equal the unfiltered list");
+	}
+
+	/**
+	 * Reads up to {@value #CARDS} cards from the top. The caller has seen the listing show products, so reading none
+	 * is a failure: otherwise every check on the cards would pass vacuously.
+	 */
+	private static List<Card> readCards(ProductListingScreen listing, String what) {
+		List<Card> cards = listing.collectFromTop(CARDS);
+		assertFalse(cards.isEmpty(), what + ": read 0 cards although the listing shows products");
+		return cards;
 	}
 
 	/**
