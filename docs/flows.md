@@ -40,6 +40,7 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | COLL-01 | Collections tab → open collection | P1 | smoke | Automated (`CollectionsTest.collectionTileOpensListing`) |
 | COLL-02 | Listing: sort, filter, open product | P1 | regression | Automated (`CollectionsTest.listingSortFilterAndOpenProduct`) |
 | COLL-03 | Occasion page | P3 | regression | Quarantined (`CollectionsTest.occasionPageLoads`): needs `test.occasion.slug` |
+| LIST-01 | Sort options on collection and product listing pages | P1 | regression | Automated (`SortTest.sortOptionOrdersListingAndPersists`, 2 pages × 5 options); price cases FAILING on app bug #13 (price sort uses MRP) whenever a discounted card breaks the order |
 | TV-01 | TV feed: swipe and open product | P1 | smoke | Automated (`TvTest.swipeAndOpenVideoProduct`) |
 | TV-02 | Contact seller from a video | P2 | regression | Manual only |
 | TV-03 | Navo Live events page | P2 | regression | Automated (`TvTest.navoLivePageLoads`) |
@@ -488,6 +489,32 @@ Must check:
 - Page content loads (failure shows an empty page, no dialog)
 
 Source: `occasion/presentation/view/OccasionPageFragment.kt:161`
+
+## Flow: LIST-01 Sort options on collection and product listing pages
+Suite: regression · Priority: P1 · Status: Automated (`SortTest.sortOptionOrdersListingAndPersists`, 2 pages × 5 options); price cases FAILING on app bug #13 (price sort uses MRP) whenever a discounted card breaks the order
+Start from: a collection listing (Collections tab → first tile, `fragment_new_catalog`) and a product listing
+(Home → first top-strip item, e.g. "Fancy" → "Fancy Saree", `fragment_new_product`)
+
+Options the sheet shows on device (top to bottom): New and Popular (`tvPopularNew`, the listing's default order),
+Popular (`tvPopular`), New Arrivals (`tvNewArrivals`), Price (Low to High) (`tvlowToHigh`), Price (High to Low)
+(`tvHightTolow`). No discount option. Same sheet on both pages.
+
+Steps (once per page × option):
+1. Read the first screen of cards (default order)
+2. Tap `mbSort` → pick the option → `mbApply` → list reloads page 1, `ivAppliedSort` shown
+3. Read cards down the list (~30 distinct by name + price, or to the list's end)
+4. Reopen the sheet: the option's radio (`ivPopularNew` / `ivPopular` / `ivnewArrivals` / `ivlth` / `ivhtl`) is drawn
+   selected (orange disc; no `selected` attribute, so read from the screenshot) → close (`ivClose`)
+5. Open a product → Back
+
+Must check:
+- **Strong** (price options): shown price `mtPrice` non-decreasing (Low to High) / non-increasing (High to Low)
+- **Weak** (order not visible on cards): Popular and New Arrivals: first screen differs from the default order;
+  New and Popular: first screen equals the default order; plus `ivAppliedSort` and the selected radio
+- After product and Back: same cards in the same order, `ivAppliedSort` shown, option still selected
+
+Source: `sellerprofile/presentation/view/SortBottomSheetFragment.kt`, `NewCollectionFragment.kt:183-185,997-1022`,
+`homepage/presentation/view/NewProductFragment.kt:197-199,1054-1075`
 
 ### TV & video
 
@@ -1342,3 +1369,9 @@ Fixtures to arrange with backend / product:
     Caught by CART-13.
 12. **Milestone pill counts from the discounted total, not the MRP Total**: Home showed "Unlock extra ₹400 OFF / Shop
     for ₹7,534 more" (₹25,000 − ₹17,466) beside a "View Parcel ₹18,630" pill. Expected ₹6,370 more. Caught by CART-14.
+13. **Price sort orders by MRP, not the price shown** (seen on device 2026-12-04, 4.1.4 debug): "Price (Low to High)" /
+    "Price (High to Low)" order cards by the struck-out MRP, so discounted cards land out of order by the price the
+    buyer pays (`mtPrice`). Product listing "Kurti Set", Low to High: ₹223 (MRP ₹235) then ₹221 (MRP ₹245); High to
+    Low: ₹1265 (MRP ₹1405) then ₹1316 (MRP ₹1385). Collection " Winter Budget Bazaar", High to Low: ₹656 (MRP ₹690)
+    then ₹670. "Fancy Saree", Low to High: ₹167 (MRP ₹185), ₹200 (MRP ₹210), ₹194 (MRP ₹215). Which price the sort
+    should use is for the product owner; the test checks the price shown. Caught by LIST-01.

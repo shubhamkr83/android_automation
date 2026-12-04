@@ -27,7 +27,15 @@ public class CollectionsScreen extends BaseScreen {
 		return this;
 	}
 
+	/**
+	 * True once tiles show within 20 s. The in-app rating sheet (ENG-01) can pop up over the grid after launch and hide
+	 * it; it is dismissed (Not Now) and the tiles waited for again.
+	 */
 	public boolean hasTiles() {
+		if (waitForAny(Duration.ofSeconds(20), TILE, SystemDialogs.RATING_NOT_NOW)
+				.filter(SystemDialogs.RATING_NOT_NOW::equals).isPresent()) {
+			new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(1));
+		}
 		return isShown(TILE, Duration.ofSeconds(20));
 	}
 

@@ -63,6 +63,8 @@ public class BottomNav extends BaseScreen {
 
 	/** Opens the tab and waits for its destination screen. */
 	public void open(Tab tab) {
+		// The in-app rating sheet (ENG-01) can cover the bar after launch and swallow the tap.
+		new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(1));
 		tap(tab.button());
 		if (!isOn(tab, Duration.ofSeconds(20))) {
 			throw new IllegalStateException(tab + " screen did not open");

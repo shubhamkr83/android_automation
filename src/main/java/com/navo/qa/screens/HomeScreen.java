@@ -247,6 +247,19 @@ public class HomeScreen extends BaseScreen {
 	private static final By FEATURED_COLLECTION = id("ivFullImage");
 
 	/**
+	 * Opens the first item of the top strip, shown at the top of the loaded feed. Which listing it opens is server
+	 * data ({@code topCollectionClicked}: type "product" opens {@code NewProductFragment}); on the india-zone test
+	 * account with Saree selected it is "Fancy", a product listing ("Fancy Saree"; checked with
+	 * {@code dumpsys activity top}).
+	 */
+	public ProductListingScreen openFirstTopStripItem() {
+		waitFeedLoaded();
+		new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(1));
+		visible(RAIL_ITEM).click();
+		return new ProductListingScreen().waitLoaded();
+	}
+
+	/**
 	 * Scrolls the feed to the first top-strip item or featured collection cover sitting well inside the screen and
 	 * opens it (HOME-04).
 	 */
