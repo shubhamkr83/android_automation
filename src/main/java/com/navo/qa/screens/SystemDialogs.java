@@ -8,7 +8,7 @@ import com.navo.qa.core.BaseScreen;
 
 import io.appium.java_client.AppiumBy;
 
-/** Dialogs that can cover the app after launch: runtime permission prompts and the in-app update dialog. */
+/** Dialogs that can cover the app after launch: permission prompts, the update dialog, rating sheet, campaigns. */
 public class SystemDialogs extends BaseScreen {
 
 	/** "Allow" on a runtime permission prompt; the package differs across Android versions and OEMs. */
@@ -30,11 +30,23 @@ public class SystemDialogs extends BaseScreen {
 	 */
 	public static final By RATING_NOT_NOW = id("btnCancel");
 
+	/**
+	 * Dismiss button of a full-screen marketing campaign sent from the server (not in the app's code), e.g. the
+	 * 10 Dec 2026 "Jacket Ka Jaljala" Navo Live popup with "लाइव देखें" (watch live) and "हटाएं" (dismiss). It
+	 * hides Home from UiAutomator while it shows. Matched by exact button text, as text or content-desc (the
+	 * campaign may render in a WebView). Never "Remove": that is the app's own cart button. Never tap "watch live".
+	 */
+	public static final By CAMPAIGN_DISMISS = AppiumBy
+			.xpath("//*[@text='\u0939\u091F\u093E\u090F\u0902' or @content-desc='\u0939\u091F\u093E\u090F\u0902'"
+					+ " or @text='Dismiss' or @content-desc='Dismiss']");
+
 	/** Every blocker {@link #handle(By)} knows how to deal with; add these to a waitForAny alongside the target. */
-	public static final By[] BLOCKERS = { PERMISSION_ALLOW, UPDATE_LATER, UPDATE_REQUIRED, RATING_NOT_NOW };
+	public static final By[] BLOCKERS = { PERMISSION_ALLOW, UPDATE_LATER, UPDATE_REQUIRED, RATING_NOT_NOW,
+			CAMPAIGN_DISMISS };
 
 	public static boolean isBlocker(By seen) {
-		return seen == PERMISSION_ALLOW || seen == UPDATE_LATER || seen == UPDATE_REQUIRED || seen == RATING_NOT_NOW;
+		return seen == PERMISSION_ALLOW || seen == UPDATE_LATER || seen == UPDATE_REQUIRED || seen == RATING_NOT_NOW
+				|| seen == CAMPAIGN_DISMISS;
 	}
 
 	/** Clears a blocker returned by waitForAny. A forced update cannot be cleared and fails with a clear message. */
