@@ -29,6 +29,14 @@ public class TvScreen extends BaseScreen {
 	private static final By BACK = id("mbBack");
 
 	private static final int MAX_VIDEOS_FOR_PRODUCT = 5;
+	/**
+	 * First-video swipe hint ({@code VideoPageFragment.showTutorial}, a looping Lottie): shown at position 0 while
+	 * {@code isFirstVideoSession} is false, i.e. after a fresh install, and hidden once the pager leaves video 0. It is
+	 * not clickable, so it does not block a swipe; still showing after a swipe means the pager did not move.
+	 */
+	private static final By SWIPE_HINT = id("swipeUp");
+	/** Swipes tried before giving up: a swipe can be swallowed by the rating sheet or land while a video loads. */
+	private static final int SWIPE_ATTEMPTS = 3;
 
 	public TvScreen waitLoaded() {
 		visible(PAGER);
@@ -41,17 +49,29 @@ public class TvScreen extends BaseScreen {
 				.map(e -> ((RemoteWebElement) e).getId());
 	}
 
-	/** Swipes up and reports whether another video took the screen. */
+	/**
+	 * Swipes up and reports whether another video took the screen. Clears the in-app rating sheet first (it opens
+	 * ~20 s after launch and swallowed the swipe on device, 2026-12-14) and swipes again, up to
+	 * {@value #SWIPE_ATTEMPTS} times, when the video did not change.
+	 */
 	public boolean swipeToNextVideo() {
 		// Videos can take a while to load on mobile data (black screen with a spinner), so allow longer here.
 		String before = waitFor(Duration.ofSeconds(60)).until(d -> currentVideo().orElse(null));
-		swipe(Direction.UP);
-		return waitForAnyChange(before);
+		SystemDialogs dialogs = new SystemDialogs();
+		for (int attempt = 1; attempt <= SWIPE_ATTEMPTS; attempt++) {
+			dialogs.dismissRatingIfShown(Duration.ofSeconds(2));
+			swipe(Direction.UP);
+			if (waitForAnyChange(before, Duration.ofSeconds(attempt == SWIPE_ATTEMPTS ? 30 : 10))) {
+				return true;
+			}
+			log.info("Swipe {} did not change the video (swipe hint shown: {})", attempt, isPresent(SWIPE_HINT));
+		}
+		return false;
 	}
 
-	private boolean waitForAnyChange(String before) {
+	private boolean waitForAnyChange(String before, Duration within) {
 		try {
-			waitFor(Duration.ofSeconds(30)).until(d -> currentVideo().filter(v -> !v.equals(before)).isPresent());
+			waitFor(within).until(d -> currentVideo().filter(v -> !v.equals(before)).isPresent());
 			return true;
 		} catch (TimeoutException e) {
 			return false;
@@ -63,7 +83,9 @@ public class TvScreen extends BaseScreen {
 	 * when a video has none. Videos from a collection open the product page, others the product listing.
 	 */
 	public Destination openProduct() {
+		SystemDialogs dialogs = new SystemDialogs();
 		for (int i = 0; i < MAX_VIDEOS_FOR_PRODUCT; i++) {
+			dialogs.dismissRatingIfShown(Duration.ofSeconds(2));
 			if (isShown(PRODUCT_IMAGE, Duration.ofSeconds(8))) {
 				WebElement product = all(PRODUCT_IMAGE).stream().filter(WebElement::isDisplayed).findFirst()
 						.orElseThrow(() -> new IllegalStateException("Video product vanished before the tap"));

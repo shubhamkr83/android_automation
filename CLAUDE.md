@@ -110,6 +110,9 @@ rating "Not Now", campaign popup dismiss), `CartInterruptions` (ad video, pre-en
   trim it to `test.cart.max.items`. Login tests `clearApp` the device.
 - No deterministic seller-page entry in the UI (only server SELLER_PAGE banners); `/seller/<id>` deep link is parsed
   but not routed (bug #3), so SELL-01..03 report KNOWN BUG #3 until the app routes it.
+- Backend: debug APKs pick the API host at build time (`-PapiEnv=api|sapi`; Jenkinsfile.qa `API_ENV`). The phone's
+  APK on 2026-12-14 used **staging `sapi.navofashion.in`**. Backend source: `D:\Navo\workspace\backend-api`
+  (secondary API: `D:\Navo\workspace\worms`). Debug login = `POST /api/auth/login` with phone + any token, no OTP.
 - "Update Required" screen = backend wants a newer build → install a current debug APK (keep APKs in `apps/`).
 - Device history: Samsung Android 15 and Galaxy A20 used for device runs.
 - Leftover Appium helper apps from another PC → `adb uninstall io.appium.uiautomator2.server[.test]`.
@@ -140,8 +143,8 @@ The Jenkins MCP connector returns 401 Unauthorized (2026-12-14): jobs can't be i
 - Catalogue: 79 flows. Automated 54 (P1 32 · P2 16 · P3 6); Implemented-but-skipping/blocked 7; Needs fixture 9;
   Quarantined 1 (COLL-03 needs slug); SELL-01..03 in regression via deep link (KNOWN BUG #3 / skip);
   Manual only 2; removed/N.A./covered 3.
-- Last runs (2026-12-14): smoke 16/16 at 13:09 (items 1–3); smoke 15/16 at 13:25 (items 1–9 pre-review: TV-01 failed
-  on the swipe-hint coach mark, not a framework change); unit 105/105 after review fixes.
+- Last runs (2026-12-14): smoke 16/16 at 13:38 on commit 1f29aed (9 m 52 s); earlier 15/16 at 13:25 (TV-01, see
+  plan); unit 105/105.
   No complete full-regression summary in kept logs.
 - Known **app bugs** (reported KNOWN_BUG, not FAILED): #10 language switch after English cold start (PROF-02);
   #11/#12 View Parcel & milestone pill use discounted total (CART-13/14); #13 price sort by MRP (LIST-01 price);
@@ -166,8 +169,14 @@ The Jenkins MCP connector returns 401 Unauthorized (2026-12-14): jobs can't be i
 10. `Jenkinsfile` (unit suite) — done, Groovy-checked; the Jenkins job must be created by the user (MCP 401).
 11. `LocatorRuleTest` — done.
 Open: second device / BrowserStack nightly; email password; stale README status; root `*.log` clutter; merge
-`new_version` → `main`; no screen recording on failure; **TV swipe-hint coach mark** (hand overlay) blocks
-TV-01's swipe — seen 2026-12-14 13:25, needs a dismiss in `TvScreen`/`SystemDialogs`.
+`new_version` → `main`; no screen recording on failure.
+TV-01 swipe (2026-12-14): failed once under the rating sheet, once with the swipe hint showing (hint is a
+non-clickable Lottie `swipeUp`, shown after a fresh install). `TvScreen` now dismisses the rating sheet and retries
+the swipe 3×. Verified 2026-12-14: fresh login + TV-01 passed on the phone.
+Item 8 seeding plan: staging only (prod banners/coupons reach real users). Backend has `/v1/admin/coupons`,
+`/v1/admin/banner` (admin login) and `/v1/internal-ops/series-coupons/grant` (`x-internal-key`). Waiting on the
+user for: staging confirmation, credentials via `NAVO_*` env vars (never read from backend `.env`/`creds/`), and a
+second test number for CART-04.
 
 ## Keeping this file current
 
@@ -182,6 +191,10 @@ contradictions; keep the file under ~200 lines.
 
 ## Status log
 
+- 2026-12-14 — TV-01 swipe fix (rating sheet dismissed, swipe retried 3×); fresh login + TV-01 green on the phone.
+- 2026-12-14 — Smoke 16/16 at the committed state (9 m 52 s vs ~10.5 m). Found: backend `UserService.login` has the
+  Firebase token check commented out, so prod login needs only a phone number — reported to the user as a security
+  issue (backend fix needs a test-only login path for these tests).
 - 2026-12-14 — Items 2–11 of the improvement plan done (see plan). Review found KnownBug stopped tests early,
   too-broad bug conditions, orphaned hung Appium server, adb-only probe, unbounded trim — all fixed; unit 105/105.
   Cart trim moved to regression-only (it cost ~45 s in smoke). User asked: commit per task, keep this file as history.
