@@ -37,7 +37,7 @@ Full catalogue of app flows (79, with priority, suite, status, last safe step an
 | `SortTest.sortOptionOrdersListingAndPersists` (2 pages × 5 options) | LIST-01 | regression (price cases fail on app bug #13) |
 | `FilterTest.filterNarrowsListingToMatches` (2 pages × Style, Price) | LIST-02 | regression (collection Style skips when the collection has no Style group; Price cases fail on app bug #14) |
 | `FilterTest.combinedFiltersNarrowAndClearRestores` (2 pages) | LIST-03 | regression (combination skipped as N/A on a collection with no Style group) |
-| `CartTest.couponApplyAndRemoveChangesTotal` | CART-05 | regression (blocked: no coupon on test account) |
+| `CartTest.couponApplyAndRemoveChangesTotal` | CART-05 | regression (seeds a staging coupon; skips without `NAVO_SEED_INTERNAL_KEY`) |
 | `OrdersTest.orderDetailShowsStatus` | ORD-02 | regression |
 | `ProfileTest.languageSwitchChangesStrings` | PROF-02 | regression (blocked: app bug #10) |
 | `ProfileTest.editDetailsDialogValidates` | PROF-03 | regression |

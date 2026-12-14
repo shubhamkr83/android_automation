@@ -61,7 +61,7 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | CART-02 | Cart offers sheet | P2 | regression | Needs fixture |
 | CART-03 | Empty cart | P2 | regression | Automated (`CartTest.emptyCartShowsEmptyState`; empties the test cart) |
 | CART-04 | Delivery address form (no save) | P1 | regression | Needs fixture (account without address) |
-| CART-05 | Apply / remove a coupon | P1 | regression | Implemented (`CartTest.couponApplyAndRemoveChangesTotal`); blocked: test account has no applicable coupon (needs fixture) |
+| CART-05 | Apply / remove a coupon | P1 | regression | Implemented (`CartTest.couponApplyAndRemoveChangesTotal`); seeds a ₹50 SERVICE coupon on staging via `CartFlow.cartWithCoupon` when none applies — skips until `NAVO_SEED_INTERNAL_KEY` is set and the APK uses `sapi` |
 | CART-06 | Cart → payment details (last safe screen) | P1 | smoke | Automated (`CartTest.cartReachesPaymentDetailsAndBack`) |
 | CART-07 | Order confirmation after payment | P1 | regression | Needs fixture |
 | CART-08 | Cart help and back sheets | P3 | regression | Automated (`CartTest.cartHelpOpensChat`; never sends, never WhatsApp) |
@@ -818,7 +818,7 @@ Do NOT do: tap `btnSaveContinue` ⛔ (saves personal data on the server)
 Source: `PaymentWebviewFragment.kt:384-425`, `sellerprofile/presentation/view/AddressFormDialogFragment.kt:161-165`
 
 ## Flow: CART-05 Apply / remove a coupon
-Suite: regression · Priority: P1 · Status: Implemented (`CartTest.couponApplyAndRemoveChangesTotal`); blocked: test account has no applicable coupon (needs fixture)
+Suite: regression · Priority: P1 · Status: Implemented (`CartTest.couponApplyAndRemoveChangesTotal`); when no coupon applies, `CartFlow.cartWithCoupon` grants a ₹50, 1-day SERVICE coupon on staging (`seed/StagingApi`, `POST /v1/internal-ops/series-coupons/grant`). Skips until `NAVO_SEED_INTERNAL_KEY` is set and the APK is built with `-PapiEnv=sapi`
 Start from: cart with items
 Preconditions: an applicable coupon
 
@@ -1382,7 +1382,7 @@ sheet, `AdBottomSheetFragment`, `PreEnquiryDialogFragment`.
 
 Fixtures to arrange with backend / product:
 - Account with a pending cart (CART-*, HOME-08), with at least one order (ORD-02) and a delivered order (ORD-03)
-- An applicable coupon (CART-05)
+- An applicable coupon (CART-05) — seeded on staging by `StagingApi` when `NAVO_SEED_INTERNAL_KEY` is set
 - Remote Config test values: `visual_search_stub`, `coupon_offer`, `pdp_coupons`, `exchange_allowed_b`, review thresholds
 - Banner fixtures per `clickType` (HOME-05); a valid occasion slug (COLL-03)
 - Payment gateway test mode or stub (CART-07, ENG-02)

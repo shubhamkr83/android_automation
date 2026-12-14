@@ -104,7 +104,7 @@ public class CartTest extends BaseTest {
 
 	@Test(groups = { "regression" }, description = "CART-05:applying a coupon lowers the cart's payable total; removing it restores the total")
 	public void couponApplyAndRemoveChangesTotal() {
-		CartScreen cart = CartFlow.homeWithCartItem().openCart();
+		CartScreen cart = CartFlow.cartWithCoupon();
 		assertTrue(cart.hasItems(), "Cart lists at least one item");
 
 		CartScreen.CouponStrip strip = cart.couponStrip();

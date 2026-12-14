@@ -8,6 +8,7 @@ import com.navo.qa.screens.CartScreen;
 import com.navo.qa.screens.HomeScreen;
 import com.navo.qa.screens.ProductScreen;
 import com.navo.qa.screens.SearchScreen;
+import com.navo.qa.seed.StagingApi;
 
 /**
  * Cart set-up journeys. Adding writes to the test account's cart (allowed; items may stay there). Nothing here goes
@@ -112,6 +113,31 @@ public final class CartFlow {
 			throw new IllegalStateException("Home shows no cart bar after adding a product");
 		}
 		return home;
+	}
+
+	/** Amount and validity of the SERVICE coupon seeded on staging when the test account has none. */
+	static final int SEED_COUPON_RUPEES = 50;
+	static final int SEED_COUPON_DAYS = 1;
+
+	/**
+	 * Returns the open cart whose coupon strip offers APPLY or shows APPLIED. When the account has no applicable coupon,
+	 * grants it a small SERVICE coupon on staging ({@link StagingApi}; skips the test when seeding is not configured)
+	 * and reopens the cart so the app re-reads its coupons.
+	 */
+	public static CartScreen cartWithCoupon() {
+		CartScreen cart = homeWithCartItem().openCart();
+		if (cart.couponStrip() != CartScreen.CouponStrip.NONE) {
+			return cart;
+		}
+		StagingApi api = StagingApi.fromConfig();
+		api.grantServiceCoupon(api.userId(LoginFlow.testPhone()), SEED_COUPON_RUPEES, SEED_COUPON_DAYS);
+		AppControl.restart();
+		cart = homeWithCartItem().openCart();
+		if (cart.couponStrip() == CartScreen.CouponStrip.NONE) {
+			throw new IllegalStateException("Cart offers no coupon even after seeding one on staging: is the APK built "
+					+ "against staging (-PapiEnv=sapi)?");
+		}
+		return cart;
 	}
 
 	/**

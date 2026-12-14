@@ -45,6 +45,7 @@ src/main/java/com/navo/qa/
   screens/    One class per screen — the ONLY place locators live (33 classes)
   flows/      LoginFlow (startFresh, freshLogin, ensureLoggedIn), CartFlow (openAddableProduct, homeWithCartItem,
               cartWithItems, trimCart)
+  seed/       StagingApi — staging-only test-data seeding (host allow-list refuses prod; key `seed.internal.key`)
   reporting/  TestListener (also logs failed set-up methods), FailureEvidence (page source + logcat
               into reports/screenshots on failure), KnownBug (app-bug-explained checks), ExtentManager,
               RetryAnalyzer (retry.max), RunSummary (outcomes + KNOWN_BUG, setupFailures, passedOnRetry), EmailReporter
@@ -103,7 +104,7 @@ rating "Not Now", campaign popup dismiss), `CartInterruptions` (ad video, pre-en
 
 - Secrets/test data: `config.local.properties` (git-ignored) or env `NAVO_*`. Required: `test.phone`
   (`NAVO_TEST_PHONE`). Optional: `test.occasion.slug` (COLL-03), `test.seller.id` (SELL-01..03),
-  `email.username/password`. Never commit values. Tuning keys: `wait.scale` (1.0), `driver.reuse` (true),
+  `email.username/password`, `seed.internal.key` (`NAVO_SEED_INTERNAL_KEY`, staging INTERNAL_OPS_KEY). Never commit values. Tuning keys: `wait.scale` (1.0), `driver.reuse` (true),
   `test.cart.max.items` (3), `retry.max` (1).
 - Use an **india-zone** test account (other zones hide Collection/TV tabs and Home search).
 - Cart tests add items to the account's real cart and need a saved delivery address; CartTest/CartMathTest first
@@ -149,7 +150,8 @@ The Jenkins MCP connector returns 401 Unauthorized (2026-12-14): jobs can't be i
 - Known **app bugs** (reported KNOWN_BUG, not FAILED): #10 language switch after English cold start (PROF-02);
   #11/#12 View Parcel & milestone pill use discounted total (CART-13/14); #13 price sort by MRP (LIST-01 price);
   #14 price filter by MRP (LIST-02 price). #13/#14 are data-dependent and can pass on some days.
-- Blocked on fixtures: coupon on test account (CART-05), account without address (CART-04), order confirmation
+- CART-05 seeds its coupon on staging; skips until `NAVO_SEED_INTERNAL_KEY` is set (device-checked: skips cleanly).
+- Blocked on fixtures: account without address (CART-04), order confirmation
   (CART-07), banner (HOME-05), visual search (SRCH-05), offers sheet (CART-02), exchange (ORD-03), ratings (ENG-01/02).
 - Open housekeeping: email report never sends (`email.password` unset); README top "Status" note is stale;
   ~75 MB of ad-hoc `*.log` files in repo root (git-ignored).
@@ -164,7 +166,7 @@ The Jenkins MCP connector returns 401 Unauthorized (2026-12-14): jobs can't be i
    hits, bar = cart's discounted total, Hindi saved but text English). Not yet seen on a device regression run.
 6. Passed-on-retry tracking (per data-provider case) — done.
 7. One Appium session per suite — done: class gaps 13–23 s → 8–10 s (~1 min/smoke).
-8. Cart trim once per regression run — done. **Backend seeding not started** (needs API auth + endpoints).
+8. Cart trim once per regression run — done. Backend seeding started on staging (CART-05 coupon; see below).
 9. Seller tests back in regression via `/seller/<id>` + KNOWN BUG #3 — done; skip until `test.seller.id` is set.
 10. `Jenkinsfile` (unit suite) — done, Groovy-checked; the Jenkins job must be created by the user (MCP 401).
 11. `LocatorRuleTest` — done.
@@ -173,10 +175,10 @@ Open: second device / BrowserStack nightly; email password; stale README status;
 TV-01 swipe (2026-12-14): failed once under the rating sheet, once with the swipe hint showing (hint is a
 non-clickable Lottie `swipeUp`, shown after a fresh install). `TvScreen` now dismisses the rating sheet and retries
 the swipe 3×. Verified 2026-12-14: fresh login + TV-01 passed on the phone.
-Item 8 seeding plan: staging only (prod banners/coupons reach real users). Backend has `/v1/admin/coupons`,
-`/v1/admin/banner` (admin login) and `/v1/internal-ops/series-coupons/grant` (`x-internal-key`). Waiting on the
-user for: staging confirmation, credentials via `NAVO_*` env vars (never read from backend `.env`/`creds/`), and a
-second test number for CART-04.
+Item 8 seeding: user chose **staging** (2026-12-14). `seed/StagingApi` + `CartFlow.cartWithCoupon` grant a ₹50 1-day
+SERVICE coupon via `/v1/internal-ops/series-coupons/grant` (user id from the phone-only `/api/auth/login`). Still needs:
+the staging INTERNAL_OPS_KEY as `NAVO_SEED_INTERNAL_KEY` (never read it from backend `.env`/`creds/`), a run with it,
+banners (`/v1/admin/banner`, admin login) for HOME-05, a second test number for CART-04.
 
 ## Keeping this file current
 
@@ -191,6 +193,8 @@ contradictions; keep the file under ~200 lines.
 
 ## Status log
 
+- 2026-12-14 — Staging seeding: `StagingApi` (prod refused, unit-tested incl. negative gate) seeds CART-05's coupon;
+  unit 111/111; CART-05 skips cleanly on the phone without the key.
 - 2026-12-14 — TV-01 swipe fix (rating sheet dismissed, swipe retried 3×); fresh login + TV-01 green on the phone.
 - 2026-12-14 — Smoke 16/16 at the committed state (9 m 52 s vs ~10.5 m). Found: backend `UserService.login` has the
   Firebase token check commented out, so prod login needs only a phone number — reported to the user as a security
