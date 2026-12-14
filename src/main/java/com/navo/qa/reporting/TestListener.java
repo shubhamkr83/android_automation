@@ -78,6 +78,7 @@ public class TestListener implements ITestListener, ISuiteListener, IAnnotationT
 		if (test != null) {
 			test.pass("Passed");
 		}
+		ScreenRecorder.settle(test, result);
 		ExtentManager.end();
 	}
 
@@ -90,6 +91,7 @@ public class TestListener implements ITestListener, ISuiteListener, IAnnotationT
 			attachScreenshot(test, result);
 			FailureEvidence.attach(test, result, DriverManager.getDriverOrNull());
 		}
+		ScreenRecorder.settle(test, result);
 		ExtentManager.end();
 	}
 
@@ -114,6 +116,7 @@ public class TestListener implements ITestListener, ISuiteListener, IAnnotationT
 				test.skip(result.getThrowable() == null ? "Skipped" : String.valueOf(result.getThrowable()));
 			}
 		}
+		ScreenRecorder.settle(test, result);
 		ExtentManager.end();
 	}
 
@@ -121,6 +124,7 @@ public class TestListener implements ITestListener, ISuiteListener, IAnnotationT
 	public void beforeInvocation(IInvokedMethod method, ITestResult result) {
 		if (method.isTestMethod()) {
 			KnownBug.clearPending();
+			ScreenRecorder.start(DriverManager.getDriverOrNull());
 		}
 	}
 
@@ -128,6 +132,7 @@ public class TestListener implements ITestListener, ISuiteListener, IAnnotationT
 	@Override
 	public void afterInvocation(IInvokedMethod method, ITestResult result) {
 		if (method.isTestMethod()) {
+			ScreenRecorder.stop(DriverManager.getDriverOrNull());
 			KnownBug.settle(result);
 		}
 	}

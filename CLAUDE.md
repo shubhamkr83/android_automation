@@ -46,8 +46,10 @@ src/main/java/com/navo/qa/
   flows/      LoginFlow (startFresh, freshLogin, ensureLoggedIn), CartFlow (openAddableProduct, homeWithCartItem,
               cartWithItems, trimCart)
   seed/       StagingApi — staging-only test-data seeding (host allow-list refuses prod; key `seed.internal.key`)
-  reporting/  TestListener (also logs failed set-up methods), FailureEvidence (page source + logcat
-              into reports/screenshots on failure), KnownBug (app-bug-explained checks), ExtentManager,
+  reporting/  TestListener (also logs failed set-up methods), FailureEvidence (page source + logcat into
+              reports/screenshots on failure; logcat via `adb logcat -T <test start>`, filtered to the app's processes
+              + W/E from others, Appium buffer as fallback), ScreenRecorder (video of each test body, kept only
+              for failed/retried tests as `_video.mp4`), KnownBug (app-bug-explained checks), ExtentManager,
               RetryAnalyzer (retry.max), RunSummary (outcomes + KNOWN_BUG, setupFailures, passedOnRetry), EmailReporter
 src/main/resources/  config.properties (defaults, no secrets), log4j2.xml
 src/test/java/com/navo/qa/
@@ -105,7 +107,9 @@ rating "Not Now", campaign popup dismiss), `CartInterruptions` (ad video, pre-en
 - Secrets/test data: `config.local.properties` (git-ignored) or env `NAVO_*`. Required: `test.phone`
   (`NAVO_TEST_PHONE`). Optional: `test.occasion.slug` (COLL-03), `test.seller.id` (SELL-01..03),
   `email.username/password`, `seed.internal.key` (`NAVO_SEED_INTERNAL_KEY`, staging INTERNAL_OPS_KEY). Never commit values. Tuning keys: `wait.scale` (1.0), `driver.reuse` (true),
-  `test.cart.max.items` (3), `retry.max` (1).
+  `test.cart.max.items` (3), `retry.max` (1),
+  `recording.enabled` (true), `recording.max.seconds` (600; without ffmpeg on the PATH a test longer than 180 s keeps
+  only its last 180 s chunk).
 - Use an **india-zone** test account (other zones hide Collection/TV tabs and Home search).
 - Cart tests add items to the account's real cart and need a saved delivery address; CartTest/CartMathTest first
   trim it to `test.cart.max.items`. Login tests `clearApp` the device.
@@ -162,6 +166,10 @@ The Jenkins MCP connector returns 401 Unauthorized (2026-12-14): jobs can't be i
 - Blocked on fixtures: account without address (CART-04), order confirmation
   (CART-07), banner (HOME-05), visual search (SRCH-05), offers sheet (CART-02), exchange (ORD-03), ratings (ENG-01/02).
 - Open housekeeping: email report never sends (`email.password` unset).
+- **Staging outage (2026-12-14 ~14:45):** the cart page never loads — `GET /v1/transaction/intent/fetch/bi/<id>` returns
+  HTTP 500 `column s.phone does not exist` (backend `getSellerDetailsBatchSalesCRM` in `src/lib/sqlUtil.ts` selects
+  `shop.phone`, reached from the cart's GST refresh). Every cart test fails "Cart did not open within 75s". Backend
+  team must fix staging; regression run stopped after 17 tests. Smoke at 13:38 still opened the cart.
 
 ## Framework improvement plan (2026-12-14 review) — state per item
 
@@ -177,8 +185,8 @@ The Jenkins MCP connector returns 401 Unauthorized (2026-12-14): jobs can't be i
 9. Seller tests back in regression via `/seller/<id>` + KNOWN BUG #3 — done; skip until `test.seller.id` is set.
 10. `Jenkinsfile` (unit suite) — done, Groovy-checked; the Jenkins job must be created by the user (MCP 401).
 11. `LocatorRuleTest` — done.
-Open: second device / BrowserStack nightly; email password; merge
-`new_version` → `main`; no screen recording on failure.
+Open: second device / BrowserStack nightly; email password; merge `new_version` → `main`.
+Screen recording on failure — done 2026-12-14 (device-checked: pass discards, failure keeps a playable mp4).
 TV-01 swipe (2026-12-14): failed once under the rating sheet, once with the swipe hint showing (hint is a
 non-clickable Lottie `swipeUp`, shown after a fresh install). `TvScreen` now dismisses the rating sheet and retries
 the swipe 3×. Verified 2026-12-14: fresh login + TV-01 passed on the phone.
@@ -200,6 +208,9 @@ contradictions; keep the file under ~200 lines.
 
 ## Status log
 
+- 2026-12-14 — Screen recording on failure (`ScreenRecorder`) and logcat evidence fixed (adb from test start, app pids
+  incl. restarted ones, Appium lines dropped); unit 118/118; both device-checked. Regression stopped: staging cart API
+  500 `column s.phone does not exist`.
 - 2026-12-14 — User: no auto-commit; ask before every commit.
 - 2026-12-14 — README status note and KNOWN BUG/seller rows brought up to date; 72 MB of root `*.log` run files deleted.
 - 2026-12-14 — `buyer_app_appium` (Bizup-world) synced to this repo's `new_version` (one sync commit 0ba9edb,
