@@ -138,6 +138,13 @@ The Jenkins MCP connector returns 401 Unauthorized (2026-12-14): jobs can't be i
 - Commit each task on `new_version` as soon as it is complete and verified (unit suite green, device run when the
   change touches device behaviour), one commit per task, without asking. Never push unless asked.
 - Keep this file as the project's history and context: update it in the same commit as the change.
+- **Two mirrored repos, same project:** `D:\SK\my_workspace\android_automation` (origin
+  `shubhamkr83/android_automation`, work happens here) and `D:\Navo\workspace\buyer_app_appium` (origin
+  `Bizup-world/buyer_app_appium`). Histories are unrelated; `new_version` holds identical files in both (synced
+  2026-12-14, buyer commit 0ba9edb = 6b5a1a8 here). Every commit here is replayed there the same turn:
+  `git format-patch -1 --stdout <sha> | git -C D:/Navo/workspace/buyer_app_appium am`, then check
+  `git diff --stat new_version <buyer new_version>` is empty (compare with `git diff --no-index` of trees if needed).
+  Push either repo only when asked; a push request covers both unless the user names one.
 
 ## Current status (snapshot 2026-12-14)
 
@@ -193,6 +200,8 @@ contradictions; keep the file under ~200 lines.
 
 ## Status log
 
+- 2026-12-14 — `buyer_app_appium` (Bizup-world) synced to this repo's `new_version` (one sync commit 0ba9edb,
+  its old history kept); unit 111/111 there. Every later commit is mirrored there.
 - 2026-12-14 — Staging seeding: `StagingApi` (prod refused, unit-tested incl. negative gate) seeds CART-05's coupon;
   unit 111/111; CART-05 skips cleanly on the phone without the key.
 - 2026-12-14 — TV-01 swipe fix (rating sheet dismissed, swipe retried 3×); fresh login + TV-01 green on the phone.
