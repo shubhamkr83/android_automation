@@ -63,6 +63,36 @@ public final class CartFlow {
 				+ opened + " '" + FALLBACK_QUERY + "' results (" + scrolls + " scrolls)");
 	}
 
+	private static final java.util.concurrent.atomic.AtomicBoolean TRIMMED = new java.util.concurrent.atomic.AtomicBoolean();
+
+	/**
+	 * Removes items from the test account's cart until it holds at most {@code test.cart.max.items} (default 3).
+	 * Cart tests add products and never check out, so without this the shared account's cart grows every run,
+	 * making bill reads (which scroll the whole list) slower and the milestone tiers start already unlocked.
+	 */
+	public static void trimCart() {
+		if (!TRIMMED.compareAndSet(false, true)) {
+			return; // once per run is enough, and each trim costs ~45 s on device
+		}
+		int max = com.navo.qa.config.Config.get().getInt("test.cart.max.items", 3);
+		HomeScreen home = LoginFlow.ensureLoggedIn().waitLoaded().waitFeedLoaded();
+		if (!home.hasCartPill(Duration.ofSeconds(10))) {
+			return;
+		}
+		CartScreen cart = home.openCart();
+		int before = cart.itemCount();
+		for (int count = before; count > max; ) {
+			cart.removeFirstItem();
+			int was = count;
+			count = cart.waitItemCountBelow(was);
+		}
+		if (before > max) {
+			org.apache.logging.log4j.LogManager.getLogger(CartFlow.class).info("Trimmed the cart from {} to {} items",
+					before, cart.itemCount());
+		}
+		cart.close();
+	}
+
 	/** Returns Home with the cart bar showing, adding a product first when the cart is empty. */
 	public static HomeScreen homeWithCartItem() {
 		HomeScreen home = LoginFlow.ensureLoggedIn().waitLoaded().waitFeedLoaded();

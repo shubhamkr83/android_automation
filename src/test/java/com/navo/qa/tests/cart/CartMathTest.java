@@ -7,10 +7,12 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
+import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
 import com.navo.qa.core.Bill;
 import com.navo.qa.core.BillMath;
+import com.navo.qa.core.AppControl;
 import com.navo.qa.flows.CartFlow;
 import com.navo.qa.flows.LoginFlow;
 import com.navo.qa.screens.CartScreen;
@@ -25,6 +27,16 @@ import com.navo.qa.tests.BaseTest;
  * rate is assumed). Writes to the test account's cart only to reach two items; never taps Pay / Confirm Order.
  */
 public class CartMathTest extends BaseTest {
+
+	/**
+	 * Keeps the shared test account's cart small (see {@link CartFlow#trimCart()}), once per run. Regression runs
+	 * only: smoke adds one item a run and must stay fast. TestNG runs BaseTest.startDriver first.
+	 */
+	@BeforeClass(groups = "regression")
+	public void trimCart() {
+		AppControl.restart();
+		CartFlow.trimCart();
+	}
 
 	private static final int MIN_ITEMS = 2;
 

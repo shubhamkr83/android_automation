@@ -17,6 +17,7 @@ import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 
 import com.navo.qa.core.BaseScreen;
+import com.navo.qa.core.Waits;
 import com.navo.qa.core.Bill;
 import com.navo.qa.core.BillMath;
 import com.navo.qa.core.Milestones;
@@ -93,9 +94,9 @@ public class CartScreen extends BaseScreen {
 		targets[targets.length - 1] = LANDMARK;
 		tapEntry.run();
 		boolean retapped = false;
-		long deadline = System.nanoTime() + ENTRY_TIMEOUT.toNanos();
+		long deadline = Waits.deadline(ENTRY_TIMEOUT);
 		while (System.nanoTime() < deadline) {
-			By seen = cart.waitForAny(Duration.ofNanos(deadline - System.nanoTime()), targets).orElse(null);
+			By seen = cart.waitForAnyUntil(deadline, targets).orElse(null);
 			if (seen == null) {
 				break;
 			}
@@ -362,6 +363,14 @@ public class CartScreen extends BaseScreen {
 	/** Number of items in the cart per the list header ("8 items in Parcel"). Call with the list at its top. */
 	public int itemCount() {
 		return parseInt(textOf(LIST_ITEM_COUNT), "list header item count");
+	}
+
+	/** Waits until the list header shows fewer than {@code previous} items, and returns the new count. */
+	public int waitItemCountBelow(int previous) {
+		return waitFor().withMessage("Cart item count did not drop below " + previous).until(d -> {
+			int now = itemCount();
+			return now < previous ? now : null;
+		});
 	}
 
 	/** Number of items per the bill header ("(8 items)"). */

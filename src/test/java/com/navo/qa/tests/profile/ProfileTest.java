@@ -13,6 +13,7 @@ import java.util.Optional;
 import org.testng.SkipException;
 import org.testng.annotations.Test;
 
+import com.navo.qa.reporting.KnownBug;
 import com.navo.qa.core.AppControl;
 import com.navo.qa.flows.LoginFlow;
 import com.navo.qa.screens.AddressFormDialog;
@@ -66,7 +67,12 @@ public class ProfileTest extends BaseTest {
 		Throwable primary = null;
 		try {
 			profile = profile.switchLanguage(Language.HINDI);
-			assertEquals(profile.title(), TITLE_HINDI, "Profile title after choosing Hindi");
+			// App bug #10: after a cold start in English the switch saves but the strings stay English.
+			String titleAfterHindi = profile.title();
+			KnownBug.check(10, "language switch does not apply after an English cold start",
+					TITLE_ENGLISH.equals(titleAfterHindi)
+							&& profile.selectedLanguage().equals(Optional.of(Language.HINDI)), // choice saved, text not
+					() -> assertEquals(titleAfterHindi, TITLE_HINDI, "Profile title after choosing Hindi"));
 			assertEquals(profile.selectedLanguage(), Optional.of(Language.HINDI), "Hindi button highlighted");
 
 			profile = profile.switchLanguage(Language.ENGLISH);

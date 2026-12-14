@@ -12,6 +12,7 @@ import java.util.Optional;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
+import com.navo.qa.reporting.KnownBug;
 import com.navo.qa.core.Ordering;
 import com.navo.qa.flows.LoginFlow;
 import com.navo.qa.screens.BottomNav;
@@ -101,8 +102,13 @@ public class SortTest extends BaseTest {
 			List<Card> cards = listing.collectCards(CARDS);
 			assertTrue(cards.size() >= MIN_CARDS, where + "at least " + MIN_CARDS + " cards read, got " + cards);
 			Optional<String> broken = Ordering.describeBreak(cards, shownOrder.get());
-			assertFalse(broken.isPresent(), where + "cards out of order: " + broken.orElse("") + " (of " + cards.size()
-					+ " cards read: " + cards + ")");
+			// App bug #13: price sort orders by the struck-out MRP. Known only when the cards are in MRP order.
+			Comparator<Card> byMrp = Comparator.comparing((Card c) -> c.mrp().orElse(c.price()));
+			boolean inMrpOrder = Ordering.firstBreak(cards,
+					option == SortOption.PRICE_HIGH_TO_LOW ? byMrp.reversed() : byMrp).isEmpty();
+			KnownBug.check(13, "price sort uses the MRP", inMrpOrder,
+					() -> assertFalse(broken.isPresent(), where + "cards out of order: " + broken.orElse("") + " (of "
+							+ cards.size() + " cards read: " + cards + ")"));
 		} else if (option.isDefault()) {
 			assertEquals(firstScreen, defaultOrder, where + "first cards equal the default order");
 		} else {

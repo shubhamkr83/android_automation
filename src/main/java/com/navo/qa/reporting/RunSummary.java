@@ -16,7 +16,9 @@ import org.testng.ITestResult;
 public final class RunSummary {
 
 	public enum Outcome {
-		PASSED, FAILED, SKIPPED
+		PASSED, FAILED, SKIPPED,
+		/** Skipped by {@link KnownBug}: a check failed the way a known app bug makes it fail. Not a problem. */
+		KNOWN_BUG
 	}
 
 	public static final class Row {
@@ -37,6 +39,7 @@ public final class RunSummary {
 
 	private final List<Row> rows = new ArrayList<>();
 	private final List<Row> setupFailures = new ArrayList<>();
+	private final List<Row> passedOnRetry = new ArrayList<>();
 
 	public static RunSummary of(ISuite suite) {
 		Map<Outcome, Collection<ITestResult>> byOutcome = new EnumMap<>(Outcome.class);
@@ -69,10 +72,25 @@ public final class RunSummary {
 		RunSummary summary = new RunSummary();
 		byOutcome.forEach((outcome, results) -> add(summary.rows, results, outcome));
 		add(summary.setupFailures, failedSetup, Outcome.FAILED);
+		java.util.Set<String> retried = new java.util.HashSet<>();
+		byOutcome.values().forEach(results -> results.stream().filter(ITestResult::wasRetried)
+				.forEach(r -> retried.add(key(r))));
+		Collection<ITestResult> passed = byOutcome.get(Outcome.PASSED);
+		(passed == null ? java.util.Collections.<ITestResult>emptyList() : passed).stream()
+				.filter(r -> !r.wasRetried() && retried.contains(key(r)))
+				.forEach(r -> summary.passedOnRetry.add(new Row(r.getTestClass().getRealClass().getSimpleName(),
+						r.getMethod().getMethodName(), r.getMethod().getDescription(), Outcome.PASSED, null)));
 		Comparator<Row> order = Comparator.comparing((Row r) -> r.className).thenComparing(r -> r.method);
 		summary.rows.sort(order);
 		summary.setupFailures.sort(order);
+		summary.passedOnRetry.sort(order);
 		return summary;
+	}
+
+	/** Identifies one invocation: class, method and data-provider parameters. */
+	private static String key(ITestResult r) {
+		return r.getTestClass().getRealClass().getName() + "#" + r.getMethod().getMethodName()
+				+ java.util.Arrays.deepToString(r.getParameters());
 	}
 
 	private static void add(List<Row> into, Collection<ITestResult> results, Outcome outcome) {
@@ -81,8 +99,9 @@ public final class RunSummary {
 				continue; // an attempt that was retried; the final attempt is counted instead
 			}
 			Throwable t = r.getThrowable();
+			Outcome o = outcome == Outcome.SKIPPED && t instanceof KnownBug ? Outcome.KNOWN_BUG : outcome;
 			into.add(new Row(r.getTestClass().getRealClass().getSimpleName(), r.getMethod().getMethodName(),
-					r.getMethod().getDescription(), outcome, t == null ? null : String.valueOf(t.getMessage())));
+					r.getMethod().getDescription(), o, t == null ? null : String.valueOf(t.getMessage())));
 		}
 	}
 
@@ -93,6 +112,14 @@ public final class RunSummary {
 	/** Set-up / tear-down methods that failed (not counted in {@link #total()}). */
 	public List<Row> setupFailures() {
 		return setupFailures;
+	}
+
+	/**
+	 * Tests that passed only after a retry: green, but flaky. Not a problem for {@link #hasProblems()}; listed so a
+	 * test going unstable is seen before it starts failing.
+	 */
+	public List<Row> passedOnRetry() {
+		return passedOnRetry;
 	}
 
 	public int total() {

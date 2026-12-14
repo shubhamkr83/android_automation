@@ -15,6 +15,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.testng.annotations.Test;
 
+import com.navo.qa.reporting.KnownBug;
 import com.navo.qa.core.AppControl;
 import com.navo.qa.core.Bill;
 import com.navo.qa.core.BillMath;
@@ -96,8 +97,10 @@ public class MilestoneTest extends BaseTest {
 
 		List<PageBar> bars = readBars();
 		for (PageBar bar : bars) {
-			assertEquals(bar.amount().compareTo(cart.value()), 0,
-					bar.page() + " View Parcel " + bar.amount() + " vs cart Total Price " + cart.value());
+			// App bug #11: some pages show the cart's discounted total instead of the MRP Total Price.
+			KnownBug.check(11, "View Parcel shows the discounted total", cart.isDiscountedTotal(bar.amount()),
+					() -> assertEquals(bar.amount().compareTo(cart.value()), 0,
+							bar.page() + " View Parcel " + bar.amount() + " vs cart Total Price " + cart.value()));
 		}
 		assertEquals(cart.pdpItems(), OptionalInt.of(cart.items()),
 				"Product page View Parcel item count vs cart items " + cart.items());
@@ -111,8 +114,12 @@ public class MilestoneTest extends BaseTest {
 
 		for (PageBar bar : readBars()) {
 			assertTrue(bar.milestone().isPresent(), bar.page() + " shows the milestone pill");
-			assertEquals(bar.milestone().get(), List.of(title, subtitle),
-					bar.page() + " milestone pill at cart value " + cart.value());
+			// App bug #12: the pill counts from the discounted total (the bar's own lower amount), not the MRP Total.
+			boolean fromDiscounted = cart.isDiscountedTotal(bar.amount()) && bar.milestone().get()
+					.equals(List.of(Milestones.pillTitle(bar.amount()), Milestones.pillSubtitle(bar.amount())));
+			KnownBug.check(12, "milestone pill uses the discounted total", fromDiscounted,
+					() -> assertEquals(bar.milestone().get(), List.of(title, subtitle),
+							bar.page() + " milestone pill at cart value " + cart.value()));
 		}
 
 		AppControl.restart();
@@ -162,7 +169,26 @@ public class MilestoneTest extends BaseTest {
 		return product.openCart();
 	}
 
-	private record CartReading(BigDecimal value, int items, OptionalInt pdpItems) {
+	/**
+	 * {@code discounted}: what the cart comes to after its discount lines (Total Price plus the bill's negative
+	 * adjustments, all together or one at a time). App bugs #11/#12 show one of these instead of the Total Price.
+	 */
+	private record CartReading(BigDecimal value, int items, OptionalInt pdpItems, java.util.Set<BigDecimal> discounted) {
+		boolean isDiscountedTotal(BigDecimal amount) {
+			return amount.compareTo(value) < 0 && discounted.stream().anyMatch(d -> d.compareTo(amount) == 0);
+		}
+	}
+
+	private static java.util.Set<BigDecimal> discountedTotals(Bill bill) {
+		BigDecimal total = bill.required(Bill.Role.ITEMS_TOTAL);
+		List<BigDecimal> cuts = bill.rowsOf(Bill.Role.ADJUSTMENT).stream().map(Bill.Row::amount)
+				.filter(a -> a.signum() < 0).toList();
+		java.util.Set<BigDecimal> out = new java.util.HashSet<>();
+		if (!cuts.isEmpty()) {
+			out.add(total.add(BillMath.sum(cuts)));
+			cuts.forEach(c -> out.add(total.add(c)));
+		}
+		return out;
 	}
 
 	/** A non-empty cart's item count and Total Price, and the item count its first item's product page pill shows. */
@@ -170,10 +196,11 @@ public class MilestoneTest extends BaseTest {
 		LoginFlow.ensureLoggedIn();
 		CartScreen cart = CartFlow.cartWithItems(1);
 		int items = cart.itemCount();
-		BigDecimal value = cart.bill().required(Bill.Role.ITEMS_TOTAL);
+		Bill bill = cart.bill();
+		BigDecimal value = bill.required(Bill.Role.ITEMS_TOTAL);
 		cart.toListTop(); // reading the bill left the list at its end; the first item's image is at the top
 		ProductScreen product = cart.openFirstItemProduct();
-		return new CartReading(value, items, product.cartItemsShown(items));
+		return new CartReading(value, items, product.cartItemsShown(items), discountedTotals(bill));
 	}
 
 	private record PageBar(String page, BigDecimal amount, Optional<List<String>> milestone) {

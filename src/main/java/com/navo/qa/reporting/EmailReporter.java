@@ -111,6 +111,9 @@ public final class EmailReporter {
 		if (s.count(Outcome.SKIPPED) > 0) {
 			return s.count(Outcome.SKIPPED) + " skipped";
 		}
+		if (s.count(Outcome.KNOWN_BUG) > 0) {
+			return "passed except " + s.count(Outcome.KNOWN_BUG) + " known app bugs";
+		}
 		return "all passed";
 	}
 
@@ -125,6 +128,10 @@ public final class EmailReporter {
 		b.append("<tr><td style='color:green'>Passed</td><td><b>").append(s.count(Outcome.PASSED)).append("</b></td></tr>");
 		b.append("<tr><td style='color:red'>Failed</td><td><b>").append(s.count(Outcome.FAILED)).append("</b></td></tr>");
 		b.append("<tr><td style='color:orange'>Skipped</td><td><b>").append(s.count(Outcome.SKIPPED)).append("</b></td></tr>");
+		b.append("<tr><td style='color:purple'>Known app bugs</td><td><b>").append(s.count(Outcome.KNOWN_BUG))
+				.append("</b></td></tr>");
+		b.append("<tr><td style='color:#b7950b'>Passed on retry (flaky)</td><td><b>").append(s.passedOnRetry().size())
+				.append("</b></td></tr>");
 		b.append("<tr><td style='color:red'>Setup failures</td><td><b>").append(s.setupFailures().size())
 				.append("</b></td></tr>");
 		b.append("</table><br>");
@@ -138,7 +145,8 @@ public final class EmailReporter {
 				+ "<th>Status</th><th>Error</th></tr>");
 		int i = 1;
 		for (Row r : s.rows()) {
-			String color = r.outcome == Outcome.FAILED ? "red" : r.outcome == Outcome.SKIPPED ? "orange" : "green";
+			String color = r.outcome == Outcome.FAILED ? "red"
+					: r.outcome == Outcome.SKIPPED ? "orange" : r.outcome == Outcome.KNOWN_BUG ? "purple" : "green";
 			b.append("<tr><td>").append(i++).append("</td><td>").append(esc(r.className)).append("</td><td><b>")
 					.append(esc(r.method)).append("</b></td><td>").append(esc(r.description == null ? "" : r.description))
 					.append("</td><td style='font-weight:bold;color:").append(color).append("'>").append(r.outcome)

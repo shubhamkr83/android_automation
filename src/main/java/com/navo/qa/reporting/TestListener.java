@@ -15,6 +15,8 @@ import org.apache.logging.log4j.Logger;
 import org.openqa.selenium.OutputType;
 import org.testng.IAnnotationTransformer;
 import org.testng.IConfigurationListener;
+import org.testng.IInvokedMethod;
+import org.testng.IInvokedMethodListener;
 import org.testng.ISuite;
 import org.testng.ISuiteListener;
 import org.testng.ITestListener;
@@ -37,7 +39,8 @@ import io.appium.java_client.android.AndroidDriver;
  *   <li>emails the summary at suite end when configured.</li>
  * </ul>
  */
-public class TestListener implements ITestListener, ISuiteListener, IAnnotationTransformer, IConfigurationListener {
+public class TestListener implements ITestListener, ISuiteListener, IAnnotationTransformer, IConfigurationListener,
+		IInvokedMethodListener {
 
 	private static final Logger log = LogManager.getLogger(TestListener.class);
 
@@ -85,6 +88,7 @@ public class TestListener implements ITestListener, ISuiteListener, IAnnotationT
 		if (test != null) {
 			test.fail(result.getThrowable());
 			attachScreenshot(test, result);
+			FailureEvidence.attach(test, result, DriverManager.getDriverOrNull());
 		}
 		ExtentManager.end();
 	}
@@ -97,6 +101,12 @@ public class TestListener implements ITestListener, ISuiteListener, IAnnotationT
 			if (test != null) {
 				test.log(Status.WARNING, "Failed, will be retried: " + result.getThrowable());
 				attachScreenshot(test, result);
+				FailureEvidence.attach(test, result, DriverManager.getDriverOrNull());
+			}
+		} else if (result.getThrowable() instanceof KnownBug) {
+			log("KNOWN_BUG", result);
+			if (test != null) {
+				test.skip("KNOWN BUG: " + result.getThrowable().getMessage());
 			}
 		} else {
 			log("SKIP", result);
@@ -105,6 +115,21 @@ public class TestListener implements ITestListener, ISuiteListener, IAnnotationT
 			}
 		}
 		ExtentManager.end();
+	}
+
+	@Override
+	public void beforeInvocation(IInvokedMethod method, ITestResult result) {
+		if (method.isTestMethod()) {
+			KnownBug.clearPending();
+		}
+	}
+
+	/** Turns a test that only hit known app bugs into KNOWN_BUG (see {@link KnownBug}); runs before onTest*. */
+	@Override
+	public void afterInvocation(IInvokedMethod method, ITestResult result) {
+		if (method.isTestMethod()) {
+			KnownBug.settle(result);
+		}
 	}
 
 	@Override
@@ -123,6 +148,7 @@ public class TestListener implements ITestListener, ISuiteListener, IAnnotationT
 			ExtentTest test = ExtentManager.start(name, "Set-up / tear-down method; tests that depend on it are skipped");
 			test.fail(result.getThrowable());
 			attachScreenshot(test, result);
+			FailureEvidence.attach(test, result, DriverManager.getDriverOrNull());
 		} catch (RuntimeException e) {
 			log.warn("Could not report the set-up failure: {}", e.toString());
 		} finally {
@@ -135,9 +161,13 @@ public class TestListener implements ITestListener, ISuiteListener, IAnnotationT
 		try {
 			ExtentManager.flush();
 			RunSummary summary = RunSummary.of(suite);
-			log.info("Suite finished: {} total, {} passed, {} failed, {} skipped, {} setup failures. Report: {}",
-					summary.total(), summary.count(RunSummary.Outcome.PASSED), summary.count(RunSummary.Outcome.FAILED),
-					summary.count(RunSummary.Outcome.SKIPPED), summary.setupFailures().size(), ExtentManager.reportFile());
+			log.info("Suite finished: {} total, {} passed, {} failed, {} skipped, {} known bugs, {} setup failures. "
+					+ "Report: {}", summary.total(), summary.count(RunSummary.Outcome.PASSED),
+					summary.count(RunSummary.Outcome.FAILED), summary.count(RunSummary.Outcome.SKIPPED),
+					summary.count(RunSummary.Outcome.KNOWN_BUG), summary.setupFailures().size(), ExtentManager.reportFile());
+			for (RunSummary.Row r : summary.passedOnRetry()) {
+				log.warn("Passed only on retry (flaky): {}.{}", r.className, r.method);
+			}
 			for (RunSummary.Row r : summary.setupFailures()) {
 				log.error("Setup failure: {}.{}: {}", r.className, r.method, r.error);
 			}

@@ -13,13 +13,12 @@ import com.navo.qa.screens.SellerScreen;
 import com.navo.qa.tests.BaseTest;
 
 /**
- * Seller profile flows. Quarantined (excluded from smoke and regression): on this build the seller profile opens
- * only from a Home banner of type SELLER_PAGE (server data), there is no {@code /seller} deep link, and the saved /
- * search seller lists are unreachable. Move back to {@code regression} once a test banner or deep link exists.
+ * Seller profile flows, entered through the {@code /seller/<id>} deep link ({@link SellerScreen#open()}): they skip
+ * until {@code test.seller.id} is set, and report KNOWN BUG #3 while this build leaves that link unrouted.
  */
 public class SellerTest extends BaseTest {
 
-	@Test(groups = "quarantine", description = "SELL-01: the seller profile's Videos, Catalog and About tabs load")
+	@Test(groups = "regression", description = "SELL-01: the seller profile's Videos, Catalog and About tabs load")
 	public void sellerTabsLoad() {
 		LoginFlow.ensureLoggedIn().waitLoaded();
 		SellerScreen seller = SellerScreen.open().waitLoaded();
@@ -28,7 +27,7 @@ public class SellerTest extends BaseTest {
 		}
 	}
 
-	@Test(groups = "quarantine", description = "SELL-02: save / follow a seller toggles its state; tapping again restores it")
+	@Test(groups = "regression", description = "SELL-02: save / follow a seller toggles its state; tapping again restores it")
 	public void followThenUnfollowRestoresState() {
 		LoginFlow.ensureLoggedIn().waitLoaded();
 		SellerScreen seller = SellerScreen.open().waitLoaded();
@@ -50,7 +49,7 @@ public class SellerTest extends BaseTest {
 		}
 	}
 
-	@Test(groups = "quarantine", description = "SELL-03: ordering from a seller page opens the cart (Pay never tapped)")
+	@Test(groups = "regression", description = "SELL-03: ordering from a seller page opens the cart (Pay never tapped)")
 	public void sellerOrderOpensCart() {
 		LoginFlow.ensureLoggedIn().waitLoaded();
 		CartScreen cart = SellerScreen.open().waitLoaded().openCart();

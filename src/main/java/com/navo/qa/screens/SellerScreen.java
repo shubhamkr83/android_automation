@@ -1,8 +1,14 @@
 package com.navo.qa.screens;
 
-import org.openqa.selenium.By;
+import java.time.Duration;
 
+import org.openqa.selenium.By;
+import org.testng.SkipException;
+
+import com.navo.qa.config.Config;
+import com.navo.qa.core.AppControl;
 import com.navo.qa.core.BaseScreen;
+import com.navo.qa.reporting.KnownBug;
 
 /**
  * Seller profile ({@code SellerNewProfileFragment}, {@code seller_new_profile_fragment}).
@@ -10,7 +16,8 @@ import com.navo.qa.core.BaseScreen;
  * <p><b>Entry.</b> On the source build the only navigations to {@code sellerProfileFragment} are a Home banner whose
  * click type is {@code SELLER_PAGE} (data dependent), the saved-sellers and search-seller lists (not reachable from
  * the UI), and the agent web view's JS bridge. The product page has no seller row and {@code DeepLinkParser} maps
- * {@code /seller} to nothing. {@link #open()} therefore fails until a reliable entry is identified on the device.
+ * {@code /seller} to nothing (app bug #3). {@link #open()} uses that deep link anyway and reports KNOWN BUG #3 while
+ * it stays unrouted.
  *
  * <p>Safety: never taps share, WhatsApp or call; the order path stops at the cart ({@link CartScreen}).
  */
@@ -35,11 +42,25 @@ public class SellerScreen extends BaseScreen {
 	private static final By PLACE_ORDER = id("mbPlaceOrder");
 	private static final By CART_ICON = id("ivcartIcon");
 
-	/** Opens a seller profile. No reliable entry point exists on this build (see the class comment). */
+	/**
+	 * Opens seller {@code test.seller.id} through the {@code https://bizup.app/seller/<id>} deep link. The UI has no
+	 * reliable entry (only server-sent SELLER_PAGE Home banners), and this build parses {@code /seller} but never routes
+	 * it (app bug #3): then this reports KNOWN BUG #3, so the seller tests start running once the link is routed.
+	 * Skips when {@code test.seller.id} is unset.
+	 */
 	public static SellerScreen open() {
-		throw new IllegalStateException("no seller entry point on this build: sellerProfileFragment is reached only "
-				+ "from a SELLER_PAGE Home banner (data dependent), unreachable saved/search-seller lists or the agent "
-				+ "web view; no product-page seller row and no /seller deep link");
+		String sellerId = Config.get().value("test.seller.id");
+		if (sellerId == null) {
+			throw new SkipException("Set test.seller.id (or NAVO_TEST_SELLER_ID) to a live seller's id to run the seller tests");
+		}
+		String url = "https://bizup.app/seller/" + sellerId;
+		AppControl.openDeepLink(url);
+		SellerScreen seller = new SellerScreen();
+		if (!seller.isShown(LANDMARK, Duration.ofSeconds(20))) {
+			throw new KnownBug(3, "/seller deep link is not routed",
+					new AssertionError("seller page did not open from " + url));
+		}
+		return seller;
 	}
 
 	public SellerScreen waitLoaded() {

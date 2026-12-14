@@ -24,6 +24,7 @@ import org.openqa.selenium.support.ui.ExpectedConditions;
 
 import com.navo.qa.core.AppControl;
 import com.navo.qa.core.BaseScreen;
+import com.navo.qa.core.Waits;
 import com.navo.qa.core.Pixels;
 
 /** Home tab ({@code HomePageFragment} inside {@code MainActivity}). */
@@ -78,11 +79,10 @@ public class HomeScreen extends BaseScreen {
 	 * prompt on Android 13+, optional update dialog). Fails if Home does not appear within {@code within}.
 	 */
 	public HomeScreen waitLoadedAcceptingPrompts(Duration within) {
-		long deadline = System.nanoTime() + within.toNanos();
+		long deadline = Waits.deadline(within);
 		SystemDialogs dialogs = new SystemDialogs();
 		while (System.nanoTime() < deadline) {
-			Duration left = Duration.ofNanos(deadline - System.nanoTime());
-			By seen = waitForAny(left, withBlockers(FEED)).orElse(null);
+			By seen = waitForAnyUntil(deadline, withBlockers(FEED)).orElse(null);
 			if (seen == null) {
 				break;
 			}

@@ -37,18 +37,27 @@ public abstract class BaseTest {
 
 	@BeforeMethod(alwaysRun = true)
 	public void resetApp() {
+		DriverManager.restartIfDead();
 		if (Config.get().getBool("app.restart.before.method", true)) {
 			AppControl.restart();
 		}
 	}
 
+	/**
+	 * With {@code driver.reuse=true} (default) one session serves the whole suite: a new session per class cost
+	 * ~10 s each on device, and the app is restarted before every test anyway ({@link #resetApp()}), with a dead
+	 * session replaced there. Set it false for parallel runs, where each thread's driver must be quit by its class.
+	 */
 	@AfterClass(alwaysRun = true)
 	public void quitDriver() {
-		DriverManager.quit();
+		if (!Config.get().getBool("driver.reuse", true)) {
+			DriverManager.quit();
+		}
 	}
 
 	@AfterSuite(alwaysRun = true)
 	public void stopServer() {
+		DriverManager.quit();
 		AppiumServer.stop();
 	}
 

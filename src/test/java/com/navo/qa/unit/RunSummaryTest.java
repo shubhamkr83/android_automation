@@ -23,6 +23,10 @@ public class RunSummaryTest {
 
 	/** Minimal ITestResult: only what RunSummary reads. */
 	private static ITestResult result(String method, boolean wasRetried, Throwable error) {
+		return result(method, wasRetried, error, null);
+	}
+
+	private static ITestResult result(String method, boolean wasRetried, Throwable error, Object[] params) {
 		ITestNGMethod m = (ITestNGMethod) Proxy.newProxyInstance(ITestNGMethod.class.getClassLoader(),
 				new Class<?>[] { ITestNGMethod.class }, (p, meth, args) -> {
 					switch (meth.getName()) {
@@ -48,6 +52,8 @@ public class RunSummaryTest {
 						return m;
 					case "getTestClass":
 						return c;
+					case "getParameters":
+						return params;
 					default:
 						return null;
 					}
@@ -114,5 +120,38 @@ public class RunSummaryTest {
 				Collections.emptyList(), Collections.emptyList()));
 		assertTrue(s.setupFailures().isEmpty());
 		assertFalse(s.hasProblems());
+	}
+
+	@Test
+	public void knownBugSkipsAreCountedApartAndAreNotProblems() {
+		RunSummary s = RunSummary.from(grouped(Collections.singletonList(result("a", false, null)),
+				Collections.emptyList(),
+				Collections.singletonList(result("sort", false,
+						new com.navo.qa.reporting.KnownBug(13, "price sort uses the MRP", new AssertionError("x"))))));
+		assertEquals(s.count(Outcome.KNOWN_BUG), 1);
+		assertEquals(s.count(Outcome.SKIPPED), 0);
+		assertFalse(s.hasProblems());
+	}
+
+	@Test
+	public void testsThatPassedOnlyOnRetryAreListed() {
+		RunSummary s = RunSummary.from(grouped(
+				Arrays.asList(result("login", false, null), result("home", false, null)),
+				Collections.emptyList(),
+				Collections.singletonList(result("login", true, new AssertionError("flaky")))));
+		assertEquals(s.passedOnRetry().size(), 1);
+		assertEquals(s.passedOnRetry().get(0).method, "login");
+		assertFalse(s.hasProblems());
+	}
+
+	@Test
+	public void retryMatchIsPerDataProviderCase() {
+		// Sort "Low to High" failed once then passed; "High to Low" passed first time: only the first is flaky.
+		RunSummary s = RunSummary.from(grouped(
+				Arrays.asList(result("sort", false, null, new Object[] { "Low to High" }),
+						result("sort", false, null, new Object[] { "High to Low" })),
+				Collections.emptyList(),
+				Collections.singletonList(result("sort", true, new AssertionError("x"), new Object[] { "Low to High" }))));
+		assertEquals(s.passedOnRetry().size(), 1);
 	}
 }

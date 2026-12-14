@@ -14,6 +14,7 @@ import org.testng.SkipException;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
+import com.navo.qa.reporting.KnownBug;
 import com.navo.qa.core.FilterMatch;
 import com.navo.qa.core.FilterMatch.PriceRange;
 import com.navo.qa.flows.LoginFlow;
@@ -269,8 +270,9 @@ public class FilterTest extends BaseTest {
 			List<Card> outside = FilterMatch.outsideRange(cards, Card::price, range);
 			boolean byMrp = !outside.isEmpty()
 					&& outside.stream().allMatch(c -> FilterMatch.mrpInsteadOfPrice(c.price(), c.mrp(), range));
-			assertTrue(outside.isEmpty(), where + (byMrp ? "filter matched the MRP, not the shown price; " : "")
-					+ "cards priced outside " + range + ": " + outside + " (of " + cards.size() + " cards read)");
+			KnownBug.check(14, "price filter matches the MRP", byMrp,
+					() -> assertTrue(outside.isEmpty(), where + (byMrp ? "filter matched the MRP, not the shown price; " : "")
+							+ "cards priced outside " + range + ": " + outside + " (of " + cards.size() + " cards read)"));
 			return;
 		}
 		String style = FilterMatch.styleCount(chip).isPresent() ? FilterMatch.styleName(chip) : chip;

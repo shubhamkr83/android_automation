@@ -105,6 +105,10 @@ public abstract class BaseScreen {
 	 * findElements and isDisplayed must mean "try again", not fail the test (seen on device in the feed wait).
 	 */
 	protected WebDriverWait waitFor(Duration custom) {
+		return unscaledWait(Waits.scaled(custom));
+	}
+
+	private WebDriverWait unscaledWait(Duration custom) {
 		WebDriverWait wait = new WebDriverWait(driver, custom);
 		wait.ignoring(org.openqa.selenium.StaleElementReferenceException.class);
 		return wait;
@@ -137,8 +141,20 @@ public abstract class BaseScreen {
 	 * the app can legitimately land on different screens (e.g. Home vs a system permission dialog).
 	 */
 	protected Optional<By> waitForAny(Duration within, By... candidates) {
+		return waitForAny(waitFor(within), candidates);
+	}
+
+	/**
+	 * {@link #waitForAny} until a {@link Waits#deadline} (already scaled), for loops that clear dialogs and wait again
+	 * for the time left.
+	 */
+	protected Optional<By> waitForAnyUntil(long deadlineNanos, By... candidates) {
+		return waitForAny(unscaledWait(Duration.ofNanos(Math.max(0, deadlineNanos - System.nanoTime()))), candidates);
+	}
+
+	private static Optional<By> waitForAny(WebDriverWait wait, By... candidates) {
 		try {
-			return Optional.of(waitFor(within).until(d -> {
+			return Optional.of(wait.until(d -> {
 				for (By by : candidates) {
 					if (d.findElements(by).stream().anyMatch(WebElement::isDisplayed)) {
 						return by;

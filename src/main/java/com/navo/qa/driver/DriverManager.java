@@ -54,6 +54,22 @@ public final class DriverManager {
 		}
 	}
 
+	/**
+	 * Replaces a dead session (UiAutomator2 crash, "socket hang up", Appium server gone) with a fresh one, so one
+	 * crash fails one test instead of the rest of the class. Does nothing when there is no driver: a failed start is
+	 * reported by {@link #start()} and not retried here.
+	 */
+	public static void restartIfDead() {
+		AndroidDriver driver = DRIVER.get();
+		if (driver == null || SessionHealth.isAlive(() -> driver.manage().window().getSize())) {
+			return;
+		}
+		log.warn("Replacing the dead driver session");
+		quit();
+		AppiumServer.restartIfStopped();
+		start();
+	}
+
 	public static void quit() {
 		START_FAILURE.remove();
 		AndroidDriver driver = DRIVER.get();

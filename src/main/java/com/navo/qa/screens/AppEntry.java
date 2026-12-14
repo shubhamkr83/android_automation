@@ -6,6 +6,7 @@ import java.util.Optional;
 import org.openqa.selenium.By;
 
 import com.navo.qa.core.BaseScreen;
+import com.navo.qa.core.Waits;
 
 /** Works out where the app landed after launch: logged in (Home) or logged out (language picker). */
 public class AppEntry extends BaseScreen {
@@ -16,11 +17,10 @@ public class AppEntry extends BaseScreen {
 
 	/** Splash takes about a second; dialogs covering Home (permission prompt, update dialog) are cleared here. */
 	public Optional<Landing> detect(Duration within) {
-		long deadline = System.nanoTime() + within.toNanos();
+		long deadline = Waits.deadline(within);
 		SystemDialogs dialogs = new SystemDialogs();
 		while (System.nanoTime() < deadline) {
-			Duration left = Duration.ofNanos(deadline - System.nanoTime());
-			By seen = waitForAny(left, HomeScreen.withBlockers(HomeScreen.FEED, LanguageScreen.TITLE)).orElse(null);
+			By seen = waitForAnyUntil(deadline, HomeScreen.withBlockers(HomeScreen.FEED, LanguageScreen.TITLE)).orElse(null);
 			if (seen == null) {
 				break;
 			}

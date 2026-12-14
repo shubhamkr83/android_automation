@@ -40,6 +40,20 @@ public final class AppiumServer {
 		log.info("Started Appium server at {}", service.getUrl());
 	}
 
+	/** Starts the server again if this framework started it and its process has since died. */
+	public static synchronized void restartIfStopped() {
+		if (service != null && !service.isRunning()) {
+			log.warn("Appium server is not answering; stopping it and starting it again");
+			try {
+				service.stop(); // a hung (not dead) server still holds the port
+			} catch (RuntimeException e) {
+				log.warn("Stopping the old Appium server failed: {}", e.toString());
+			}
+			service = null;
+			startIfConfigured();
+		}
+	}
+
 	public static synchronized void stop() {
 		if (service != null) {
 			service.stop();

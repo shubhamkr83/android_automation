@@ -62,7 +62,7 @@ public final class AppControl {
 	}
 
 	private static void waitForeground(AndroidDriver driver, String pkg) {
-		new WebDriverWait(driver, Duration.ofSeconds(Config.get().getInt("wait.explicit.seconds", 20)))
+		new WebDriverWait(driver, Waits.scaled(Duration.ofSeconds(Config.get().getInt("wait.explicit.seconds", 20))))
 				.until(d -> driver.queryAppState(pkg) == ApplicationState.RUNNING_IN_FOREGROUND);
 	}
 }

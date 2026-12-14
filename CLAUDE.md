@@ -29,27 +29,37 @@ mvn test -P browserstack                   # BrowserStack (needs BROWSERSTACK_US
 ```
 
 A full regression run on a phone takes a long time: run it in the background, and prefer `-Dtest=` while iterating.
-Unit suite is the quick verification gate (`mvn -q test -Dsuite=unit`).
+Unit suite is the quick verification gate (`mvn -q test -Dsuite=unit`, ~1 min). Never compile (`mvn`) while a device
+run is in progress: both use `target/`, and recompiling swaps classes under the running tests.
 
 ## Index — where things live
 
 ```
 src/main/java/com/navo/qa/
   config/     Config (layered: -D > NAVO_* env > config.local.properties > config.properties), Platform
-  driver/     DriverManager (ThreadLocal), DriverFactory (caps), AppiumServer (auto start/stop)
-  core/       BaseScreen (waits/taps/scroll/swipe helpers), AppControl (restart, launch, openDeepLink, clearData)
+  driver/     DriverManager (ThreadLocal; restartIfDead before each test), DriverFactory (caps),
+              AppiumServer (auto start/stop, restartIfStopped), SessionHealth (liveness probe)
+  core/       BaseScreen (waits/taps/scroll/swipe helpers; waitForAnyUntil for deadline loops),
+              AppControl (restart, launch, openDeepLink, clearData), Waits (wait.scale multiplier, deadline())
               Pure logic with unit tests: Bill, BillMath, FilterMatch, Milestones, Ordering, Pixels
   screens/    One class per screen — the ONLY place locators live (33 classes)
-  flows/      LoginFlow (startFresh, freshLogin, ensureLoggedIn), CartFlow (openAddableProduct, homeWithCartItem, cartWithItems)
-  reporting/  TestListener (also logs failed set-up methods), ExtentManager, RetryAnalyzer (retry.max), RunSummary, EmailReporter
+  flows/      LoginFlow (startFresh, freshLogin, ensureLoggedIn), CartFlow (openAddableProduct, homeWithCartItem,
+              cartWithItems, trimCart)
+  reporting/  TestListener (also logs failed set-up methods), FailureEvidence (page source + logcat
+              into reports/screenshots on failure), KnownBug (app-bug-explained checks), ExtentManager,
+              RetryAnalyzer (retry.max), RunSummary (outcomes + KNOWN_BUG, setupFailures, passedOnRetry), EmailReporter
 src/main/resources/  config.properties (defaults, no secrets), log4j2.xml
 src/test/java/com/navo/qa/
-  tests/BaseTest.java       server/driver lifecycle, app restart before each method
+  tests/BaseTest.java       server/driver lifecycle (one session per suite when driver.reuse), restartIfDead + app
+                            restart before each method
   tests/<area>/*Test.java   auth, cart(Cart, CartMath, Milestone), chat, collections, deeplink, home,
                             listing(Sort, Filter), orders, product, profile, refer, search, seller, settings, smoke, tv, wallet
-  unit/                     15 framework self-tests (BillMath, CampaignPopup, Config, FilterMatch, Ordering, ...)
+  unit/                     framework self-tests (BillMath, Config, KnownBug, LocatorRule, RunSummary, Waits, ...)
+  fixtures/                 deliberately failing samples run by unit tests via nested TestNG; in no suite XML
 testng/     smoke.xml, regression.xml (both exclude group `quarantine`), unit.xml
 docs/flows.md   THE flow catalogue (1.4k lines) — grep it, don't read it whole
+Jenkinsfile     CI for this repo: unit suite on node android-phone (job not yet created in Jenkins)
+reports/screenshots/  failure PNG + `<test>_<time>_source.xml` + `_logcat.txt` (Jenkins.qa archives this folder)
 ```
 
 Largest files (slice, don't read whole): `screens/ProductListingScreen.java` (636), `screens/CartScreen.java` (598),
@@ -83,13 +93,23 @@ rating "Not Now", campaign popup dismiss), `CartInterruptions` (ad video, pre-en
   WhatsApp sends, calls/video calls, photo uploads, picking a share target, order-confirmation "try again",
   pre-enquiry `mbPositive`. Tests stop at the flow's *last safe step*. Low-order sheet "Pay ₹X" is safe once.
 - Price assertions use the **shown price** (`mtPrice`), not MRP; cart totals use the MRP Total (product decision).
+- Waits: pass plain `Duration`s to BaseScreen helpers — `wait.scale` scales them. Loops waiting on a deadline use
+  `Waits.deadline(d)` + `waitForAnyUntil(deadline, …)` (never `waitForAny(remaining)`: that would scale twice).
+- Known app bugs: wrap only the check the bug breaks, `KnownBug.check(bug#, summary, explained, () -> assert…)`, with
+  `explained` true only when the failure looks exactly like the bug. The test continues; it ends KNOWN_BUG (a skip)
+  if nothing else failed, FAILED otherwise. `LocatorRuleTest` fails the unit suite on locators in tests/ or flows/.
 
 ## Test environment facts
 
 - Secrets/test data: `config.local.properties` (git-ignored) or env `NAVO_*`. Required: `test.phone`
-  (`NAVO_TEST_PHONE`). Optional: `test.occasion.slug` (COLL-03), `email.username/password`. Never commit values.
+  (`NAVO_TEST_PHONE`). Optional: `test.occasion.slug` (COLL-03), `test.seller.id` (SELL-01..03),
+  `email.username/password`. Never commit values. Tuning keys: `wait.scale` (1.0), `driver.reuse` (true),
+  `test.cart.max.items` (3), `retry.max` (1).
 - Use an **india-zone** test account (other zones hide Collection/TV tabs and Home search).
-- Cart tests add items to the account's real cart and need a saved delivery address. Login tests `clearApp` the device.
+- Cart tests add items to the account's real cart and need a saved delivery address; CartTest/CartMathTest first
+  trim it to `test.cart.max.items`. Login tests `clearApp` the device.
+- No deterministic seller-page entry in the UI (only server SELLER_PAGE banners); `/seller/<id>` deep link is parsed
+  but not routed (bug #3), so SELL-01..03 report KNOWN BUG #3 until the app routes it.
 - "Update Required" screen = backend wants a newer build → install a current debug APK (keep APKs in `apps/`).
 - Device history: Samsung Android 15 and Galaxy A20 used for device runs.
 - Leftover Appium helper apps from another PC → `adb uninstall io.appium.uiautomator2.server[.test]`.
@@ -102,19 +122,28 @@ rating "Not Now", campaign popup dismiss), `CartInterruptions` (ad video, pre-en
 Exit 2 = test-PC setup problem (no phone, locked screen, no SDK, `NAVO_TEST_PHONE` unset). Failures mark the build
 UNSTABLE; results archived under `test-results/`. So **this checkout is what CI runs** — keep the branch Jenkins
 uses green. Before pushing Jenkinsfile changes, compile-check the Groovy (see user memory).
+The Jenkins MCP connector returns 401 Unauthorized (2026-12-14): jobs can't be inspected or created from Claude.
 
 ## Branches
 
 `new_version` = active rebuild for app 4.1.x (current work). `main` / `old_version` / `dev` = old 2.16/3.0 framework;
-`new_version` has not been merged to `main`. Commit/push only when asked.
+`new_version` has not been merged to `main`.
+
+## Working agreements (from the user)
+
+- Commit each task on `new_version` as soon as it is complete and verified (unit suite green, device run when the
+  change touches device behaviour), one commit per task, without asking. Never push unless asked.
+- Keep this file as the project's history and context: update it in the same commit as the change.
 
 ## Current status (snapshot 2026-12-14)
 
 - Catalogue: 79 flows. Automated 54 (P1 32 · P2 16 · P3 6); Implemented-but-skipping/blocked 7; Needs fixture 9;
-  Quarantined 4 (SELL-01..03 no seller entry point, COLL-03 needs slug); Manual only 2; removed/N.A./covered 3.
-- Last runs: smoke 16/16 (2026-12-10 12:59, after campaign-popup fix); unit 84/84 (2026-12-14).
+  Quarantined 1 (COLL-03 needs slug); SELL-01..03 in regression via deep link (KNOWN BUG #3 / skip);
+  Manual only 2; removed/N.A./covered 3.
+- Last runs (2026-12-14): smoke 16/16 at 13:09 (items 1–3); smoke 15/16 at 13:25 (items 1–9 pre-review: TV-01 failed
+  on the swipe-hint coach mark, not a framework change); unit 105/105 after review fixes.
   No complete full-regression summary in kept logs.
-- Known failing on **app bugs** (not test bugs): #10 language switch after English cold start (PROF-02);
+- Known **app bugs** (reported KNOWN_BUG, not FAILED): #10 language switch after English cold start (PROF-02);
   #11/#12 View Parcel & milestone pill use discounted total (CART-13/14); #13 price sort by MRP (LIST-01 price);
   #14 price filter by MRP (LIST-02 price). #13/#14 are data-dependent and can pass on some days.
 - Blocked on fixtures: coupon on test account (CART-05), account without address (CART-04), order confirmation
@@ -122,14 +151,23 @@ uses green. Before pushing Jenkinsfile changes, compile-check the Groovy (see us
 - Open housekeeping: email report never sends (`email.password` unset); README top "Status" note is stale;
   ~75 MB of ad-hoc `*.log` files in repo root (git-ignored).
 
-## Known framework gaps (from 2026-12-14 review — remove a line when fixed)
+## Framework improvement plan (2026-12-14 review) — state per item
 
-- No session recovery: a dead UiAutomator2 session fails the rest of the class.
-- Failure evidence is a screenshot only: no logcat, page source or screen recording.
-- ~150 hard-coded `Duration.ofSeconds(n)` in screens bypass `wait.explicit.seconds` (no scaling for slow devices/BrowserStack).
-- Known app-bug failures (#10–#14) are plain FAILs: regression can never be green; no `knownBug` group/annotation.
-- Test data is a single shared real account mutated by tests (cart, coupons); no API/backend seeding → 9 flows stuck on fixtures.
-- Unit suite isn't run by any CI; README "locators only in screens" rule is unenforced (currently clean: 0 `By` in tests).
+1. Setup failures visible — done (87611cd).
+2. Dead-session recovery (`restartIfDead`, window-size probe; stops a hung Appium server before restarting) — done.
+3. Failure evidence: page source + logcat since test start beside screenshots — done; seen working on device.
+4. `wait.scale` multiplies every explicit wait — done (unit-tested; no device run with scale ≠ 1 yet).
+5. `KnownBug` for app bugs #10–#14 — done; deferred (test continues), conditions exact (MRP order, MRP-only range
+   hits, bar = cart's discounted total, Hindi saved but text English). Not yet seen on a device regression run.
+6. Passed-on-retry tracking (per data-provider case) — done.
+7. One Appium session per suite — done: class gaps 13–23 s → 8–10 s (~1 min/smoke).
+8. Cart trim once per regression run — done. **Backend seeding not started** (needs API auth + endpoints).
+9. Seller tests back in regression via `/seller/<id>` + KNOWN BUG #3 — done; skip until `test.seller.id` is set.
+10. `Jenkinsfile` (unit suite) — done, Groovy-checked; the Jenkins job must be created by the user (MCP 401).
+11. `LocatorRuleTest` — done.
+Open: second device / BrowserStack nightly; email password; stale README status; root `*.log` clutter; merge
+`new_version` → `main`; no screen recording on failure; **TV swipe-hint coach mark** (hand overlay) blocks
+TV-01's swipe — seen 2026-12-14 13:25, needs a dismiss in `TvScreen`/`SystemDialogs`.
 
 ## Keeping this file current
 
@@ -144,6 +182,11 @@ contradictions; keep the file under ~200 lines.
 
 ## Status log
 
+- 2026-12-14 — Items 2–11 of the improvement plan done (see plan). Review found KnownBug stopped tests early,
+  too-broad bug conditions, orphaned hung Appium server, adb-only probe, unbounded trim — all fixed; unit 105/105.
+  Cart trim moved to regression-only (it cost ~45 s in smoke). User asked: commit per task, keep this file as history.
+- 2026-12-14 — Dead-session recovery (`BaseTest.resetApp` → `DriverManager.restartIfDead`) and failure evidence
+  (`FailureEvidence`: `<test>_<time>_source.xml` + `_logcat.txt` beside screenshots, linked in report). Unit 91/91.
 - 2026-12-14 — Setup failures made visible: `TestListener` implements `IConfigurationListener` (ERROR log + Extent
   entry), `DriverManager` records why `start()` failed and names it in "No driver" errors, `RunSummary.setupFailures()`
   feeds the suite-finished log line and email ("setup failed"). Unit suite 84/84.

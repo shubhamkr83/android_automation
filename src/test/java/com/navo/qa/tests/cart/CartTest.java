@@ -8,8 +8,10 @@ import java.time.Duration;
 import java.util.OptionalInt;
 
 import org.testng.SkipException;
+import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
+import com.navo.qa.core.AppControl;
 import com.navo.qa.flows.CartFlow;
 import com.navo.qa.flows.LoginFlow;
 import com.navo.qa.screens.CartScreen;
@@ -24,6 +26,16 @@ import com.navo.qa.tests.BaseTest;
  * and need an account with a saved delivery address. Nothing here taps Pay now / Confirm Order.
  */
 public class CartTest extends BaseTest {
+
+	/**
+	 * Keeps the shared test account's cart small (see {@link CartFlow#trimCart()}), once per run. Regression runs
+	 * only: smoke adds one item a run and must stay fast. TestNG runs BaseTest.startDriver first.
+	 */
+	@BeforeClass(groups = "regression")
+	public void trimCart() {
+		AppControl.restart();
+		CartFlow.trimCart();
+	}
 
 	@Test(groups = { "smoke", "regression" }, description = "PDP-01: Add on a product page shows the cart pill with one more item")
 	public void addToCartShowsCartPill() {
