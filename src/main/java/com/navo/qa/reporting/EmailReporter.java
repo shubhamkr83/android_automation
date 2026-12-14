@@ -102,6 +102,9 @@ public final class EmailReporter {
 	}
 
 	static String statusWord(RunSummary s) {
+		if (!s.setupFailures().isEmpty()) {
+			return "setup failed";
+		}
 		if (s.count(Outcome.FAILED) > 0) {
 			return s.count(Outcome.FAILED) + " failed";
 		}
@@ -122,7 +125,13 @@ public final class EmailReporter {
 		b.append("<tr><td style='color:green'>Passed</td><td><b>").append(s.count(Outcome.PASSED)).append("</b></td></tr>");
 		b.append("<tr><td style='color:red'>Failed</td><td><b>").append(s.count(Outcome.FAILED)).append("</b></td></tr>");
 		b.append("<tr><td style='color:orange'>Skipped</td><td><b>").append(s.count(Outcome.SKIPPED)).append("</b></td></tr>");
+		b.append("<tr><td style='color:red'>Setup failures</td><td><b>").append(s.setupFailures().size())
+				.append("</b></td></tr>");
 		b.append("</table><br>");
+		for (Row r : s.setupFailures()) {
+			b.append("<p style='color:red'><b>Setup failed: ").append(esc(r.className)).append('.').append(esc(r.method))
+					.append("</b>: ").append(esc(r.error == null ? "" : truncate(r.error, 500))).append("</p>");
+		}
 
 		b.append("<table border='1' cellpadding='6' cellspacing='0' style='border-collapse:collapse'>");
 		b.append("<tr style='background:#2E86C1;color:white'><th>#</th><th>Class</th><th>Test</th><th>Description</th>"

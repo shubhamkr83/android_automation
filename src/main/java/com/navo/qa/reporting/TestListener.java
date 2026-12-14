@@ -14,6 +14,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.openqa.selenium.OutputType;
 import org.testng.IAnnotationTransformer;
+import org.testng.IConfigurationListener;
 import org.testng.ISuite;
 import org.testng.ISuiteListener;
 import org.testng.ITestListener;
@@ -31,10 +32,12 @@ import io.appium.java_client.android.AndroidDriver;
  * <ul>
  *   <li>attaches {@link RetryAnalyzer} to every test that does not declare its own,</li>
  *   <li>writes the Extent HTML report with a screenshot on failure,</li>
+ *   <li>logs failed set-up / tear-down methods (e.g. the driver not starting) with their stack trace and reports
+ *       them, since the tests they block are only marked skipped,</li>
  *   <li>emails the summary at suite end when configured.</li>
  * </ul>
  */
-public class TestListener implements ITestListener, ISuiteListener, IAnnotationTransformer {
+public class TestListener implements ITestListener, ISuiteListener, IAnnotationTransformer, IConfigurationListener {
 
 	private static final Logger log = LogManager.getLogger(TestListener.class);
 
@@ -105,13 +108,39 @@ public class TestListener implements ITestListener, ISuiteListener, IAnnotationT
 	}
 
 	@Override
+	public void onConfigurationFailure(ITestResult result) {
+		String name = "Setup " + result.getTestClass().getRealClass().getSimpleName() + "."
+				+ result.getMethod().getMethodName();
+		Throwable t = result.getThrowable();
+		if (t instanceof IllegalStateException && t.getCause() != null
+				&& String.valueOf(t.getMessage()).startsWith("No driver: driver start failed")) {
+			// Knock-on of a failed driver start, whose stack trace is already logged once: one line is enough.
+			log.error("SETUP FAILED {}: {}", name, t.getMessage());
+		} else {
+			log.error("SETUP FAILED {}", name, t);
+		}
+		try {
+			ExtentTest test = ExtentManager.start(name, "Set-up / tear-down method; tests that depend on it are skipped");
+			test.fail(result.getThrowable());
+			attachScreenshot(test, result);
+		} catch (RuntimeException e) {
+			log.warn("Could not report the set-up failure: {}", e.toString());
+		} finally {
+			ExtentManager.end();
+		}
+	}
+
+	@Override
 	public void onFinish(ISuite suite) {
 		try {
 			ExtentManager.flush();
 			RunSummary summary = RunSummary.of(suite);
-			log.info("Suite finished: {} total, {} passed, {} failed, {} skipped. Report: {}", summary.total(),
-					summary.count(RunSummary.Outcome.PASSED), summary.count(RunSummary.Outcome.FAILED),
-					summary.count(RunSummary.Outcome.SKIPPED), ExtentManager.reportFile());
+			log.info("Suite finished: {} total, {} passed, {} failed, {} skipped, {} setup failures. Report: {}",
+					summary.total(), summary.count(RunSummary.Outcome.PASSED), summary.count(RunSummary.Outcome.FAILED),
+					summary.count(RunSummary.Outcome.SKIPPED), summary.setupFailures().size(), ExtentManager.reportFile());
+			for (RunSummary.Row r : summary.setupFailures()) {
+				log.error("Setup failure: {}.{}: {}", r.className, r.method, r.error);
+			}
 			EmailReporter.sendIfConfigured(suite.getName(), summary, ExtentManager.reportFile());
 		} catch (RuntimeException e) {
 			log.error("Suite reporting failed: {}", e.toString());

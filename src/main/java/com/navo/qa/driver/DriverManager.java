@@ -10,6 +10,8 @@ public final class DriverManager {
 
 	private static final Logger log = LogManager.getLogger(DriverManager.class);
 	private static final ThreadLocal<AndroidDriver> DRIVER = new ThreadLocal<>();
+	/** Why the last {@link #start()} on this thread failed; cleared by a successful start. */
+	private static final ThreadLocal<Throwable> START_FAILURE = new ThreadLocal<>();
 
 	private DriverManager() {
 	}
@@ -17,9 +19,20 @@ public final class DriverManager {
 	public static AndroidDriver getDriver() {
 		AndroidDriver driver = DRIVER.get();
 		if (driver == null) {
-			throw new IllegalStateException("No driver for this thread. Is the test extending BaseTest?");
+			throw missingDriver(START_FAILURE.get());
 		}
 		return driver;
+	}
+
+	/**
+	 * The error for a missing driver. When {@link #start()} failed on this thread, names that failure and chains it,
+	 * so tests skipped after a failed start report the real cause (e.g. session not created), not a missing base class.
+	 */
+	public static IllegalStateException missingDriver(Throwable startFailure) {
+		if (startFailure == null) {
+			return new IllegalStateException("No driver for this thread. Is the test extending BaseTest?");
+		}
+		return new IllegalStateException("No driver: driver start failed: " + startFailure, startFailure);
 	}
 
 	/** The current thread's driver, or {@code null}. For listeners that must not throw. */
@@ -31,10 +44,18 @@ public final class DriverManager {
 		if (DRIVER.get() != null) {
 			return;
 		}
-		DRIVER.set(DriverFactory.create());
+		try {
+			DRIVER.set(DriverFactory.create());
+			START_FAILURE.remove();
+		} catch (RuntimeException | Error e) {
+			log.error("Driver did not start", e);
+			START_FAILURE.set(e);
+			throw e;
+		}
 	}
 
 	public static void quit() {
+		START_FAILURE.remove();
 		AndroidDriver driver = DRIVER.get();
 		if (driver == null) {
 			return;

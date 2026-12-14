@@ -90,4 +90,29 @@ public class RunSummaryTest {
 		assertTrue(s.hasProblems());
 		assertEquals(s.rows().get(1).error, "boom");
 	}
+
+	@Test
+	public void failedSetupIsAProblemEvenWhenEveryTestOnlySkipped() {
+		// The driver did not start: TestNG records the failed set-up method and skips every test.
+		RunSummary s = RunSummary.from(grouped(Collections.emptyList(), Collections.emptyList(),
+				Arrays.asList(result("login", false, new IllegalStateException("No driver")),
+						result("home", false, new IllegalStateException("No driver")))),
+				Collections.singletonList(result("startDriver", false,
+						new RuntimeException("SessionNotCreatedException: device offline"))));
+
+		assertEquals(s.total(), 2, "set-up methods are not tests");
+		assertEquals(s.count(Outcome.FAILED), 0);
+		assertEquals(s.setupFailures().size(), 1);
+		assertEquals(s.setupFailures().get(0).method, "startDriver");
+		assertEquals(s.setupFailures().get(0).error, "SessionNotCreatedException: device offline");
+		assertTrue(s.hasProblems());
+	}
+
+	@Test
+	public void noSetupFailuresByDefault() {
+		RunSummary s = RunSummary.from(grouped(Collections.singletonList(result("a", false, null)),
+				Collections.emptyList(), Collections.emptyList()));
+		assertTrue(s.setupFailures().isEmpty());
+		assertFalse(s.hasProblems());
+	}
 }

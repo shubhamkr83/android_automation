@@ -36,9 +36,11 @@ public final class RunSummary {
 	}
 
 	private final List<Row> rows = new ArrayList<>();
+	private final List<Row> setupFailures = new ArrayList<>();
 
 	public static RunSummary of(ISuite suite) {
 		Map<Outcome, Collection<ITestResult>> byOutcome = new EnumMap<>(Outcome.class);
+		List<ITestResult> failedSetup = new ArrayList<>();
 		for (Outcome o : Outcome.values()) {
 			byOutcome.put(o, new ArrayList<>());
 		}
@@ -47,31 +49,50 @@ public final class RunSummary {
 			byOutcome.get(Outcome.PASSED).addAll(ctx.getPassedTests().getAllResults());
 			byOutcome.get(Outcome.FAILED).addAll(ctx.getFailedTests().getAllResults());
 			byOutcome.get(Outcome.SKIPPED).addAll(ctx.getSkippedTests().getAllResults());
+			failedSetup.addAll(ctx.getFailedConfigurations().getAllResults());
 		}
-		return from(byOutcome);
+		return from(byOutcome, failedSetup);
 	}
 
 	/** Builds the summary from results grouped by TestNG outcome. Attempts that were retried are left out. */
 	public static RunSummary from(Map<Outcome, ? extends Collection<ITestResult>> byOutcome) {
+		return from(byOutcome, java.util.Collections.emptyList());
+	}
+
+	/**
+	 * As {@link #from(Map)}, plus the configuration methods (set-up / tear-down such as {@code startDriver}) that
+	 * failed. Those are not tests, so they are not in {@link #total()}, but they make the run a problem: when the
+	 * driver cannot start, every test is only SKIPPED and the set-up failure is the one place the cause shows.
+	 */
+	public static RunSummary from(Map<Outcome, ? extends Collection<ITestResult>> byOutcome,
+			Collection<ITestResult> failedSetup) {
 		RunSummary summary = new RunSummary();
-		byOutcome.forEach((outcome, results) -> summary.add(results, outcome));
-		summary.rows.sort(Comparator.comparing((Row r) -> r.className).thenComparing(r -> r.method));
+		byOutcome.forEach((outcome, results) -> add(summary.rows, results, outcome));
+		add(summary.setupFailures, failedSetup, Outcome.FAILED);
+		Comparator<Row> order = Comparator.comparing((Row r) -> r.className).thenComparing(r -> r.method);
+		summary.rows.sort(order);
+		summary.setupFailures.sort(order);
 		return summary;
 	}
 
-	private void add(Collection<ITestResult> results, Outcome outcome) {
+	private static void add(List<Row> into, Collection<ITestResult> results, Outcome outcome) {
 		for (ITestResult r : results) {
 			if (r.wasRetried()) {
 				continue; // an attempt that was retried; the final attempt is counted instead
 			}
 			Throwable t = r.getThrowable();
-			rows.add(new Row(r.getTestClass().getRealClass().getSimpleName(), r.getMethod().getMethodName(),
+			into.add(new Row(r.getTestClass().getRealClass().getSimpleName(), r.getMethod().getMethodName(),
 					r.getMethod().getDescription(), outcome, t == null ? null : String.valueOf(t.getMessage())));
 		}
 	}
 
 	public List<Row> rows() {
 		return rows;
+	}
+
+	/** Set-up / tear-down methods that failed (not counted in {@link #total()}). */
+	public List<Row> setupFailures() {
+		return setupFailures;
 	}
 
 	public int total() {
@@ -83,6 +104,6 @@ public final class RunSummary {
 	}
 
 	public boolean hasProblems() {
-		return count(Outcome.FAILED) > 0 || count(Outcome.SKIPPED) > 0;
+		return count(Outcome.FAILED) > 0 || count(Outcome.SKIPPED) > 0 || !setupFailures.isEmpty();
 	}
 }
