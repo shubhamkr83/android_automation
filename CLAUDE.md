@@ -135,16 +135,17 @@ The Jenkins MCP connector returns 401 Unauthorized (2026-12-14): jobs can't be i
 
 ## Working agreements (from the user)
 
-- Commit each task on `new_version` as soon as it is complete and verified (unit suite green, device run when the
-  change touches device behaviour), one commit per task, without asking. Never push unless asked.
+- **Ask before every commit** (user, 2026-12-14; replaces the earlier auto-commit agreement). Verify first (unit
+  suite green, device run when the change touches device behaviour), then ask; one commit per task on `new_version`.
+  Never push unless asked.
 - Keep this file as the project's history and context: update it in the same commit as the change.
 - **Two mirrored repos, same project:** `D:\SK\my_workspace\android_automation` (origin
-  `shubhamkr83/android_automation`, work happens here) and `D:\Navo\workspace\buyer_app_appium` (origin
-  `Bizup-world/buyer_app_appium`). Histories are unrelated; `new_version` holds identical files in both (synced
-  2026-12-14, buyer commit 0ba9edb = 6b5a1a8 here). Every commit here is replayed there the same turn:
-  `git format-patch -1 --stdout <sha> | git -C D:/Navo/workspace/buyer_app_appium am`, then check
-  `git diff --stat new_version <buyer new_version>` is empty (compare with `git diff --no-index` of trees if needed).
-  Push either repo only when asked; a push request covers both unless the user names one.
+  `shubhamkr83/android_automation`) and `D:\Navo\workspace\buyer_app_appium` (origin `Bizup-world/buyer_app_appium`).
+  Histories are unrelated; `new_version` holds identical files in both (synced 2026-12-14, buyer 0ba9edb = 6b5a1a8).
+  Every edit is made in both side by side, without asking (user, 2026-12-14): edit here, then
+  `git diff | git -C D:/Navo/workspace/buyer_app_appium apply` (add `git add -N` for new files first) and check
+  `git diff HEAD` matches in both. Commits still need approval; when approved, commit both with the same message and
+  check the HEAD tree hashes match. Push only when asked; a push request covers both unless the user names one.
 
 ## Current status (snapshot 2026-12-14)
 
@@ -160,8 +161,7 @@ The Jenkins MCP connector returns 401 Unauthorized (2026-12-14): jobs can't be i
 - CART-05 seeds its coupon on staging; skips until `NAVO_SEED_INTERNAL_KEY` is set (device-checked: skips cleanly).
 - Blocked on fixtures: account without address (CART-04), order confirmation
   (CART-07), banner (HOME-05), visual search (SRCH-05), offers sheet (CART-02), exchange (ORD-03), ratings (ENG-01/02).
-- Open housekeeping: email report never sends (`email.password` unset); README top "Status" note is stale;
-  ~75 MB of ad-hoc `*.log` files in repo root (git-ignored).
+- Open housekeeping: email report never sends (`email.password` unset).
 
 ## Framework improvement plan (2026-12-14 review) — state per item
 
@@ -177,7 +177,7 @@ The Jenkins MCP connector returns 401 Unauthorized (2026-12-14): jobs can't be i
 9. Seller tests back in regression via `/seller/<id>` + KNOWN BUG #3 — done; skip until `test.seller.id` is set.
 10. `Jenkinsfile` (unit suite) — done, Groovy-checked; the Jenkins job must be created by the user (MCP 401).
 11. `LocatorRuleTest` — done.
-Open: second device / BrowserStack nightly; email password; stale README status; root `*.log` clutter; merge
+Open: second device / BrowserStack nightly; email password; merge
 `new_version` → `main`; no screen recording on failure.
 TV-01 swipe (2026-12-14): failed once under the rating sheet, once with the swipe hint showing (hint is a
 non-clickable Lottie `swipeUp`, shown after a fresh install). `TvScreen` now dismisses the rating sheet and retries
@@ -200,6 +200,8 @@ contradictions; keep the file under ~200 lines.
 
 ## Status log
 
+- 2026-12-14 — User: no auto-commit; ask before every commit.
+- 2026-12-14 — README status note and KNOWN BUG/seller rows brought up to date; 72 MB of root `*.log` run files deleted.
 - 2026-12-14 — `buyer_app_appium` (Bizup-world) synced to this repo's `new_version` (one sync commit 0ba9edb,
   its old history kept); unit 111/111 there. Every later commit is mirrored there.
 - 2026-12-14 — Staging seeding: `StagingApi` (prod refused, unit-tested incl. negative gate) seeds CART-05's coupon;

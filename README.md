@@ -4,9 +4,10 @@ End-to-end UI tests for the Navo (formerly Bizup) buyer Android app (debug build
 Appium (UiAutomator2), TestNG and Java 17. They run on a local device/emulator or on BrowserStack App Automate,
 and produce an Extent HTML report with an optional email summary.
 
-> **Status:** the framework is rebuilt for the new app. Covered so far: onboarding/login → Home, bottom tabs,
-> logout (debug build, which logs in without OTP). More flows are added one at a time.
-> The old 2.16.x/3.0.x tests were removed; they remain in git history (`main`).
+> **Status (2026-12-14):** 54 of the 79 catalogued flows are automated (smoke: 16 tests, green on a phone in
+> ~10 min; unit: 111 framework self-tests). Known app bugs #10–#14 are reported as **KNOWN BUG** (a skip), not as
+> failures. Flows still waiting on test data (coupon key, second account, banners, orders) skip with the reason.
+> Branch `new_version` targets app 4.1.x; the old 2.16.x/3.0.x tests remain on `main`.
 
 ## Coverage
 
@@ -34,12 +35,12 @@ Full catalogue of app flows (79, with priority, suite, status, last safe step an
 | `CartTest.cartReachesPaymentDetailsAndBack` | CART-06 | smoke, regression |
 | `HomeTest.railItemOpensListing` | HOME-04 | regression |
 | `CollectionsTest.listingSortFilterAndOpenProduct` | COLL-02 | regression |
-| `SortTest.sortOptionOrdersListingAndPersists` (2 pages × 5 options) | LIST-01 | regression (price cases fail on app bug #13) |
-| `FilterTest.filterNarrowsListingToMatches` (2 pages × Style, Price) | LIST-02 | regression (collection Style skips when the collection has no Style group; Price cases fail on app bug #14) |
+| `SortTest.sortOptionOrdersListingAndPersists` (2 pages × 5 options) | LIST-01 | regression (price cases end KNOWN BUG #13 when the cards are in MRP order) |
+| `FilterTest.filterNarrowsListingToMatches` (2 pages × Style, Price) | LIST-02 | regression (collection Style skips when the collection has no Style group; Price cases end KNOWN BUG #14 when only MRP is in range) |
 | `FilterTest.combinedFiltersNarrowAndClearRestores` (2 pages) | LIST-03 | regression (combination skipped as N/A on a collection with no Style group) |
 | `CartTest.couponApplyAndRemoveChangesTotal` | CART-05 | regression (seeds a staging coupon; skips without `NAVO_SEED_INTERNAL_KEY`) |
 | `OrdersTest.orderDetailShowsStatus` | ORD-02 | regression |
-| `ProfileTest.languageSwitchChangesStrings` | PROF-02 | regression (blocked: app bug #10) |
+| `ProfileTest.languageSwitchChangesStrings` | PROF-02 | regression (ends KNOWN BUG #10 while the app bug stands) |
 | `ProfileTest.editDetailsDialogValidates` | PROF-03 | regression |
 | `ChatTest.cannedKeywordGetsBotReply` | CHAT-02 | regression |
 | `ReferTest.sendEnabledOnlyForValidNumber` | REF-02 | regression |
@@ -72,12 +73,12 @@ Full catalogue of app flows (79, with priority, suite, status, last safe step an
 | `CartMathTest.cartItemOpensMatchingPdp` | CART-10 | regression |
 | `CartMathTest.paymentPageBillAddsUp` | CART-11 | regression |
 | `MilestoneTest.milestoneCouponsApplyAndRemoveWithCartValue` | CART-12 | regression |
-| `MilestoneTest.viewParcelAmountMatchesCartOnAllPages` | CART-13 | regression |
-| `MilestoneTest.milestoneDetailsShownBesideViewParcel` | CART-14 | regression |
+| `MilestoneTest.viewParcelAmountMatchesCartOnAllPages` | CART-13 | regression (KNOWN BUG #11 while View Parcel uses the discounted total) |
+| `MilestoneTest.milestoneDetailsShownBesideViewParcel` | CART-14 | regression (KNOWN BUG #12 while the milestone pill uses the discounted total) |
 | `ChatTest.newChatAndCloseDialogs` | CHAT-05 | regression |
 | `ProfileTest.communityBannerShown` | PROF-06 | regression |
 | `CollectionsTest.occasionPageLoads` | COLL-03 | quarantine (needs test.occasion.slug) |
-| `SellerTest (3 tests)` | SELL-01..03 | quarantine (no seller entry point) |
+| `SellerTest (3 tests)` | SELL-01..03 | regression via `/seller/<id>` deep link (skips without `test.seller.id`; KNOWN BUG #3 until the app routes it) |
 
 Login journey modelled (debug build): `LanguageScreen` → `LoginLandingScreen` → `PhoneNumberSheet` → `HomeScreen`,
 driven by `flows/LoginFlow`. Tests that just need a logged-in app call `LoginFlow.ensureLoggedIn()`.
