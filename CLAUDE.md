@@ -61,7 +61,9 @@ src/test/java/com/navo/qa/
   fixtures/                 deliberately failing samples run by unit tests via nested TestNG; in no suite XML
 testng/     smoke.xml, regression.xml (both exclude group `quarantine`), unit.xml
 docs/flows.md   THE flow catalogue (1.4k lines) — grep it, don't read it whole
-docs/test-cases.md  positive/negative/edge/boundary matrix per automated flow (audit 2026-12-14; P1 gaps list)
+docs/test-cases.md  positive/negative/edge/boundary matrix per automated flow (audit 2026-12-14/15)
+docs/automation-report.html  offline metrics report; rebuild with `python tools/report/build_report.py` after
+                    changing docs or tests (run results, regression/unit totals and logic text are set in that script)
 Jenkinsfile     CI for this repo: unit suite on node android-phone (job not yet created in Jenkins)
 reports/screenshots/  failure PNG + `<test>_<time>_source.xml` + `_logcat.txt` (Jenkins.qa archives this folder)
 ```
@@ -128,7 +130,7 @@ rating "Not Now", campaign popup dismiss), `CartInterruptions` (ad video, pre-en
   APK on 2026-12-14 used **staging `sapi.navofashion.in`**. Backend source: `D:\Navo\workspace\backend-api`
   (secondary API: `D:\Navo\workspace\worms`). Debug login = `POST /api/auth/login` with phone + any token, no OTP.
 - "Update Required" screen = backend wants a newer build → install a current debug APK (keep APKs in `apps/`).
-- Device history: Samsung Android 15 and Galaxy A20 used for device runs.
+- Device: Galaxy A20 (SM-A205F, Android 11, udid RZ8M523CM6J) for the 2026-12-14/15 runs; a Samsung on Android 15 earlier.
 - Leftover Appium helper apps from another PC → `adb uninstall io.appium.uiautomator2.server[.test]`.
 
 ## CI (Jenkins)
@@ -162,8 +164,8 @@ The Jenkins MCP connector returns 401 Unauthorized (2026-12-14): jobs can't be i
 
 ## Current status (snapshot 2026-12-15)
 
-- Catalogue: 79 flows. Automated 54 (P1 32 · P2 16 · P3 6); Implemented-but-skipping/blocked 7; Needs fixture 9;
-  Quarantined 1 (COLL-03 needs slug); SELL-01..03 in regression via deep link (KNOWN BUG #3 / skip);
+- Catalogue: 79 flows. Automated 54; Implemented-but-skipping/blocked 10 (incl. SELL-01..03: in regression via deep
+  link, skip until `test.seller.id`, KNOWN BUG #3); Needs fixture 9; Quarantined 1 (COLL-03 needs slug);
   Manual only 2; removed/N.A./covered 3.
 - Case audit (docs/test-cases.md): P1, P2 and P3 automated (P3 phone-checked 2026-12-15) except: TV category toggle and
   TV-04 watched-video order (product decisions), offline/error-retry (device control), 0-result filter (fixture),
@@ -222,6 +224,8 @@ contradictions; keep the file under ~200 lines.
 
 ## Status log
 
+- 2026-12-15 — HTML report `docs/automation-report.html` + generator `tools/report/`; SELL-01..03 marked Implemented
+  (they always skip), so 54 of 79 flows count as automated.
 - 2026-12-15 — P3 cases: 25 new tests phone-checked; app bugs #16 (cart link during start) and #17 (double Back) found.
   Fixed: Home "loaded" check passed inside the cart; rating sheet over Home; recycled feed cards. Dropped More/Less (N/A).
 - 2026-12-15 — P1+P2 case-audit tests (36 new methods) device-checked; app bug #15 found. Fixed: Appium call and

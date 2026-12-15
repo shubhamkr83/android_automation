@@ -54,9 +54,9 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | PDP-04 | View similar products | P2 | regression | Automated (`ProductTest.similarProductsOpenAnotherProduct`); watch: failed once, passed on rerun |
 | PDP-05 | Share a product (stop at chooser) | P3 | regression | Automated (`ProductTest.shareOpensChooserAndCloses`; never picks an app) |
 | PDP-06 | Product coupon strip → coupon page | P3 | regression | Implemented (`ProductTest.couponStripOpensCouponPage`); skips: strip hidden (RC `pdp_coupons`) |
-| SELL-01 | Browse a seller's catalogue | P2 | regression | Automated (`SellerTest.sellerTabsLoad`): in regression via the `/seller/<id>` deep link; skips until `test.seller.id` is set (KNOWN BUG #3) |
-| SELL-02 | Follow / unfollow a seller | P2 | regression | Automated (`SellerTest.followThenUnfollowRestoresState`): in regression via the `/seller/<id>` deep link; skips until `test.seller.id` is set (KNOWN BUG #3) |
-| SELL-03 | Order from a seller page → cart | P2 | regression | Automated (`SellerTest.sellerOrderOpensCart`): in regression via the `/seller/<id>` deep link; skips until `test.seller.id` is set (KNOWN BUG #3) |
+| SELL-01 | Browse a seller's catalogue | P2 | regression | Implemented (`SellerTest.sellerTabsLoad`): in regression via the `/seller/<id>` deep link; skips until `test.seller.id` is set (KNOWN BUG #3) |
+| SELL-02 | Follow / unfollow a seller | P2 | regression | Implemented (`SellerTest.followThenUnfollowRestoresState`): in regression via the `/seller/<id>` deep link; skips until `test.seller.id` is set (KNOWN BUG #3) |
+| SELL-03 | Order from a seller page → cart | P2 | regression | Implemented (`SellerTest.sellerOrderOpensCart`): in regression via the `/seller/<id>` deep link; skips until `test.seller.id` is set (KNOWN BUG #3) |
 | CART-01 | Open the cart | P1 | smoke | Automated (`CartTest.homeCartPillOpensCart`) |
 | CART-02 | Cart offers sheet | P2 | regression | Needs fixture |
 | CART-03 | Empty cart | P2 | regression | Automated (`CartTest.emptyCartShowsEmptyState`; empties the test cart) |

@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Navo Buyer App — Android Automation Report</title>
+<style>
+:root{
+  --bg:#f6f7f9;--card:#fff;--ink:#16181d;--muted:#5d6472;--line:#e3e6eb;--soft:#eef1f5;
+  --pos:#2f7d5b;--neg:#c2410c;--edge:#6d4fc2;--bnd:#1d6fb8;
+  --ok:#2f7d5b;--bug:#b7791f;--skip:#8a94a6;--fail:#c53030;--open:#c9ced8;--na:#e3e6eb;
+  --accent:#e8590c;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#111317;--card:#1a1d23;--ink:#eceef2;--muted:#a0a7b4;--line:#2c3039;--soft:#22262e;
+  --pos:#4fb487;--neg:#f0804a;--edge:#9d84ec;--bnd:#5aa6e8;
+  --ok:#4fb487;--bug:#e0a943;--skip:#7d8698;--fail:#ef6b6b;--open:#3a3f4a;--na:#2c3039;--accent:#ff8a3d;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:linear-gradient(135deg,#1f2430,#2b3242);color:#fff;padding:36px 40px 30px}
+header h1{margin:0 0 6px;font-size:28px;letter-spacing:-.3px}
+header p{margin:0;color:#c9cfdb}
+.chips{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:99px;padding:3px 11px;font-size:12.5px}
+nav{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:0 40px;display:flex;gap:2px;overflow-x:auto}
+nav a{color:var(--muted);text-decoration:none;padding:12px 12px;font-size:13.5px;white-space:nowrap;border-bottom:2px solid transparent}
+nav a:hover{color:var(--ink);border-color:var(--accent)}
+main{max-width:1240px;margin:0 auto;padding:28px 24px 60px}
+section{margin:0 0 34px}
+h2{font-size:20px;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 16px;font-size:13.5px}
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(420px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.card h3{margin:0 0 12px;font-size:14.5px}
+.kpi .v{font-size:32px;font-weight:700;letter-spacing:-.5px;line-height:1.1}
+.kpi .l{color:var(--muted);font-size:13px;margin-top:2px}
+.kpi .d{font-size:12px;color:var(--muted);margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);margin-top:10px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.bar-row{display:grid;grid-template-columns:150px 1fr 54px;gap:10px;align-items:center;margin:7px 0;font-size:13px}
+.bar{display:flex;height:16px;border-radius:5px;overflow:hidden;background:var(--soft)}
+.bar span{display:block;height:100%}
+.num{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.3px;background:var(--soft);position:sticky;top:44px}
+.tag{display:inline-block;border-radius:5px;padding:1px 7px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.heat td{text-align:center;font-variant-numeric:tabular-nums;border:2px solid var(--card)}
+.heat td:first-child{text-align:left}
+.flow{display:flex;align-items:stretch;gap:0;flex-wrap:wrap}
+.step{flex:1;min-width:130px;background:var(--soft);border-radius:10px;padding:12px 12px;position:relative;margin-right:22px}
+.step:after{content:"";position:absolute;right:-17px;top:50%;border:7px solid transparent;border-left-color:var(--muted);transform:translateY(-50%)}
+.step:last-child{margin-right:0}.step:last-child:after{display:none}
+.step b{display:block;font-size:13.5px}.step small{color:var(--muted);font-size:12px}
+.logic{border-left:3px solid var(--accent)}
+.logic .id{color:var(--muted);font-size:12px;font-weight:600}
+.logic p{margin:6px 0 0;font-size:13.5px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+select,input{font:inherit;font-size:13px;padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink)}
+.scroll{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.scroll th{top:0}
+code{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:var(--soft);padding:1px 5px;border-radius:4px}
+.muted{color:var(--muted)}
+.pyr{display:flex;flex-direction:column;align-items:center;gap:4px}
+.pyr div{color:#fff;text-align:center;border-radius:6px;padding:7px 0;font-size:13px;font-weight:600}
+.callout{background:var(--soft);border-radius:10px;padding:12px 14px;font-size:13.5px}
+footer{color:var(--muted);font-size:12.5px;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Navo Buyer App — Android UI Automation Report</h1>
+  <p>Appium 2 · UiAutomator2 · TestNG · Java 17 · debug build <code style="background:rgba(255,255,255,.12);color:#fff">com.sot.bizup.debug</code> on staging</p>
+  <div class="chips"><span class="chip" id="cCommit"></span><span class="chip" id="cDate"></span><span class="chip" id="cDevice"></span><span class="chip">Sources: docs/test-cases.md · docs/flows.md · src/test</span></div>
+</header>
+<nav>
+  <a href="#overview">Overview</a><a href="#cases">Test cases</a><a href="#flows">Flows</a><a href="#suite">Test suite</a><a href="#runs">Runs</a><a href="#logic">Feature logic</a><a href="#bugs">App bugs</a><a href="#arch">Architecture</a><a href="#open">Open items</a><a href="#matrix">Case matrix</a><a href="#catalogue">Flow catalogue</a>
+</nav>
+<main>
+
+<section id="overview">
+  <h2>Overview</h2>
+  <p class="sub">Headline numbers. Case counts come from the audit matrix; flow counts from the flow catalogue; test counts from the test source.</p>
+  <div class="grid g4" id="kpis"></div>
+</section>
+
+<section id="cases">
+  <h2>Test cases: positive, negative, edge, boundary</h2>
+  <p class="sub">Every automated flow audited for its positive, negative, edge and boundary cases, each tied to app source.</p>
+  <div class="grid g3">
+    <div class="card"><h3>Cases by type</h3><div id="typeDonut"></div></div>
+    <div class="card"><h3>Coverage by type</h3><div id="typeCov"></div></div>
+    <div class="card"><h3>Case pyramid</h3><div id="pyramid"></div></div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h3>Coverage by feature area</h3><div id="areaCov"></div></div>
+    <div class="card"><h3>Heatmap: cases per area and type</h3><div id="heat"></div></div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h3>Coverage by audit priority</h3><div id="priCov"></div><p class="muted" style="font-size:12px;margin:8px 0 0">"—" = cases already covered before the audit (no gap priority).</p></div>
+    <div class="card"><h3>Why the open cases are open</h3><div id="openWhy"></div></div>
+  </div>
+</section>
+
+<section id="flows">
+  <h2>Flows</h2>
+  <p class="sub">The flow catalogue: every user flow of the buyer app, its priority, suite and automation status.</p>
+  <div class="grid g3">
+    <div class="card"><h3>Flow status</h3><div id="flowDonut"></div></div>
+    <div class="card"><h3>Status by priority</h3><div id="flowPri"></div></div>
+    <div class="card"><h3>Suite membership</h3><div id="flowSuite"></div></div>
+  </div>
+</section>
+
+<section id="suite">
+  <h2>Test suite</h2>
+  <p class="sub">Test methods in <code>src/test/java/.../tests</code>. Data-provider tests run once per case, so regression runs more tests than there are methods.</p>
+  <div class="grid g2">
+    <div class="card"><h3>Test methods by area</h3><div id="testArea"></div></div>
+    <div class="card"><h3>Suites</h3><div id="suites"></div></div>
+  </div>
+</section>
+
+<section id="runs">
+  <h2>Runs</h2>
+  <p class="sub">Latest recorded runs on the phone and the unit suite.</p>
+  <div class="grid g2" id="runCards"></div>
+  <div class="callout" style="margin-top:14px">No full regression has run since the P1–P3 audit tests were added (2026-12-14/15); every new test was checked on the phone in batches. Estimated full run: 3 h or more.</div>
+</section>
+
+<section id="logic">
+  <h2>Feature logic summary</h2>
+  <p class="sub">The business rules the tests assert, taken from the app source.</p>
+  <div class="grid g2" id="logicCards"></div>
+</section>
+
+<section id="bugs">
+  <h2>App bugs and risks</h2>
+  <p class="sub">From the flow catalogue. Bugs #10–#17 were seen on the device; the tests report them as KNOWN BUG (a skip), not as failures.</p>
+  <div class="grid g4" id="bugKpis" style="margin-bottom:16px"></div>
+  <div class="card" style="padding:0"><div class="scroll" style="max-height:none;border:0"><table id="bugTable"></table></div></div>
+</section>
+
+<section id="arch">
+  <h2>Architecture</h2>
+  <p class="sub">How a test reaches the phone, and how CI runs it.</p>
+  <div class="card"><h3>Framework layers</h3><div class="flow">
+    <div class="step"><b>Tests</b><small>assert outcomes, no locators</small></div>
+    <div class="step"><b>Flows</b><small>LoginFlow, CartFlow</small></div>
+    <div class="step"><b>Screens</b><small id="scrCount">locators live here only</small></div>
+    <div class="step"><b>BaseScreen</b><small>waits, taps, swipes</small></div>
+    <div class="step"><b>Appium 2</b><small>UiAutomator2 driver</small></div>
+    <div class="step"><b>Phone</b><small>debug APK, staging API</small></div>
+  </div></div>
+  <div class="card" style="margin-top:16px"><h3>CI pipeline (Jenkinsfile.qa)</h3><div class="flow">
+    <div class="step"><b>Build APK</b><small>app repo</small></div>
+    <div class="step"><b>android-phone node</b><small>this PC</small></div>
+    <div class="step"><b>Reinstall APK</b><small>uninstall + install</small></div>
+    <div class="step"><b>mvn test</b><small>smoke | regression</small></div>
+    <div class="step"><b>Reports</b><small>Extent HTML, screenshots, logcat, video</small></div>
+  </div></div>
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card"><h3>Failure evidence</h3><p class="muted" style="margin:0;font-size:13.5px">Screenshot, page source, logcat since test start and a screen recording are kept for every failed or retried test.</p></div>
+    <div class="card"><h3>Reliability</h3><p class="muted" style="margin:0;font-size:13.5px">One Appium session per suite, dead-session recovery, 1 retry with pass-on-retry tracking, scalable waits, rating-sheet and pop-up handling.</p></div>
+    <div class="card"><h3>Safety list</h3><p class="muted" style="margin:0;font-size:13.5px">Never automated: Pay / Confirm Order, rating stars, exchange and claim submit, refer send, address save, seller finish, WhatsApp, calls, uploads, share targets.</p></div>
+  </div>
+</section>
+
+<section id="open">
+  <h2>Open items</h2>
+  <div class="grid g2">
+    <div class="card"><h3>Flows blocked on fixtures or config</h3><table id="blocked"></table></div>
+    <div class="card"><h3>Waiting on decisions or access</h3><ul style="margin:0;padding-left:18px;font-size:13.5px;line-height:1.8">
+      <li>Product: should a TV category choice also change Home's?</li>
+      <li>Product: should watched videos list the most recently watched first?</li>
+      <li>Full regression run of the 148 tests</li>
+      <li>Staging seed key (CART-05 coupon), seller id (SELL-01..03)</li>
+      <li>Jenkins job creation; email report password</li>
+      <li>Second test number (CART-04); staging admin login (banners)</li>
+      <li>ffmpeg on the PC for full-length videos</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="matrix">
+  <h2>Case matrix</h2>
+  <p class="sub">Every audited case. Filter by area, type or status, or search.</p>
+  <div class="filters"><select id="fArea"></select><select id="fType"></select><select id="fStatus"></select><input id="fText" placeholder="Search case, flow or test" size="28"><span id="fCount" class="muted" style="align-self:center;font-size:13px"></span></div>
+  <div class="scroll"><table id="caseTable"></table></div>
+</section>
+
+<section id="catalogue">
+  <h2>Flow catalogue</h2>
+  <p class="sub">All flows with their status and the tests that cover them.</p>
+  <div class="filters"><select id="gStatus"></select><select id="gPri"></select><input id="gText" placeholder="Search flows" size="24"></div>
+  <div class="scroll"><table id="flowTable"></table></div>
+</section>
+
+</main>
+<footer>Generated by tools/report/build_report.py. Case, flow, bug and method counts are read from the files named at the top. Entered by hand: run results, the regression and unit totals, feature-logic text, blocked flows and open items.</footer>
+
+<script>
+const D=/*DATA*/null;
+const $=s=>document.querySelector(s);
+$('#cCommit').textContent='Branch new_version';$('#cDate').textContent='Report date '+D.date;$('#cDevice').textContent='Device: '+D.device;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const cnt=(a,f)=>a.reduce((m,x)=>{const k=f(x);m[k]=(m[k]||0)+1;return m},{});
+const TYPES=['positive','negative','edge','boundary'];
+const TC={positive:'--pos',negative:'--neg',edge:'--edge',boundary:'--bnd'};
+const SC={covered:'--ok',open:'--open',na:'--na'};
+const SL={covered:'Covered',open:'Open',na:'Not applicable'};
+const pct=(a,b)=>b?Math.round(a*1000/b)/10:0;
+
+function donut(el,parts,center,sub){
+  const tot=parts.reduce((s,p)=>s+p.v,0),R=62,r=40,cx=80,cy=80;let a=-Math.PI/2,paths='';
+  parts.forEach(p=>{if(!p.v)return;const t=p.v/tot*Math.PI*2,b=a+t,l=t>Math.PI?1:0;
+    const P=(ang,rad)=>[cx+rad*Math.cos(ang),cy+rad*Math.sin(ang)];
+    const [x1,y1]=P(a,R),[x2,y2]=P(b-1e-4,R),[x3,y3]=P(b-1e-4,r),[x4,y4]=P(a,r);
+    paths+=`<path d="M${x1},${y1}A${R},${R} 0 ${l} 1 ${x2},${y2}L${x3},${y3}A${r},${r} 0 ${l} 0 ${x4},${y4}Z" fill="${css(p.c)}"><title>${esc(p.k)}: ${p.v} (${pct(p.v,tot)}%)</title></path>`;a=b;});
+  el.innerHTML=`<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><svg viewBox="0 0 160 160" width="160" height="160">${paths}<text x="80" y="78" text-anchor="middle" font-size="24" font-weight="700" fill="${css('--ink')}">${center}</text><text x="80" y="97" text-anchor="middle" font-size="11" fill="${css('--muted')}">${sub}</text></svg><div style="font-size:13px;line-height:1.9">${parts.map(p=>`<div><span class="sw" style="background:${css(p.c)}"></span>${esc(p.k)} <b>${p.v}</b> <span class="muted">${pct(p.v,tot)}%</span></div>`).join('')}</div></div>`;
+}
+function stacked(el,rows,keys,colors,labels,showPct){
+  const max=Math.max(...rows.map(r=>keys.reduce((s,k)=>s+(r.v[k]||0),0)));
+  el.innerHTML=rows.map(r=>{const t=keys.reduce((s,k)=>s+(r.v[k]||0),0);
+    return `<div class="bar-row"><div>${esc(r.k)}</div><div class="bar" style="width:${showPct?100:t/max*100}%">${keys.map(k=>r.v[k]?`<span title="${esc(labels[k]||k)}: ${r.v[k]}" style="width:${r.v[k]/t*100}%;background:${css(colors[k])}"></span>`:'').join('')}</div><div class="num">${showPct?pct(r.v.covered||0,t)+'%':t}</div></div>`}).join('')+
+  `<div class="legend">${keys.map(k=>`<span><span class="sw" style="background:${css(colors[k])}"></span>${esc(labels[k]||k)}</span>`).join('')}</div>`;
+}
+
+// KPIs
+const rows=D.rows, cov=rows.filter(r=>r.status==='covered').length, openN=rows.filter(r=>r.status==='open').length;
+const fl=D.flows, auto=fl.filter(f=>f.status==='Automated').length;
+const tests=D.tests, smoke=tests.filter(t=>t.groups.includes('smoke')).length;
+const kp=[
+ ['Flows catalogued',fl.length,`${auto} automated · ${pct(auto,fl.length)}%`],
+ ['Audit test cases',rows.length,`${cov} covered · ${openN} open · ${rows.length-cov-openN} n/a`],
+ ['Case coverage',pct(cov,rows.length)+'%','covered ÷ all audited cases'],
+ ['UI test methods',tests.length,`${D.regressionRuns} runs in regression · ${smoke} in smoke`],
+ ['Unit tests',D.unitTests,'framework self-tests, no device'],
+ ['App bugs logged',D.bugs.length,'#10–#17 seen on the device'],
+ ['Screen objects',D.screens,'the only place locators live'],
+ ['Java lines',D.loc.toLocaleString('en-IN'),'framework + tests'],
+];
+$('#kpis').innerHTML=kp.map(k=>`<div class="card kpi"><div class="v">${k[1]}</div><div class="l">${k[0]}</div><div class="d">${k[2]}</div></div>`).join('');
+$('#scrCount').textContent=D.screens+' classes, locators only here';
+
+// Cases charts
+const byType=cnt(rows,r=>r.type);
+donut($('#typeDonut'),TYPES.map(t=>({k:t[0].toUpperCase()+t.slice(1),v:byType[t]||0,c:TC[t]})),rows.length,'cases');
+const tvs=TYPES.map(t=>({k:t[0].toUpperCase()+t.slice(1),v:cnt(rows.filter(r=>r.type===t),r=>r.status)}));
+stacked($('#typeCov'),tvs,['covered','open','na'],SC,SL,true);
+const pc=[['boundary','--bnd'],['edge','--edge'],['negative','--neg'],['positive','--pos']];
+const mx=Math.max(...TYPES.map(t=>byType[t]||0));
+$('#pyramid').innerHTML='<div class="pyr">'+pc.map(([t,c])=>`<div style="width:${30+(byType[t]||0)/mx*70}%;background:${css(c)}">${t[0].toUpperCase()+t.slice(1)} · ${byType[t]||0}</div>`).join('')+'</div><p class="muted" style="font-size:12px;margin:10px 0 0;text-align:center">Positive paths form the base; edge and boundary cases sit on top.</p>';
+const areas=[...new Set(rows.map(r=>r.area))];
+stacked($('#areaCov'),areas.map(a=>({k:a.replace(' (sort / filter)',''),v:cnt(rows.filter(r=>r.area===a),r=>r.status)})),['covered','open','na'],SC,SL,true);
+const hmax=Math.max(...areas.flatMap(a=>TYPES.map(t=>rows.filter(r=>r.area===a&&r.type===t).length)));
+$('#heat').innerHTML=`<table class="heat"><tr><th>Area</th>${TYPES.map(t=>`<th style="text-align:center">${t}</th>`).join('')}<th style="text-align:center">Total</th></tr>`+areas.map(a=>{const rs=rows.filter(r=>r.area===a);
+  return `<tr><td>${esc(a.replace(' (sort / filter)',''))}</td>${TYPES.map(t=>{const n=rs.filter(r=>r.type===t).length;return `<td style="background:color-mix(in srgb,${css(TC[t])} ${n?15+n/hmax*70:0}%,transparent)">${n||''}</td>`}).join('')}<td><b>${rs.length}</b></td></tr>`}).join('')+'</table>';
+const pris=['P1','P2','P3','—'];
+stacked($('#priCov'),pris.map(p=>({k:p,v:cnt(rows.filter(r=>r.pri===p),r=>r.status)})),['covered','open','na'],SC,SL,false);
+const why=cnt(rows.filter(r=>r.status!=='covered'),r=>{const a=r.auto.toLowerCase();return r.status==='na'?'Not applicable':a.startsWith('decision')?'Product decision':a.startsWith('device')?'Needs device/network control':a.startsWith('fixture')?'Needs test data (fixture)':a.startsWith('not-det')?'Not deterministic':a.startsWith('timing')?'Timing-dependent':'Other'});
+const wc=['--accent','--edge','--bnd','--neg','--bug','--skip','--na'];
+$('#openWhy').innerHTML=Object.entries(why).sort((a,b)=>b[1]-a[1]).map(([k,v],i)=>`<div class="bar-row"><div>${esc(k)}</div><div class="bar"><span style="width:${v/Math.max(...Object.values(why))*100}%;background:${css(wc[i%wc.length])}"></span></div><div class="num">${v}</div></div>`).join('')+'<p class="muted" style="font-size:12px;margin:8px 0 0">Open = not automated today, with the reason recorded in the matrix.</p>';
+
+// Flows
+const FS={'Automated':'--ok','Implemented':'--bug','Needs fixture':'--bnd','Quarantined':'--fail','Manual only':'--edge'};
+const fsc=cnt(fl,f=>FS[f.status]?f.status:'Removed / N.A. / covered elsewhere');
+donut($('#flowDonut'),Object.entries(fsc).map(([k,v])=>({k,v,c:FS[k]||'--skip'})),fl.length,'flows');
+const fkeys=Object.keys(fsc);const fcol=Object.fromEntries(fkeys.map(k=>[k,FS[k]||'--skip']));
+stacked($('#flowPri'),['P1','P2','P3'].map(p=>({k:p,v:cnt(fl.filter(f=>f.pri===p),f=>FS[f.status]?f.status:'Removed / N.A. / covered elsewhere')})),fkeys,fcol,{},false);
+const fsu=cnt(fl,f=>f.suite);
+donut($('#flowSuite'),[{k:'Smoke',v:fsu.smoke||0,c:'--accent'},{k:'Regression only',v:fsu.regression||0,c:'--bnd'}],fl.length,'flows');
+
+// Suite
+const ta=cnt(tests,t=>t.area);const tmax=Math.max(...Object.values(ta));
+$('#testArea').innerHTML=Object.entries(ta).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bar-row"><div>${esc(k)}</div><div class="bar"><span style="width:${v/tmax*100}%;background:${css('--accent')}"></span></div><div class="num">${v}</div></div>`).join('');
+const quar=tests.filter(t=>t.groups.includes('quarantine')).length, dp=tests.filter(t=>t.dp).length;
+$('#suites').innerHTML=`<table>
+<tr><th>Suite</th><th>Selects</th><th>Purpose</th></tr>
+<tr><td><b>Smoke</b></td><td>${smoke} tests</td><td>Default <code>mvn test</code>; one happy path per key flow, ~10 min</td></tr>
+<tr><td><b>Regression</b></td><td>${D.regressionRuns} runs</td><td>${tests.length} methods; ${dp} use data providers (one run per case)</td></tr>
+<tr><td><b>Unit</b></td><td>${D.unitTests} tests</td><td>Framework self-tests and pure logic (bill maths, milestones, filters); the quick gate</td></tr>
+<tr><td><b>Quarantine</b></td><td>${quar} test</td><td>Excluded from both suites until fixed</td></tr></table>
+<div class="callout" style="margin-top:12px">Pure logic under unit test: <code>Bill</code>, <code>BillMath</code>, <code>FilterMatch</code>, <code>Milestones</code>, <code>FreeDelivery</code>, <code>Ordering</code>, <code>Pixels</code>, expert hours. A locator rule fails the unit suite if a test or flow holds a locator.</div>`;
+
+// Runs
+const RC={'Passed':'--ok','Known bug':'--bug','Skipped':'--skip','Failed':'--fail'};
+$('#runCards').innerHTML=D.runs.map(([n,w,s,res,note])=>{const t=Object.values(res).reduce((a,b)=>a+b,0);
+ return `<div class="card"><h3>${esc(n)} <span class="muted" style="font-weight:400">· ${esc(w)}</span></h3><div class="muted" style="font-size:13px;margin:-6px 0 10px">${esc(s)}</div>
+ <div class="bar" style="height:22px">${Object.entries(res).map(([k,v])=>`<span title="${k}: ${v}" style="width:${v/t*100}%;background:${css(RC[k])}"></span>`).join('')}</div>
+ <div class="legend">${Object.entries(res).map(([k,v])=>`<span><span class="sw" style="background:${css(RC[k])}"></span>${k} <b style="color:${css('--ink')}">${v}</b></span>`).join('')}</div>
+ <div class="muted" style="font-size:12.5px;margin-top:8px">${esc(note)}</div></div>`}).join('');
+
+// Logic
+$('#logicCards').innerHTML=D.logic.map(([n,id,t])=>{const rs=rows.filter(r=>id.split(/[ ,/.]+/).some(p=>p&&r.flow.startsWith(p.replace(/\d.*$/,''))));
+ return `<div class="card logic"><div class="id">${esc(id)}</div><h3 style="margin:2px 0 0">${esc(n)}</h3><p>${esc(t)}</p></div>`}).join('');
+
+// Bugs
+const dev=D.bugs.filter(b=>b.n>=10).length;
+$('#bugKpis').innerHTML=[[D.bugs.length,'Bugs and risks logged'],[dev,'Seen on the device (#10–#17)'],[D.bugs.length-dev,'Found in source review (#1–#9)'],[3,'Found during this audit (#15–#17)']].map(k=>`<div class="card kpi"><div class="v">${k[0]}</div><div class="l">${k[1]}</div></div>`).join('');
+$('#bugTable').innerHTML='<tr><th>#</th><th>Bug / risk</th><th>Source</th></tr>'+D.bugs.map(b=>`<tr><td><b>${b.n}</b></td><td>${esc(b.text.replace(/`/g,''))}</td><td>${b.n>=10?'<span class="tag" style="background:color-mix(in srgb,'+css('--bug')+' 22%,transparent)">device</span>':'<span class="tag" style="background:var(--soft)">source</span>'}</td></tr>`).join('');
+$('#blocked').innerHTML='<tr><th>Flow</th><th>Needs</th></tr>'+D.blocked.map(([a,b])=>`<tr><td><b>${a}</b></td><td>${esc(b)}</td></tr>`).join('');
+
+// Case matrix
+const opt=(el,label,vals)=>{el.innerHTML=`<option value="">${label}</option>`+vals.map(v=>`<option>${esc(v)}</option>`).join('')};
+opt($('#fArea'),'All areas',areas);opt($('#fType'),'All types',TYPES);opt($('#fStatus'),'All statuses',['covered','open','na']);
+function drawCases(){const a=$('#fArea').value,t=$('#fType').value,s=$('#fStatus').value,q=$('#fText').value.toLowerCase();
+ const f=rows.filter(r=>(!a||r.area===a)&&(!t||r.type===t)&&(!s||r.status===s)&&(!q||(r.case+r.flow+r.tests.join()).toLowerCase().includes(q)));
+ $('#fCount').textContent=f.length+' of '+rows.length;
+ $('#caseTable').innerHTML='<tr><th>Flow</th><th>Type</th><th>Case</th><th>Status</th><th>Test</th><th>Pri</th><th>App ref</th></tr>'+f.map(r=>`<tr><td><b>${esc(r.flow)}</b></td><td><span class="tag" style="color:#fff;background:${css(TC[r.type]||'--skip')}">${r.type}</span></td><td>${esc(r.case.replace(/`/g,''))}${r.note&&r.status!=='covered'?'<div class="muted" style="font-size:12px">'+esc(r.note)+'</div>':''}</td><td><span class="tag" style="background:color-mix(in srgb,${css(SC[r.status])} ${r.status==='covered'?25:60}%,transparent)">${SL[r.status]}</span></td><td>${r.tests.map(x=>'<code>'+esc(x)+'</code>').join('<br>')}${r.status==='covered'&&r.note?'<div class="muted" style="font-size:11.5px">'+esc(r.note)+'</div>':''}</td><td>${esc(r.pri)}</td><td class="muted" style="font-size:12px">${esc(r.ref.replace(/`/g,''))}</td></tr>`).join('');}
+['#fArea','#fType','#fStatus','#fText'].forEach(s=>$(s).addEventListener('input',drawCases));drawCases();
+
+// Flow catalogue
+opt($('#gStatus'),'All statuses',[...new Set(fl.map(f=>f.status))]);opt($('#gPri'),'All priorities',['P1','P2','P3']);
+function drawFlows(){const s=$('#gStatus').value,p=$('#gPri').value,q=$('#gText').value.toLowerCase();
+ const f=fl.filter(x=>(!s||x.status===s)&&(!p||x.pri===p)&&(!q||(x.id+x.name+x.raw).toLowerCase().includes(q)));
+ $('#flowTable').innerHTML='<tr><th>ID</th><th>Flow</th><th>Pri</th><th>Suite</th><th>Status</th><th>Detail</th></tr>'+f.map(x=>`<tr><td><b>${esc(x.id)}</b></td><td>${esc(x.name.replace(/`/g,''))}</td><td>${x.pri}</td><td>${x.suite}</td><td><span class="tag" style="background:color-mix(in srgb,${css(FS[x.status]||'--skip')} 25%,transparent)">${esc(x.status)}</span></td><td class="muted" style="font-size:12px">${esc(x.raw.replace(/`/g,'').replace(/^[^(]*\(?/,'').replace(/\)$/,''))}</td></tr>`).join('');}
+['#gStatus','#gPri','#gText'].forEach(s=>$(s).addEventListener('input',drawFlows));drawFlows();
+</script>
+</body>
+</html>
