@@ -2,7 +2,7 @@
 
 Project memory and index for Claude. Loaded every session, so keep it **accurate and short**: facts that are hard to
 re-derive go here; details that live in a file get a pointer, not a copy.
-Last updated: **2026-12-14** (see [Status log](#status-log) at the bottom).
+Last updated: **2026-12-15** (see [Status log](#status-log) at the bottom).
 
 ## What this is
 
@@ -61,6 +61,7 @@ src/test/java/com/navo/qa/
   fixtures/                 deliberately failing samples run by unit tests via nested TestNG; in no suite XML
 testng/     smoke.xml, regression.xml (both exclude group `quarantine`), unit.xml
 docs/flows.md   THE flow catalogue (1.4k lines) — grep it, don't read it whole
+docs/test-cases.md  positive/negative/edge/boundary matrix per automated flow (audit 2026-12-14; P1 gaps list)
 Jenkinsfile     CI for this repo: unit suite on node android-phone (job not yet created in Jenkins)
 reports/screenshots/  failure PNG + `<test>_<time>_source.xml` + `_logcat.txt` (Jenkins.qa archives this folder)
 ```
@@ -96,6 +97,10 @@ rating "Not Now", campaign popup dismiss), `CartInterruptions` (ad video, pre-en
   WhatsApp sends, calls/video calls, photo uploads, picking a share target, order-confirmation "try again",
   pre-enquiry `mbPositive`. Tests stop at the flow's *last safe step*. Low-order sheet "Pay ₹X" is safe once.
 - Price assertions use the **shown price** (`mtPrice`), not MRP; cart totals use the MRP Total (product decision).
+- The in-app rating sheet ("Aapko Navo App Kaisa Laga") can cover any screen and hides everything under it from
+  UiAutomator: add `SystemDialogs.RATING_NOT_NOW` to waits that can run 20+ s after launch; never tap its stars.
+- A test that logs out, crashes the app or opens an unrouted link must leave the app usable: finish the login,
+  `AppControl.terminate()` after a crash. `AppControl.launch` closes a leftover Chrome Custom Tab (it survives relaunch).
 - Waits: pass plain `Duration`s to BaseScreen helpers — `wait.scale` scales them. Loops waiting on a deadline use
   `Waits.deadline(d)` + `waitForAnyUntil(deadline, …)` (never `waitForAny(remaining)`: that would scale twice).
 - Known app bugs: wrap only the check the bug breaks, `KnownBug.check(bug#, summary, explained, () -> assert…)`, with
@@ -109,7 +114,9 @@ rating "Not Now", campaign popup dismiss), `CartInterruptions` (ad video, pre-en
   `email.username/password`, `seed.internal.key` (`NAVO_SEED_INTERNAL_KEY`, staging INTERNAL_OPS_KEY). Never commit values. Tuning keys: `wait.scale` (1.0), `driver.reuse` (true),
   `test.cart.max.items` (3), `retry.max` (1),
   `recording.enabled` (true), `recording.max.seconds` (600; without ffmpeg on the PATH a test longer than 180 s keeps
-  only its last 180 s chunk).
+  only its last 180 s chunk), `appium.read.timeout.seconds` (300), `appium.server.start.timeout.seconds` (90).
+- **Long device runs: keep the laptop lid open and the charger in.** Closing the lid puts Windows in Modern Standby
+  mid-run and looks like a lost phone (two runs froze on 2026-12-14/15; check System log event 506 "Reason: Lid").
 - Use an **india-zone** test account (other zones hide Collection/TV tabs and Home search).
 - Cart tests add items to the account's real cart and need a saved delivery address; CartTest/CartMathTest first
   trim it to `test.cart.max.items`. Login tests `clearApp` the device.
@@ -151,25 +158,26 @@ The Jenkins MCP connector returns 401 Unauthorized (2026-12-14): jobs can't be i
   `git diff HEAD` matches in both. Commits still need approval; when approved, commit both with the same message and
   check the HEAD tree hashes match. Push only when asked; a push request covers both unless the user names one.
 
-## Current status (snapshot 2026-12-14)
+## Current status (snapshot 2026-12-15)
 
 - Catalogue: 79 flows. Automated 54 (P1 32 · P2 16 · P3 6); Implemented-but-skipping/blocked 7; Needs fixture 9;
   Quarantined 1 (COLL-03 needs slug); SELL-01..03 in regression via deep link (KNOWN BUG #3 / skip);
   Manual only 2; removed/N.A./covered 3.
-- Last runs (2026-12-14): smoke 16/16 at 13:38 on commit 1f29aed (9 m 52 s); earlier 15/16 at 13:25 (TV-01, see
-  plan); unit 105/105.
-  No complete full-regression summary in kept logs.
+- Case audit (docs/test-cases.md): all P1 and P2 cases automated except the TV category toggle (product decision);
+  P3, fixture and device-control cases open. Regression selects 123 tests, unit 126.
+- Last runs: full regression 2026-12-14 16:20 on 4963d24, 78 tests in 1 h 43 m: 55 passed, 7 KNOWN_BUG, 11 skipped,
+  5 failed; all 5 failures fixed and re-checked one by one (tvDeliveryHint bill row, pill text, FAQ page wait, bucket
+  chip). New P1/P2 tests device-checked 2026-12-14/15 in batches. **No full regression since they were added.**
+  Smoke 16/16 on 2026-12-14 13:38 (1f29aed).
 - Known **app bugs** (reported KNOWN_BUG, not FAILED): #10 language switch after English cold start (PROF-02);
   #11/#12 View Parcel & milestone pill use discounted total (CART-13/14); #13 price sort by MRP (LIST-01 price);
-  #14 price filter by MRP (LIST-02 price). #13/#14 are data-dependent and can pass on some days.
+  #14 price filter by MRP (LIST-02 price); #15 `/order-details` link without an id crashes the app (ENG-03). #13/#14 are data-dependent and can pass on some days.
 - CART-05 seeds its coupon on staging; skips until `NAVO_SEED_INTERNAL_KEY` is set (device-checked: skips cleanly).
 - Blocked on fixtures: account without address (CART-04), order confirmation
   (CART-07), banner (HOME-05), visual search (SRCH-05), offers sheet (CART-02), exchange (ORD-03), ratings (ENG-01/02).
 - Open housekeeping: email report never sends (`email.password` unset).
-- **Staging outage (2026-12-14 ~14:45):** the cart page never loads — `GET /v1/transaction/intent/fetch/bi/<id>` returns
-  HTTP 500 `column s.phone does not exist` (backend `getSellerDetailsBatchSalesCRM` in `src/lib/sqlUtil.ts` selects
-  `shop.phone`, reached from the cart's GST refresh). Every cart test fails "Cart did not open within 75s". Backend
-  team must fix staging; regression run stopped after 17 tests. Smoke at 13:38 still opened the cart.
+- Open question: TV's category toggle changes only TV's feed, not Home's saved choice. Intended, or a bug?
+- Skipping on this account/build: low-order sheet (CART-06 ×2), TV filter icon (TV-01 filters).
 
 ## Framework improvement plan (2026-12-14 review) — state per item
 
@@ -208,6 +216,10 @@ contradictions; keep the file under ~200 lines.
 
 ## Status log
 
+- 2026-12-15 — P1+P2 case-audit tests (36 new methods) device-checked; app bug #15 found. Fixed: Appium call and
+  server-start timeouts, leftover Custom Tab, rating sheet over web pages/empty cart, first-row order status lookup,
+  bucket chip judged by reload instead of different names, pill "FREE DELIVERY", delivery-hint rows in both bills.
+- 2026-12-14 — Staging cart outage (`column s.phone does not exist`, HTTP 500) lasted ~14:45–16:14; fixed by backend.
 - 2026-12-14 — Screen recording on failure (`ScreenRecorder`) and logcat evidence fixed (adb from test start, app pids
   incl. restarted ones, Appium lines dropped); unit 118/118; both device-checked. Regression stopped: staging cart API
   500 `column s.phone does not exist`.

@@ -44,7 +44,7 @@ public class MilestonesTest {
 	@Test
 	public void pillCopyMatchesWhatTheDeviceShowed() {
 		// Seen on device: ₹4,140 cart and ₹19,020 cart.
-		assertEquals(Milestones.pillTitle(rs(4_140)), "Unlock Free Delivery");
+		assertEquals(Milestones.pillTitle(rs(4_140)), "Unlock FREE DELIVERY");
 		assertEquals(Milestones.pillSubtitle(rs(4_140)), "Shop for ₹2,860 more");
 		assertEquals(Milestones.pillTitle(rs(19_020)), "Unlock extra ₹400 OFF");
 		assertEquals(Milestones.pillSubtitle(rs(19_020)), "Shop for ₹5,980 more");

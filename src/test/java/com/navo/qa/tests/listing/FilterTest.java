@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import org.testng.SkipException;
@@ -25,6 +26,7 @@ import com.navo.qa.screens.HomeScreen;
 import com.navo.qa.screens.ProductListingScreen;
 import com.navo.qa.screens.ProductListingScreen.Card;
 import com.navo.qa.screens.ProductListingScreen.FilterType;
+import com.navo.qa.screens.ProductListingScreen.SortOption;
 import com.navo.qa.screens.ProductScreen;
 import com.navo.qa.tests.BaseTest;
 
@@ -191,6 +193,68 @@ public class FilterTest extends BaseTest {
 			assertTrue(listing.showsEmptyState(), combined + "no products, so the empty state shows");
 		}
 		clearAndAssertRestored(listing, original, where);
+	}
+
+	/**
+	 * The filter sheet's Clear All sends {@code sort = null} ({@code FilterBottomDialogSheetFragment.kt:60-68}), but
+	 * both listings copy only tag and price from that request ({@code NewCollectionFragment.kt:900-944},
+	 * {@code NewProductFragment.kt:975-1010}): the sort, its dot and the sort sheet's radio follow
+	 * {@code dummyRequest.sort}, set only by the sort sheet. So Clear All clears the filters and keeps the sort. Price
+	 * low to high is used because its order differs from the default on the first screen; the cards after Clear All must
+	 * equal the sorted list read before filtering.
+	 */
+	@Test(groups = { "regression" }, description = "LIST-03: after sort then filter, Clear All clears the filter and keeps the sort")
+	public void clearAllKeepsSort() {
+		Page page = Page.COLLECTION;
+		SortOption sort = SortOption.PRICE_LOW_TO_HIGH;
+		ProductListingScreen listing = page.open();
+		String where = page.label + " '" + listing.title() + "' / " + sort + ": ";
+		assertTrue(listing.hasProducts(), where + "listing shows products");
+		List<String> defaultOrder = listing.settledCards();
+
+		listing.applySort(sort, defaultOrder);
+		assertTrue(listing.showsSortApplied(), where + "sort-applied dot shown");
+		if (listing.settledCards().equals(defaultOrder)) {
+			throw new SkipException(where + "the sort left the first cards unchanged, so a kept sort cannot be told from"
+					+ " a reset one");
+		}
+		List<Card> sorted = readCards(listing, where + "sorted listing");
+		List<Card> original = sorted.subList(0, Math.min(ORIGINAL_CARDS, sorted.size()));
+
+		String price = chooseChip(listing.filterChips(FilterType.PRICE), FilterType.PRICE, sorted, where);
+		listing.applyFilters(List.of(price), listing.visibleCards());
+		assertTrue(listing.showsFilterApplied(), where + "'" + price + "': filter-applied dot shown");
+		assertTrue(listing.showsSortApplied(), where + "'" + price + "': sort-applied dot still shown");
+
+		listing.clearFilters(listing.visibleCards());
+		assertTrue(listing.filterAppliedGone(), where + "filter-applied dot gone after Clear All");
+		assertTrue(listing.showsSortApplied(), where + "sort-applied dot still shown after Clear All");
+		assertEquals(listing.selectedSort(), Optional.of(sort), where + "sort sheet still has the sort selected after Clear All");
+		assertTrue(listing.hasProducts(), where + "listing shows products after Clear All");
+		List<Card> after = listing.collectFromTop(original.size());
+		assertEquals(identities(after), identities(original),
+				where + "first " + original.size() + " cards after Clear All equal the sorted list (filter gone, sort kept)");
+	}
+
+	/**
+	 * The sheet's close icon only dismisses it ({@code FilterBottomDialogSheetFragment.kt:57-58}); the choice lives in
+	 * that sheet instance, and the listing creates a new sheet from its applied filters on each open
+	 * ({@code NewCollectionFragment.kt:1226-1242}). So a chip picked and closed with X changes nothing.
+	 */
+	@Test(groups = { "regression" }, description = "LIST-02: a chip picked in the filter sheet and closed with X is not applied")
+	public void closingFilterSheetDiscardsChoice() {
+		Page page = Page.COLLECTION;
+		ProductListingScreen listing = page.open();
+		String where = page.label + " '" + listing.title() + "': ";
+		assertTrue(listing.hasProducts(), where + "listing shows products");
+		assertTrue(listing.filterAppliedGone(), where + "no filter-applied dot before the sheet opens");
+		List<String> before = listing.settledCards();
+
+		String chip = listing.pickFilterChipAndClose();
+		where += "'" + chip + "' picked then closed: ";
+		assertFalse(listing.showsFilterApplied(), where + "no filter-applied dot");
+		assertEquals(listing.settledCards(), before, where + "same cards in the same order");
+		assertEquals(listing.selectedFilterChips(), List.of(), where + "sheet reopens with no chip selected");
 	}
 
 	/** Clear All: the dot goes, no chip stays selected and the first cards equal {@code original}. */

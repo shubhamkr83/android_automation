@@ -88,6 +88,10 @@ public class SellRegistrationScreen extends BaseScreen {
 	/** Taps Next while a required field is empty; true if the "enter required info" toast shows. */
 	public boolean nextShowsRequiredInfoToast() {
 		requireSellMode();
+		// A toast from an earlier tap still in the page source would answer for this one. Presence, not visibility:
+		// a toast node cannot be read once found (see ENTER_INFO_TOAST), so a visibility check calls it gone at once.
+		waitFor(Duration.ofSeconds(10)).withMessage("An earlier 'enter required info' toast is still shown")
+				.until(d -> d.findElements(ENTER_INFO_TOAST).isEmpty());
 		tap(NEXT);
 		return isPresentWithin(ENTER_INFO_TOAST, TOAST_TIMEOUT);
 	}
@@ -99,6 +103,11 @@ public class SellRegistrationScreen extends BaseScreen {
 			throw new IllegalStateException("Not the sell-on-Navo form (button reads '" + label
 					+ "', back row shown: " + isPresent(BACK_ROW) + "); not tapping it");
 		}
+	}
+
+	/** True while the registration form (shop name and Next) is shown, i.e. Next did not move on. */
+	public boolean isOnForm() {
+		return isShown(NEXT, Duration.ofSeconds(3)) && isPresent(RequiredField.SHOP.locator);
 	}
 
 	/** Taps Next with every required field filled; the app moves to the interests screen. */

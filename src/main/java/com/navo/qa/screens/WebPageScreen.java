@@ -12,13 +12,16 @@ import com.navo.qa.core.BaseScreen;
  *
  * <p>The WebView is found by class, not by its id {@code webView}: once Chromium exposes the page's accessibility
  * tree the WebView node loses its resource-id (seen on device, build 4.1.4, Dec 2026), so a fast page load hides the
- * id before the first poll. The loaded document shows as a nested WebView node whose text is the page title.
+ * id before the first poll. The loaded page shows as text nodes inside the WebView.
  */
 public class WebPageScreen extends BaseScreen {
 
 	private static final By WEB_VIEW = By.className("android.webkit.WebView");
-	/** The web document's root node: a WebView carrying the page title, exposed once the page has content. */
-	private static final By DOCUMENT = By.xpath("//android.webkit.WebView[string-length(@text) > 0]");
+	/**
+	 * The web document has content: some node inside the WebView carries text. Not the document's title: the FAQs
+	 * page lost its {@code <title>} on 2026-12-14 (document node text "", page fully rendered).
+	 */
+	private static final By DOCUMENT = By.xpath("//android.webkit.WebView//*[string-length(@text) > 0]");
 	/**
 	 * Chromium's error page: title "Webpage not available" and a body naming the net error ({@code net::ERR_...}). The
 	 * WebView still fires {@code onPageFinished}, so a load that failed looks finished without this check.
@@ -33,11 +36,17 @@ public class WebPageScreen extends BaseScreen {
 	}
 
 	/**
-	 * True once the page has finished loading (spinner gone, titled document shown) within {@code within}, and what
+	 * True once the page has finished loading (spinner gone, page content shown) within {@code within}, and what
 	 * loaded is not Chromium's error page.
 	 */
 	public boolean finishesLoading(Duration within) {
-		return isGoneWithin(PROGRESS, within) && isShown(DOCUMENT, within) && !isPresent(ERROR_PAGE);
+		boolean loaded = isGoneWithin(PROGRESS, within) && isShown(DOCUMENT, within);
+		// The in-app rating sheet can pop up over the page; while it shows, the page's nodes are hidden from the
+		// accessibility tree (seen on device 2026-12-14: FAQs loaded under the sheet). Dismiss it and look again.
+		if (!loaded && new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(1))) {
+			loaded = isGoneWithin(PROGRESS, within) && isShown(DOCUMENT, within);
+		}
+		return loaded && !isPresent(ERROR_PAGE);
 	}
 
 	/** Back to Settings. */

@@ -6,6 +6,7 @@ import java.util.List;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.ui.ExpectedConditions;
 
 import com.navo.qa.config.Config;
 import com.navo.qa.core.BaseScreen;
@@ -35,6 +36,12 @@ public class SearchScreen extends BaseScreen {
 	private static final By BUCKET_CHIP = children("chipGroup");
 	private static final By CHECKED_BUCKET_CHIP = By.xpath(
 			"//*[@resource-id='" + Config.get().appPackage() + ":id/chipGroup']/*[@checked='true']");
+	/** Recent-search card in the suggestions ({@code cardRecent}); hidden when there is no recent search. */
+	private static final By RECENT_CARD = id("cardRecent");
+	/** "Clear all" of the recent-search card: empties the device's search history ({@code SearchParentFragment.kt:272}). */
+	private static final By CLEAR_RECENT = id("tvClearRecent");
+	/** Label of any recent-search chip. */
+	private static final By ANY_RECENT_LABEL = descendant("cgRecentSearches", "tvRecentQuery");
 	/** Product name of a result card, to tell one result list from another. */
 	private static final By RESULT_NAME = descendant("rvResult", "mtProductName");
 
@@ -48,6 +55,22 @@ public class SearchScreen extends BaseScreen {
 	public SearchScreen search(String query) {
 		type(QUERY_FIELD, query);
 		return this;
+	}
+
+	/**
+	 * Types {@code query} and waits until the app has taken it: its debounced listener (1 s,
+	 * {@code SearchParentFragment} {@code DebouncingQueryTextListener}) hides the suggestions for any non-empty text,
+	 * whether or not the results page then fetches ({@code SearchResultFragment} fetches only above 2 characters).
+	 */
+	public SearchScreen searchAndWaitTaken(String query) {
+		search(query);
+		waitGone(SUGGESTIONS);
+		return this;
+	}
+
+	/** True if a result card shows within {@code within}; for checks that expect none. */
+	public boolean showsResultWithin(Duration within) {
+		return isShown(RESULT_IMAGE, within);
 	}
 
 	/** Text currently in the search box. */
@@ -72,6 +95,37 @@ public class SearchScreen extends BaseScreen {
 
 	public boolean hasRecentChip(String term) {
 		return isShown(recentChip(term), Duration.ofSeconds(10));
+	}
+
+	/**
+	 * Taps the remove icon ({@code ivRecentRemove}) of the recent chip for {@code term}; the app deletes the term and
+	 * rebuilds the chips ({@code SearchParentFragment.kt:298-301}). Fails if the chip is still shown 10 s later.
+	 */
+	public SearchScreen removeRecentChip(String term) {
+		tap(By.xpath("//*[@resource-id='" + Config.get().appPackage() + ":id/chipRecentRoot'][.//*[@resource-id='"
+				+ Config.get().appPackage() + ":id/tvRecentQuery' and @text=" + xpathLiteral(term) + "]]//*[@resource-id='"
+				+ Config.get().appPackage() + ":id/ivRecentRemove']"));
+		if (!isGoneWithin(recentChip(term), Duration.ofSeconds(10))) {
+			throw new IllegalStateException("Recent chip '" + term + "' still shown after tapping its remove icon");
+		}
+		return this;
+	}
+
+	/** Taps "Clear all" of the recent searches and waits for the recent card to hide (no recents left). */
+	public SearchScreen clearRecentSearches() {
+		tap(CLEAR_RECENT);
+		waitGone(RECENT_CARD);
+		return this;
+	}
+
+	/** True when no recent-search chip is shown. */
+	public boolean showsNoRecentChip() {
+		return isGoneWithin(ANY_RECENT_LABEL, Duration.ofSeconds(5));
+	}
+
+	/** True when the search box is shown within 5 s: the app is still on the search screen. */
+	public boolean isOpen() {
+		return isShown(SEARCH_VIEW, Duration.ofSeconds(5));
 	}
 
 	/**
@@ -114,28 +168,59 @@ public class SearchScreen extends BaseScreen {
 
 	/**
 	 * Taps the first unselected bucket chip on screen (skipping the app's "More" / "Less" toggles) and waits until it
-	 * shows as checked and the result cards on screen differ from before (the adapter is cleared and page 1 reloaded
-	 * for that bucket). Returns the chip's label; fails if there is no such chip or the results do not change.
+	 * shows as checked and the result grid has reloaded (the old cards gone, new ones shown: the adapter is cleared and
+	 * page 1 loaded for that bucket). Returns the chip's label; fails if there is no such chip or no reload.
 	 */
 	public String selectFirstBucketChip() {
-		visible(BUCKET_CHIP);
-		WebElement chip = all(BUCKET_CHIP).stream()
-				.filter(c -> c.isDisplayed() && !"true".equals(c.getAttribute("checked")))
-				.filter(c -> !"More".equals(c.getText()) && !"Less".equals(c.getText())).findFirst()
-				.orElseThrow(() -> new IllegalStateException("No unselected bucket chip above the results"));
+		WebElement chip = firstUncheckedBucketChip();
 		String label = chip.getText();
 		List<String> before = visibleResultNames();
+		WebElement firstCard = all(RESULT_NAME).stream().filter(WebElement::isDisplayed).findFirst()
+				.orElseThrow(() -> new IllegalStateException("No result card before selecting bucket chip '" + label + "'"));
 		log.info("Bucket chip '{}'; results before: {}", label, before);
 		chip.click();
-		By tapped = bucketChip(label);
-		waitFor(RELOAD_TIMEOUT).withMessage("Bucket chip '" + label + "' not shown as selected")
-				.until(d -> d.findElements(tapped).stream().anyMatch(c -> "true".equals(c.getAttribute("checked"))));
-		waitFor(RELOAD_TIMEOUT).withMessage("Results unchanged after selecting bucket chip '" + label + "'")
-				.until(d -> {
-					List<String> now = visibleResultNames();
-					return !now.isEmpty() && !now.equals(before);
-				});
+		waitChipChecked(label, true);
+		// The app clears the grid and loads page 1 for the bucket. The new cards can show the same products
+		// (seen on device 2026-12-15: 'Fancy Saree' for "saree"), so wait for the old cards to go, then new ones.
+		waitFor(RELOAD_TIMEOUT).withMessage("Results not reloaded after selecting bucket chip '" + label + "'")
+				.until(ExpectedConditions.stalenessOf(firstCard));
+		waitFor(RELOAD_TIMEOUT).withMessage("No results after selecting bucket chip '" + label + "'")
+				.until(d -> !visibleResultNames().isEmpty());
 		return label;
+	}
+
+	/**
+	 * Taps the first unselected bucket chip (not "More" / "Less") and waits until it shows as checked; unlike
+	 * {@link #selectFirstBucketChip()} it does not require the result cards to change. Returns the chip's label.
+	 */
+	public String checkFirstBucketChip() {
+		WebElement chip = firstUncheckedBucketChip();
+		String label = chip.getText();
+		chip.click();
+		waitChipChecked(label, true);
+		return label;
+	}
+
+	/** Taps the selected bucket chip {@code label} again and waits until it shows as unchecked (single selection). */
+	public SearchScreen uncheckBucketChip(String label) {
+		tap(bucketChip(label));
+		waitChipChecked(label, false);
+		return this;
+	}
+
+	private WebElement firstUncheckedBucketChip() {
+		visible(BUCKET_CHIP);
+		return all(BUCKET_CHIP).stream().filter(c -> c.isDisplayed() && !"true".equals(c.getAttribute("checked")))
+				.filter(c -> !"More".equals(c.getText()) && !"Less".equals(c.getText())).findFirst()
+				.orElseThrow(() -> new IllegalStateException("No unselected bucket chip above the results"));
+	}
+
+	private void waitChipChecked(String label, boolean checked) {
+		By chip = bucketChip(label);
+		waitFor(RELOAD_TIMEOUT)
+				.withMessage("Bucket chip '" + label + "' not shown as " + (checked ? "selected" : "unselected"))
+				.until(d -> d.findElements(chip).stream()
+						.anyMatch(c -> String.valueOf(checked).equals(c.getAttribute("checked"))));
 	}
 
 	/** Labels of the bucket chips currently checked (on screen). */

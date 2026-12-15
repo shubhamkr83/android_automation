@@ -4,8 +4,11 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Predicate;
 
 import org.openqa.selenium.By;
+import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebElement;
 
 import com.navo.qa.core.BaseScreen;
@@ -41,6 +44,20 @@ public class CartBar extends BaseScreen {
 	public BigDecimal parcelAmount() {
 		visible(PARCEL_LABEL);
 		return waitFor().until(d -> CartScreen.parseRupees(textOf(PARCEL_AMOUNT)).orElse(null));
+	}
+
+	/**
+	 * The "View Parcel" amount once it meets {@code condition} (e.g. differs from an earlier reading: the bar re-reads
+	 * the server cart when Home's view is recreated), or empty when it does not within {@code within}.
+	 */
+	public Optional<BigDecimal> parcelAmountWhen(Predicate<BigDecimal> condition, Duration within) {
+		visible(PARCEL_LABEL);
+		try {
+			return Optional.of(waitFor(within)
+					.until(d -> CartScreen.parseRupees(textOf(PARCEL_AMOUNT)).filter(condition).orElse(null)));
+		} catch (TimeoutException e) {
+			return Optional.empty();
+		}
 	}
 
 	/** True when the milestone pill (left of View Parcel) shows. */

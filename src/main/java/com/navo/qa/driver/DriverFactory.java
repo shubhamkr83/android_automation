@@ -13,6 +13,7 @@ import org.apache.logging.log4j.Logger;
 import com.navo.qa.config.Config;
 import com.navo.qa.config.Platform;
 
+import io.appium.java_client.AppiumClientConfig;
 import io.appium.java_client.android.AndroidDriver;
 import io.appium.java_client.android.options.UiAutomator2Options;
 
@@ -74,7 +75,11 @@ public final class DriverFactory {
 	private static AndroidDriver createLocal(Config cfg) {
 		URL url = AppiumServer.url();
 		log.info("Connecting to local Appium at {}", url);
-		return new AndroidDriver(url, localOptions(cfg));
+		// Bound every Appium call: when the phone drops off USB a command can otherwise hang for hours (seen
+		// 2026-12-14: one element/value call hung 2 h 20 min). Session start installs helper apps, so allow minutes.
+		Duration readTimeout = Duration.ofSeconds(cfg.getInt("appium.read.timeout.seconds", 300));
+		return new AndroidDriver(AppiumClientConfig.defaultConfig().baseUrl(url).readTimeout(readTimeout),
+				localOptions(cfg));
 	}
 
 	private static AndroidDriver createBrowserStack() {

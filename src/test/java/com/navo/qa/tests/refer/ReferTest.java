@@ -22,6 +22,7 @@ public class ReferTest extends BaseTest {
 	private static final String NINE_DIGITS = "900000000";
 	/** Dummy number; it is only typed, never sent. */
 	private static final String VALID_NUMBER = "9000000001";
+	private static final String LEADING_ZERO = "0123456789";
 
 	/**
 	 * Opened through the deep link: Profile's {@code ivRefer} is hidden in the layout. Send is enabled in the layout
@@ -40,6 +41,42 @@ public class ReferTest extends BaseTest {
 		refer.enterPhone(VALID_NUMBER);
 		assertEquals(refer.phoneText(), VALID_NUMBER, "Ten digits typed");
 		assertTrue(refer.isSendEnabled(), "Invite enabled for a valid 10-digit number");
+	}
+
+	/**
+	 * Send is re-evaluated on every change: enabled only for exactly 10 digits whose first digit is 1-9
+	 * ({@code ReferEarnFragment.kt:231-234}). A leading 0 keeps it disabled, and emptying a valid number disables it
+	 * again. Send is never tapped.
+	 */
+	@Test(groups = "regression", description = "REF-02: a number starting with 0, or a cleared one, keeps Invite disabled")
+	public void sendDisabledForLeadingZeroAndCleared() {
+		LoginFlow.ensureLoggedIn().waitLoaded();
+		AppControl.openDeepLink("https://bizup.app/refer-earn");
+		ReferScreen refer = new ReferScreen().waitLoaded();
+
+		refer.enterPhone(LEADING_ZERO);
+		assertEquals(refer.phoneText(), LEADING_ZERO, "Ten digits starting with 0 typed");
+		assertFalse(refer.isSendEnabled(), "Invite disabled for a number starting with 0");
+
+		refer.enterPhone(VALID_NUMBER);
+		assertTrue(refer.isSendEnabled(), "Invite enabled for a valid 10-digit number");
+		refer.clearPhone();
+		assertFalse(refer.isSendEnabled(), "Invite disabled again after the number is cleared");
+	}
+
+	/**
+	 * The input caps at 10 characters ({@code maxLength="10"}, {@code fragment_refer_earn.xml:262}): an 11th digit is
+	 * dropped and the 10 kept still enable Invite. Send is never tapped.
+	 */
+	@Test(groups = "regression", description = "REF-02: an 11th digit is not accepted; the first 10 stay")
+	public void eleventhDigitNotAccepted() {
+		LoginFlow.ensureLoggedIn().waitLoaded();
+		AppControl.openDeepLink("https://bizup.app/refer-earn");
+		ReferScreen refer = new ReferScreen().waitLoaded();
+
+		refer.enterPhone(VALID_NUMBER + "1");
+		assertEquals(refer.phoneText(), VALID_NUMBER, "Only the first 10 of 11 typed digits kept");
+		assertTrue(refer.isSendEnabled(), "Invite enabled for the 10 digits kept");
 	}
 
 	/**

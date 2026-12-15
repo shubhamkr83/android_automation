@@ -58,8 +58,9 @@ public class PaymentDetailsScreen extends BaseScreen {
 	private static final By BILL_AMOUNT = id("tvBillAmount");
 	private static final String BILL_AMOUNT_LABEL = "Bill Details";
 	/** Expanded bill: one row container per line (label view without id, value view last). */
-	private static final By BILL_SECTION = id("billExpandableSection");
-	private static final By BILL_LINES = children("billExpandableSection");
+	private static final String BILL_SECTION_ID = "billExpandableSection";
+	private static final By BILL_SECTION = id(BILL_SECTION_ID);
+	private static final By BILL_LINES = children(BILL_SECTION_ID);
 	private static final By LINE_TEXTS = By.className("android.widget.TextView");
 	/** Row containers whose line is not an adjustment; every other shown row adds by its sign. */
 	private static final Map<String, Bill.Role> LINE_ROLES = Map.of("rowTotalPrice", Bill.Role.ITEMS_TOTAL,
@@ -96,6 +97,9 @@ public class PaymentDetailsScreen extends BaseScreen {
 		}
 		List<Bill.Row> rows = new ArrayList<>();
 		for (WebElement line : all(BILL_LINES)) {
+			if (line.getAttribute("resource-id").endsWith(":id/tvDeliveryHint")) {
+				continue; // "Free above ₹7,000 (Unlock by adding ₹X more)" under Delivery: not an amount line
+			}
 			List<WebElement> texts = line.findElements(LINE_TEXTS);
 			if (texts.isEmpty()) {
 				continue; // divider
@@ -122,6 +126,25 @@ public class PaymentDetailsScreen extends BaseScreen {
 	private Optional<BigDecimal> shownAmount(By locator) {
 		return all(locator).stream().filter(WebElement::isDisplayed).findFirst()
 				.map(e -> BillMath.signedAmount(e.getText()));
+	}
+
+	/** Delivery row value ("₹749" or "FREE"; the row is always shown), PaymentDetailsFragment.updateBillUI. */
+	private static final By DELIVERY_FEE = descendant("rowDelivery", "tvDeliveryFreeLabel");
+	/**
+	 * Free-delivery hint under the Delivery row (payment_details_fragment.xml:434, rule FreeDeliveryHint, set by
+	 * PaymentDetailsFragment.kt:686-691); GONE when it should not show.
+	 */
+	private static final By DELIVERY_HINT = descendant(BILL_SECTION_ID, "tvDeliveryHint");
+
+	/**
+	 * The bill's Delivery value (FREE = 0) and the free-delivery hint under it (empty when hidden), in the same shape as
+	 * the cart's. Call after {@link #bill()} (the expanded card is then on screen).
+	 */
+	public CartScreen.Delivery delivery() {
+		Optional<BigDecimal> fee = Optional.of(BillMath.signedAmount(textOf(DELIVERY_FEE)));
+		Optional<String> hint = all(DELIVERY_HINT).stream().findFirst().map(e -> e.getText().trim())
+				.filter(t -> !t.isEmpty());
+		return new CartScreen.Delivery(fee, hint);
 	}
 
 	/** "Edit items" opens the cart again. */

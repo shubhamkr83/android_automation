@@ -2,6 +2,7 @@ package com.navo.qa.screens;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import org.openqa.selenium.By;
@@ -11,8 +12,8 @@ import org.openqa.selenium.WebElement;
 import com.navo.qa.core.BaseScreen;
 
 /**
- * Neha chat ({@code ChatFragment}, {@code chat_bot}). Read-only: never sends a message. Back opens the close-chat
- * confirm dialog ({@code dialog_neha_confirm}).
+ * Neha chat ({@code ChatFragment}, {@code chat_bot}). Sends only canned keywords answered locally. Back opens the
+ * close-chat confirm dialog ({@code dialog_neha_confirm}).
  */
 public class ChatScreen extends BaseScreen {
 
@@ -27,6 +28,11 @@ public class ChatScreen extends BaseScreen {
 	private static final By CLOSE_DIALOG_TITLE = id("tvDialogTitle");
 	/** Positive button of the Neha confirm dialog (both "close chat" and "new chat"). */
 	private static final By CLOSE_CONFIRM = id("btnDialogPositive");
+	/**
+	 * Negative button of the Neha confirm dialog: "No" on close chat, "Cancel" on new chat. It only dismisses the dialog
+	 * ({@code ChatFragment.kt:239}).
+	 */
+	private static final By DIALOG_NEGATIVE = id("btnDialogNegative");
 
 	private static final By MESSAGE_INPUT = id("messageInput");
 	private static final By SEND = id("sendButton");
@@ -41,10 +47,12 @@ public class ChatScreen extends BaseScreen {
 	/** Text of a user or bot bubble ({@code item_user_message} and {@code item_bot_message} share this id). */
 	private static final By BUBBLE_TEXT = id("textMessage");
 	/**
-	 * Keywords {@code ChatSampleResponder} answers locally in debug builds. Anything else goes to the chatbot backend
-	 * (logged server-side), so it is never sent from a test.
+	 * Keywords {@code ChatSampleResponder} answers locally in debug builds ({@code ChatSampleResponder.kt:48-69}; it
+	 * lower-cases the text first, so any letter case is local too). Anything else goes to the chatbot backend (logged
+	 * server-side), so it is never sent from a test.
 	 */
-	private static final Set<String> CANNED_KEYWORDS = Set.of("offer", "refer", "expert", "trust", "video", "collection", "reorder");
+	private static final Set<String> CANNED_KEYWORDS = Set.of("offer", "coupon", "chhoot", "refer", "expert", "trust",
+			"video", "collection", "reorder", "setting", "profile");
 
 	/** Link card ({@code item_chat_navigate}): the whole row opens the CTA link through {@code ChatLinkRouter}. */
 	private static final By LINK_CARD = id("navRow");
@@ -63,6 +71,18 @@ public class ChatScreen extends BaseScreen {
 	/** Local reply of {@code ChatViewModel.requestCallback()} ("Theek hai! Hamare expert aapko jaldi call karenge."). */
 	private static final By CALLBACK_REPLY = textContains("aapko jaldi call");
 	private static final Duration REPLY_TIMEOUT = Duration.ofSeconds(20);
+
+	/**
+	 * Text of a user bubble only: in {@code item_user_message} {@code textMessage} is a direct child of {@code bubble};
+	 * in {@code item_bot_message} it sits one id-less LinearLayout deeper (item_bot_message.xml:12-39).
+	 */
+	private static final By USER_BUBBLE_TEXT = child("bubble", "textMessage");
+	/**
+	 * Quick-reply chips: id-less TextViews ({@code item_chat_suggestion}) in the horizontal {@code suggestionsBar}
+	 * ({@code ChatSuggestionAdapter}); only the chips scrolled into view are listed.
+	 */
+	private static final By SUGGESTIONS_BAR = id("suggestionsBar");
+	private static final By SUGGESTION_CHIPS = children("suggestionsBar");
 
 	/** Header back arrow: opens the same close-chat confirm dialog as the system Back. */
 	private static final By BACK_BUTTON = id("backButton");
@@ -130,6 +150,33 @@ public class ChatScreen extends BaseScreen {
 		return new HomeScreen().waitLoaded();
 	}
 
+	/**
+	 * Back (keyboard hidden first, or Back would only close it), then "No" on the close-chat dialog; waits until the
+	 * dialog is gone. The chat stays open ({@code ChatFragment.kt:436-450}).
+	 */
+	public ChatScreen answerNoToClose() {
+		hideKeyboard();
+		back();
+		visible(CLOSE_DIALOG_TITLE);
+		tap(DIALOG_NEGATIVE);
+		waitGone(DIALOG_NEGATIVE);
+		return this;
+	}
+
+	/** New chat, then "Cancel" on its confirm dialog; waits until the dialog is gone ({@code ChatFragment.kt:295-308}). */
+	public ChatScreen cancelNewChat() {
+		tap(NEW_CHAT);
+		visible(CLOSE_DIALOG_TITLE);
+		tap(DIALOG_NEGATIVE);
+		waitGone(DIALOG_NEGATIVE);
+		return this;
+	}
+
+	/** True while the chat list shows and no Neha confirm dialog is open. */
+	public boolean isOpenWithoutDialog() {
+		return isShown(MESSAGES, Duration.ofSeconds(5)) && !isPresent(DIALOG_NEGATIVE);
+	}
+
 	private void confirmClose() {
 		visible(CLOSE_DIALOG_TITLE);
 		tap(CLOSE_CONFIRM);
@@ -151,7 +198,7 @@ public class ChatScreen extends BaseScreen {
 	 * ("Message likhein…" on 4.1.4).
 	 */
 	public void sendCannedKeyword(String keyword) {
-		if (!CANNED_KEYWORDS.contains(keyword)) {
+		if (!CANNED_KEYWORDS.contains(keyword.toLowerCase(Locale.ROOT))) {
 			throw new IllegalArgumentException("Not a canned keyword: " + keyword + " (allowed: " + CANNED_KEYWORDS + ")");
 		}
 		type(MESSAGE_INPUT, keyword);
@@ -175,6 +222,33 @@ public class ChatScreen extends BaseScreen {
 	public ReferScreen openReferLinkCard() {
 		lastOf(LINK_CARD).click();
 		return new ReferScreen().waitLoaded();
+	}
+
+	/** Taps the newest link card (CTA {@code https://bizup.app/my-profile/settings} for "setting") and waits for Settings. */
+	public SettingsScreen openSettingsLinkCard() {
+		lastOf(LINK_CARD).click();
+		return new SettingsScreen().waitLoaded();
+	}
+
+	/** Taps the newest link card (CTA {@code https://bizup.app/my-profile} for "profile") and waits for Profile. */
+	public ProfileScreen openProfileLinkCard() {
+		lastOf(LINK_CARD).click();
+		return new ProfileScreen().waitLoaded();
+	}
+
+	/** Bot blocks on screen whose title ({@code tvBlockTitle}) is exactly {@code title}, e.g. "Aaj ke offers". */
+	public int blockCount(String title) {
+		return (int) all(BOT_BLOCK).stream().filter(e -> title.equals(e.getText())).count();
+	}
+
+	/** Waits up to {@code within} for more than {@code before} blocks titled {@code title}; false if none appears. */
+	public boolean waitForBlockAbove(String title, int before, Duration within) {
+		try {
+			waitFor(within).until(d -> blockCount(title) > before);
+			return true;
+		} catch (TimeoutException e) {
+			return false;
+		}
 	}
 
 	private WebElement lastOf(By locator) {
@@ -234,6 +308,62 @@ public class ChatScreen extends BaseScreen {
 			waitFor(within).until(d -> botReplyCount() > before);
 			return true;
 		} catch (org.openqa.selenium.TimeoutException e) {
+			return false;
+		}
+	}
+
+	/** True once a bubble (user or bot) whose whole text is {@code text} shows within {@code within}. */
+	public boolean showsBubble(String text, Duration within) {
+		try {
+			waitFor(within).until(d -> d.findElements(BUBBLE_TEXT).stream().anyMatch(e -> text.equals(e.getText())));
+			return true;
+		} catch (TimeoutException e) {
+			return false;
+		}
+	}
+
+	/** Texts of the user and bot bubbles on screen, for failure messages. */
+	public List<String> bubbleTexts() {
+		return all(BUBBLE_TEXT).stream().map(WebElement::getText).toList();
+	}
+
+	/** Labels of the quick-reply chips in view, left to right. Waits until the bar shows at least one chip. */
+	public List<String> suggestionChips() {
+		visible(SUGGESTIONS_BAR);
+		waitFor().withMessage("No quick-reply chip in the suggestions bar").until(d -> !all(SUGGESTION_CHIPS).isEmpty());
+		return all(SUGGESTION_CHIPS).stream().map(WebElement::getText).toList();
+	}
+
+	/** User bubbles on screen; count before sending, so {@link #waitForUserBubbleAbove} only sees new ones. */
+	public int userBubbleCount() {
+		return all(USER_BUBBLE_TEXT).size();
+	}
+
+	/**
+	 * Replaces the input with {@code text} and taps Send. Only for input the app must turn away: blank or
+	 * whitespace-only ({@code ChatFragment.kt:311-314} sends nothing then), so no text can reach the chatbot backend.
+	 */
+	public void tapSendWithBlankInput(String text) {
+		if (!text.isBlank()) {
+			throw new IllegalArgumentException("Only blank input may be sent this way, got '" + text + "'");
+		}
+		if (text.isEmpty()) {
+			visible(MESSAGE_INPUT).clear();
+		} else {
+			type(MESSAGE_INPUT, text);
+		}
+		tap(SEND);
+	}
+
+	/**
+	 * Waits up to {@code within} for more than {@code before} user bubbles; false if none appears in that window. A sent
+	 * message is added to the list synchronously on Send ({@code ChatViewModel.kt:117-121}), so a short window is enough.
+	 */
+	public boolean waitForUserBubbleAbove(int before, Duration within) {
+		try {
+			waitFor(within).until(d -> userBubbleCount() > before);
+			return true;
+		} catch (TimeoutException e) {
 			return false;
 		}
 	}

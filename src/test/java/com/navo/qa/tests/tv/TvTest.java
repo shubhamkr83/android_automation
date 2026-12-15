@@ -2,6 +2,7 @@ package com.navo.qa.tests.tv;
 
 import static org.testng.Assert.assertTrue;
 
+import org.testng.SkipException;
 import org.testng.annotations.Test;
 
 import com.navo.qa.core.AppControl;
@@ -28,6 +29,22 @@ public class TvTest extends BaseTest {
 
 		tv.backFromProduct();
 		assertTrue(tv.leave().isShown(), "Bottom bar back after leaving TV");
+	}
+
+	/** TV-01: the filter icon over the video opens the Filters sheet; its close icon returns to the video. */
+	@Test(groups = "regression", description = "TV-01: the filter icon opens the Filters sheet, close returns to TV")
+	public void filterIconOpensFilterSheet() {
+		BottomNav nav = LoginFlow.ensureLoggedIn().bottomNav();
+		if (!nav.visibleTabs().contains(Tab.TV)) {
+			throw new SkipException("TV tab hidden for this account (needs an india-zone account)");
+		}
+		nav.open(Tab.TV);
+		TvScreen tv = new TvScreen().waitLoaded();
+		if (!tv.hasFiltersButton()) {
+			throw new SkipException("No filter icon over the video (TV, mbProduct)");
+		}
+		assertTrue(tv.openFilters(), "Filter icon opened the Filters sheet with its list");
+		assertTrue(tv.closeFilters(), "Closing the Filters sheet returned to the video");
 	}
 
 	/** Read only: never taps an event's Join (external live link) or Register (notification permission). */

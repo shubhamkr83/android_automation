@@ -1,8 +1,10 @@
 package com.navo.qa.tests.search;
 
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
+import java.time.Duration;
 import java.util.List;
 
 import org.testng.annotations.Test;
@@ -27,6 +29,63 @@ public class SearchTest extends BaseTest {
 
 		ProductScreen product = search.openFirstResult();
 		assertTrue(product.hasBuyBar(), "Product page bottom bar (Add / cart / out of stock)");
+	}
+
+	/**
+	 * The results page fetches only when the trimmed query is longer than 2 characters
+	 * ({@code SearchResultFragment.kt:372-374}); the app has no "type more" message and no "no results" view, so a short
+	 * query just shows no card. The 2-character query is typed first, on an empty results list, and given as long as a
+	 * real search takes to show (SRCH-01) after the app has taken it. Typing it adds "sa" to the device's recent
+	 * searches.
+	 */
+	@Test(groups = "regression", description = "SRCH-01: a 2-character query fetches nothing; a longer one shows results")
+	public void shortQueryFetchesNothing() {
+		SearchScreen search = LoginFlow.ensureLoggedIn().waitLoaded().openSearch().searchAndWaitTaken("sa");
+		assertFalse(search.showsResultWithin(Duration.ofSeconds(10)), "No result card for the 2-character query 'sa'");
+
+		search.search("saree");
+		assertTrue(search.hasResults(), "Results for 'saree' once the query is longer than 2 characters");
+	}
+
+	/**
+	 * The app has no "no results" view: an empty page only hides the spinner ({@code SearchResultFragment.kt:507-516}).
+	 * The query is nonsense letters, long enough to fetch (over 2 characters). Typing it adds it to recent searches.
+	 */
+	@Test(groups = "regression", description = "SRCH-01: a query that matches nothing shows no result card and the app stays on search")
+	public void nonsenseQueryShowsNoResults() {
+		String query = "qzxjvwqzkx";
+		SearchScreen search = LoginFlow.ensureLoggedIn().waitLoaded().openSearch().searchAndWaitTaken(query);
+		assertFalse(search.showsResultWithin(Duration.ofSeconds(20)), "No result card for '" + query + "'");
+		assertTrue(search.isOpen(), "Still on the search screen");
+		assertEquals(search.queryText(), query, "Search box keeps the query");
+	}
+
+	/**
+	 * A chip's remove icon deletes that term and "Clear all" deletes every term ({@code SearchParentFragment.kt:272-306}).
+	 * That history is device state other tests read ({@link #recentSearchChipRefillsQuery}), so 'saree' is searched
+	 * again at the end to leave a recent search behind.
+	 */
+	@Test(groups = "regression", description = "SRCH-02: a recent chip's remove icon removes that term; Clear all hides every recent search")
+	public void recentSearchesRemoveAndClear() {
+		SearchScreen search = LoginFlow.ensureLoggedIn().waitLoaded().openSearch();
+		for (String term : List.of("lehenga", "saree")) {
+			search.search(term);
+			assertTrue(search.hasResults(), "Results for '" + term + "'");
+			search.clearQuery();
+		}
+		assertTrue(search.hasRecentChip("lehenga"), "Recent chip 'lehenga'");
+		assertTrue(search.hasRecentChip("saree"), "Recent chip 'saree'");
+
+		search.removeRecentChip("lehenga"); // fails if the chip stays
+		assertTrue(search.hasRecentChip("saree"), "Recent chip 'saree' kept after removing 'lehenga'");
+
+		search.clearRecentSearches(); // fails if the recent card stays
+		assertTrue(search.showsNoRecentChip(), "No recent chip after Clear all");
+
+		search.search("saree");
+		assertTrue(search.hasResults(), "Results for 'saree' (re-seeding the recent searches)");
+		search.clearQuery();
+		assertTrue(search.hasRecentChip("saree"), "Recent chip 'saree' back after searching it again");
 	}
 
 	/**
@@ -58,9 +117,27 @@ public class SearchTest extends BaseTest {
 		SearchScreen search = LoginFlow.ensureLoggedIn().waitLoaded().openSearch().search("saree");
 		assertTrue(search.hasResults(), "Results for 'saree'");
 
-		String chip = search.selectFirstBucketChip(); // waits for the chip to be checked and the results to change
+		String chip = search.selectFirstBucketChip(); // waits for the chip to be checked and the results to reload
 		assertEquals(search.selectedBucketChips(), List.of(chip), "Only the tapped bucket chip is selected");
 		assertTrue(search.hasResults(), "Results shown for bucket '" + chip + "'");
+	}
+
+	/**
+	 * The bucket chips are a single-selection group that allows none ({@code search_result_fragment.xml} chipGroup), so
+	 * tapping the selected chip unchecks it. Reading {@code SearchResultFragment.kt:1077-1083} suggested the grid stays
+	 * empty (no {@code searchItem()} in the uncheck branch), but on device (2026-12-15) the results came back, so this
+	 * is a plain check, not a known bug.
+	 */
+	@Test(groups = "regression", description = "SRCH-03: unchecking the selected bucket chip leaves no chip selected and shows the results again")
+	public void uncheckingBucketChipRestoresResults() {
+		SearchScreen search = LoginFlow.ensureLoggedIn().waitLoaded().openSearch().search("saree");
+		assertTrue(search.hasResults(), "Results for 'saree'");
+		String chip = search.checkFirstBucketChip();
+		assertTrue(search.hasResults(), "Results for bucket '" + chip + "'");
+
+		search.uncheckBucketChip(chip); // fails if the chip stays checked
+		assertEquals(search.selectedBucketChips(), List.of(), "No bucket chip selected after unchecking '" + chip + "'");
+		assertTrue(search.hasResults(), "Results shown again after unchecking bucket chip '" + chip + "'");
 	}
 
 	/**

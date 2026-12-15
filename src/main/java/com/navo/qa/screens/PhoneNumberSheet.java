@@ -41,10 +41,7 @@ public class PhoneNumberSheet extends BaseScreen {
 		if (tenDigits == null || !tenDigits.matches("\\d{10}")) {
 			throw new IllegalArgumentException("Phone number must be exactly 10 digits");
 		}
-		tap(PHONE_FIELD);
-		for (char c : tenDigits.toCharArray()) {
-			driver.pressKey(new KeyEvent(AndroidKey.valueOf("DIGIT_" + c)));
-		}
+		typeDigits(tenDigits);
 		if (isGoneWithin(PHONE_FIELD, AUTO_SUBMIT_GRACE)) {
 			return;
 		}
@@ -56,5 +53,38 @@ public class PhoneNumberSheet extends BaseScreen {
 			}
 		}
 		waitGone(PHONE_FIELD);
+	}
+
+	/**
+	 * Types fewer than 10 digits key by key. Nothing is submitted: the 10th digit is what auto-submits, and Send is
+	 * enabled only from 10 digits ({@code PhoneNumberBottomSheetFragment.kt:164}, {@code android:enabled="false"} in
+	 * {@code phone_number_bottom_sheet}).
+	 */
+	public PhoneNumberSheet typePartialNumber(String digits) {
+		if (digits == null || !digits.matches("\\d{1,9}")) {
+			throw new IllegalArgumentException("A partial number must be 1 to 9 digits");
+		}
+		typeDigits(digits);
+		return this;
+	}
+
+	private void typeDigits(String digits) {
+		tap(PHONE_FIELD);
+		for (char c : digits.toCharArray()) {
+			driver.pressKey(new KeyEvent(AndroidKey.valueOf("DIGIT_" + c)));
+		}
+	}
+
+	public boolean isSendEnabled() {
+		return visible(SEND).isEnabled();
+	}
+
+	/** Digits in the phone field; the app inserts a space after the fifth digit. */
+	public String enteredDigits() {
+		return textOf(PHONE_FIELD).replaceAll("\\D", "");
+	}
+
+	public boolean isShown(Duration within) {
+		return isShown(PHONE_FIELD, within);
 	}
 }

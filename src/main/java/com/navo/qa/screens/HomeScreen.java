@@ -1,22 +1,14 @@
 package com.navo.qa.screens;
 
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
-import java.util.Arrays;
 import java.util.Optional;
-
-import javax.imageio.ImageIO;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.Dimension;
-import org.openqa.selenium.OutputType;
 import org.openqa.selenium.Rectangle;
 import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebElement;
@@ -25,7 +17,6 @@ import org.openqa.selenium.support.ui.ExpectedConditions;
 import com.navo.qa.core.AppControl;
 import com.navo.qa.core.BaseScreen;
 import com.navo.qa.core.Waits;
-import com.navo.qa.core.Pixels;
 
 /** Home tab ({@code HomePageFragment} inside {@code MainActivity}). */
 public class HomeScreen extends BaseScreen {
@@ -62,12 +53,6 @@ public class HomeScreen extends BaseScreen {
 			this.label = id(labelId);
 		}
 	}
-
-	/**
-	 * Minimum brightness gap (0-255) between the selected label and the others: the selected pill is #2D2D2E with
-	 * white text, the others #EFF1F5 with near-black text.
-	 */
-	private static final double SELECTED_MARGIN = 40;
 
 	public HomeScreen waitLoaded() {
 		visible(FEED);
@@ -167,49 +152,40 @@ public class HomeScreen extends BaseScreen {
 		throw new IllegalStateException("Rating sheet kept covering Home");
 	}
 
-	/** The toggle that looks selected, or empty if none clearly does. */
+	/** The toggle that looks selected, or empty if none clearly does ({@link CategoryToggles#selected()}). */
 	public Optional<Category> selectedCategory() {
 		showToggles(SAREE_BUTTON);
-		// One full screenshot, cropped to each whole pill. Per-element screenshots of the small labels came back
-		// almost white on device (~249 for all three), so they could not tell the pills apart.
-		BufferedImage screen = screenshot();
-		Category[] all = Category.values();
-		double[] luminance = new double[all.length];
-		for (int i = 0; i < all.length; i++) {
-			luminance[i] = Pixels.meanLuminance(crop(screen, visible(all[i].button).getRect()));
-		}
-		int darkest = Pixels.darkestIndex(luminance, SELECTED_MARGIN);
-		log.info("Category pill brightness {} -> {}", Arrays.toString(luminance), darkest);
-		return darkest < 0 ? Optional.empty() : Optional.of(all[darkest]);
-	}
-
-	private BufferedImage screenshot() {
-		try {
-			return ImageIO.read(new ByteArrayInputStream(driver.getScreenshotAs(OutputType.BYTES)));
-		} catch (IOException e) {
-			throw new UncheckedIOException(e);
-		}
-	}
-
-	private static BufferedImage crop(BufferedImage image, Rectangle r) {
-		int x = Math.max(0, r.x), y = Math.max(0, r.y);
-		int w = Math.min(r.width, image.getWidth() - x), h = Math.min(r.height, image.getHeight() - y);
-		return image.getSubimage(x, y, w, h);
+		return new CategoryToggles().selected();
 	}
 
 	/** Polls until {@code category} looks selected; fails with a timeout naming it. */
 	public HomeScreen waitCategorySelected(Category category, Duration within) {
-		waitFor(within).withMessage(category + " not shown as selected")
-				.until(d -> selectedCategory().filter(category::equals).isPresent());
+		showToggles(SAREE_BUTTON);
+		new CategoryToggles().waitSelected(category, within);
 		return this;
 	}
 
 	/** Taps the category (a no-op in the app if it is already selected) and waits until it shows as selected. */
 	public HomeScreen selectCategory(Category category) {
 		showToggles(category.button);
-		tap(category.button);
-		waitFor().until(d -> selectedCategory().filter(category::equals).isPresent());
+		new CategoryToggles().select(category);
 		return this;
+	}
+
+	// ---- Header name: address form (HomePageFragmentListeners.kt:123-131) ----
+
+	/** Shop owner's name in the header; tapping it opens the address form ({@code AddressFormDialogFragment}). */
+	private static final By HEADER_NAME = id("tvName");
+
+	public String headerName() {
+		return textOf(HEADER_NAME);
+	}
+
+	/** Taps the header name and returns the address form (either of its steps; see {@link AddressFormDialog}). */
+	public AddressFormDialog openAddressForm() {
+		new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(1));
+		tap(HEADER_NAME);
+		return new AddressFormDialog().waitOpened();
 	}
 
 	/**

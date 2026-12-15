@@ -1,6 +1,7 @@
 package com.navo.qa.tests.home;
 
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
 import java.time.Duration;
@@ -13,14 +14,17 @@ import org.testng.annotations.Test;
 
 import com.navo.qa.core.AppControl;
 import com.navo.qa.flows.LoginFlow;
+import com.navo.qa.screens.AddressFormDialog;
 import com.navo.qa.screens.BottomNav;
 import com.navo.qa.screens.BottomNav.Tab;
+import com.navo.qa.screens.CollectionsScreen;
 import com.navo.qa.screens.HomeScreen;
 import com.navo.qa.screens.HomeScreen.Category;
 import com.navo.qa.screens.ProductListingScreen;
 import com.navo.qa.screens.ProductScreen;
 import com.navo.qa.screens.ProfileScreen;
 import com.navo.qa.screens.SearchScreen;
+import com.navo.qa.screens.TvScreen;
 import com.navo.qa.screens.WalletScreen;
 import com.navo.qa.tests.BaseTest;
 
@@ -81,6 +85,71 @@ public class HomeTest extends BaseTest {
 		}
 		restoreSaree(home, null);
 		assertEquals(home.selectedCategory(), Optional.of(Category.SAREE), "Saree restored");
+	}
+
+	/**
+	 * Home saves the choice ({@code HomePageFragmentListeners.kt}: {@code userPreferences.suitableFor}); Collections
+	 * ({@code MyCollectionFragment.kt:70}) and TV ({@code VideoPageFragment.kt:224}) read it each time their tab opens.
+	 * Restores the original choice on Home at the end.
+	 */
+	@Test(groups = { "regression" }, description = "HOME-02: the category chosen on Home is preselected on Collections and TV")
+	public void categoryChoiceCarriesToCollectionsAndTv() {
+		HomeScreen home = LoginFlow.ensureLoggedIn().waitLoaded().waitFeedLoaded();
+		BottomNav nav = home.bottomNav();
+		List<Tab> tabs = nav.visibleTabs();
+		if (!tabs.contains(Tab.COLLECTION) || !tabs.contains(Tab.TV)) {
+			throw new SkipException("Collection or TV tab hidden (needs an india-zone account), tabs: " + tabs);
+		}
+		Category original = home.selectedCategory()
+				.orElseThrow(() -> new IllegalStateException("No category looks selected on Home"));
+		Category chosen = original == Category.KURTI ? Category.READYMADE : Category.KURTI;
+		Throwable primary = null;
+		try {
+			home.selectCategory(chosen);
+
+			nav.open(Tab.COLLECTION);
+			assertEquals(new CollectionsScreen().waitLoaded().categoryToggles().selected(), Optional.of(chosen),
+					"Collections preselects the Home choice");
+
+			nav.open(Tab.TV);
+			TvScreen tv = new TvScreen().waitLoaded();
+			assertEquals(tv.categoryToggles().selected(), Optional.of(chosen), "TV preselects the Home choice");
+			tv.leave();
+		} catch (Throwable t) {
+			primary = t;
+			throw t;
+		} finally {
+			restoreCategory(original, primary);
+		}
+	}
+
+	/** Back to Home (from any tab, TV included) and selects {@code original}; failures attach to {@code primary}. */
+	private static void restoreCategory(Category original, Throwable primary) {
+		try {
+			BottomNav nav = new BottomNav();
+			nav.ensureBarVisible();
+			nav.open(Tab.HOME);
+			new HomeScreen().waitLoaded().selectCategory(original);
+		} catch (RuntimeException restoreFailure) {
+			if (primary == null) {
+				throw restoreFailure;
+			}
+			primary.addSuppressed(restoreFailure);
+		}
+	}
+
+	/** Never taps Save ({@code btnSaveContinue}); the form is closed without saving. */
+	@Test(groups = { "regression" }, description = "HOME-07: the header name opens the address form; closing it returns Home unchanged")
+	public void headerNameOpensAddressForm() {
+		HomeScreen home = LoginFlow.ensureLoggedIn().waitLoaded();
+		String name = home.headerName();
+
+		AddressFormDialog form = home.openAddressForm();
+		assertTrue(form.isOpen(), "Address form open after tapping the header name");
+
+		home = form.closeToHome();
+		assertFalse(form.isOpen(), "Address form closed");
+		assertEquals(home.headerName(), name, "Header name unchanged after closing without saving");
 	}
 
 	/**

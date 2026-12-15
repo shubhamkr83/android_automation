@@ -128,6 +128,38 @@ public class CartScreen extends BaseScreen {
 	 * tapping when the account has no saved address, and fails if the address form opens anyway.
 	 */
 	public PaymentDetailsScreen proceedToPaymentDetails() {
+		By seen = tapPlaceOrder();
+		if (seen != PaymentDetailsScreen.LANDMARK) {
+			// Handled at most once, and it waits until the sheet is gone; after that only payment details may come.
+			new CartInterruptions().handleOnPlaceOrder(seen);
+		}
+		return new PaymentDetailsScreen().waitLoaded();
+	}
+
+	/**
+	 * Where the cart's "Place Order" stopped: the low-order sheet (left open, its "Pay ₹X" not tapped) or payment
+	 * details. Exactly one is present.
+	 */
+	public record PlaceOrderStop(Optional<LowOrderSheet> lowOrderSheet, Optional<PaymentDetailsScreen> paymentDetails) {
+	}
+
+	/**
+	 * Taps "Place Order" like {@link #proceedToPaymentDetails()} but stops at the low-order sheet when it shows, without
+	 * tapping anything on it. Fails on the address form.
+	 */
+	public PlaceOrderStop placeOrderStoppingAtLowOrderSheet() {
+		By seen = tapPlaceOrder();
+		if (seen == PaymentDetailsScreen.LANDMARK) {
+			return new PlaceOrderStop(Optional.empty(), Optional.of(new PaymentDetailsScreen().waitLoaded()));
+		}
+		if (seen != CartInterruptions.LOW_ORDER_CONTINUE) {
+			new CartInterruptions().handleOnPlaceOrder(seen); // address form: throws
+		}
+		return new PlaceOrderStop(Optional.of(new LowOrderSheet().waitLoaded()), Optional.empty());
+	}
+
+	/** Taps the cart's "Place Order" and returns what opened: payment details or one of {@code ON_PLACE_ORDER}. */
+	private By tapPlaceOrder() {
 		for (int i = 0; i < MAX_ITEM_PAGES && !isPresent(LANDMARK); i++) {
 			dragListBackward(LIST, 0.5); // e.g. after reading the bill
 		}
@@ -139,13 +171,8 @@ public class CartScreen extends BaseScreen {
 		tap(PLACE_ORDER);
 		By[] targets = Arrays.copyOf(CartInterruptions.ON_PLACE_ORDER, CartInterruptions.ON_PLACE_ORDER.length + 1);
 		targets[targets.length - 1] = PaymentDetailsScreen.LANDMARK;
-		By seen = waitForAny(Duration.ofSeconds(30), targets).orElseThrow(
+		return waitForAny(Duration.ofSeconds(30), targets).orElseThrow(
 				() -> new IllegalStateException("Neither payment details nor the low-order sheet opened"));
-		if (seen != PaymentDetailsScreen.LANDMARK) {
-			// Handled at most once, and it waits until the sheet is gone; after that only payment details may come.
-			new CartInterruptions().handleOnPlaceOrder(seen);
-		}
-		return new PaymentDetailsScreen().waitLoaded();
 	}
 
 	/**
@@ -198,8 +225,14 @@ public class CartScreen extends BaseScreen {
 	 */
 	public CartScreen removeAllItems() {
 		for (int removed = 0; removed < MAX_REMOVALS; removed++) {
-			By seen = waitForAny(Duration.ofSeconds(20), EMPTY_STATE, REMOVE_ITEM).orElseThrow(
+			By seen = waitForAny(Duration.ofSeconds(20), EMPTY_STATE, REMOVE_ITEM, SystemDialogs.RATING_NOT_NOW).orElseThrow(
 					() -> new IllegalStateException("Cart shows neither an item to remove nor the empty state"));
+			if (seen == SystemDialogs.RATING_NOT_NOW) {
+				// The rating sheet covered the empty cart on device (2026-12-15); clear it and look again.
+				new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(2));
+				removed--;
+				continue;
+			}
 			if (seen == EMPTY_STATE) {
 				return this;
 			}
@@ -350,10 +383,35 @@ public class CartScreen extends BaseScreen {
 			{ "tvGST", "tvGstText", Bill.Role.TAX },
 			// Labelled "Final Amount" by the app; tvFinalAmount / tvFinalAmountText are hidden in this build.
 			{ "tvTotalAmount", "tvTotalAmountText", Bill.Role.TOTAL } };
-	/** Rupee values in the bill that are not lines of it: the struck-through "was" delivery fee. */
-	private static final Set<String> BILL_NON_LINES = Set.of("tvDeliveryStrikeText");
+	/**
+	 * Rupee texts in the bill block that are not amount lines: the struck-out delivery fee, and the hint under a paid
+	 * Delivery row, 'Free above ₹7,000 (Unlock by adding ₹X more)' (app 2026-12-07, PriceDetailsViewHolder).
+	 */
+	private static final Set<String> BILL_NON_LINES = Set.of("tvDeliveryStrikeText", "tvDeliveryHint");
 	/** Every value view inside the bill block, to catch a line this class does not map. */
 	private static final By BILL_TEXTS = By.xpath("//*[@resource-id='" + rid(BILL_ID) + "']//*[@text!='']");
+
+	/** Value of the bill's Delivery row: "₹749" or "FREE" ({@code PriceDetailsViewHolder.bind}); GONE without a fee. */
+	private static final By DELIVERY_FEE = descendant(BILL_ID, "tvDeliveryText");
+	/** Free-delivery hint under a paid Delivery row ({@code PriceDetailsViewHolder.bindDeliveryHint}); GONE otherwise. */
+	private static final By DELIVERY_HINT = descendant(BILL_ID, "tvDeliveryHint");
+
+	/** The bill's Delivery value (FREE = 0; empty when the row is hidden) and the hint under it (empty when hidden). */
+	public record Delivery(Optional<BigDecimal> fee, Optional<String> hint) {
+	}
+
+	/**
+	 * The bill's Delivery row and free-delivery hint. Call right after {@link #bill()} (which brings the whole bill
+	 * block on screen) so both come from the same bill.
+	 */
+	public Delivery delivery() {
+		dragForwardUntilPresent(id(BILL_TOTAL_ID));
+		Optional<BigDecimal> fee = all(DELIVERY_FEE).stream().findFirst().map(WebElement::getText)
+				.map(BillMath::signedAmount);
+		Optional<String> hint = all(DELIVERY_HINT).stream().findFirst().map(e -> e.getText().trim())
+				.filter(t -> !t.isEmpty());
+		return new Delivery(fee, hint);
+	}
 
 	/** One item row as shown. */
 	public record ItemRow(String name, BigDecimal pricePerPiece, int piecesPerSet, int quantity,
@@ -493,15 +551,27 @@ public class CartScreen extends BaseScreen {
 
 	/** Qty dropdown of an item row: opens the "Select Quantity" sheet (one chip per orderable set count). */
 	private static final By ITEM_QTY_BUTTON = id("mbQty");
+	/**
+	 * Chips "1".."max" ({@code QuantityBottomSheetFragment.setUI}, max = {@code CartItemViewHolder} maxItem). They sit
+	 * in a single-line strip ({@code hsvChips}, quantity_bottomsheet_fragment.xml:43-60) of 57dp chips, wider than the
+	 * screen with 10 chips, so chips past its right edge are missing from the dump until the strip is dragged.
+	 */
 	private static final By QTY_OPTIONS = children("chipgroupQty");
+	private static final By QTY_STRIP = id("hsvChips");
+	private static final int MAX_CHIP_PAGES = 8;
 	/** The quantity sheet's own APPLY (sets the row's quantity) and close cross. */
 	private static final By QTY_APPLY = id("mbApply");
 	private static final By QTY_CLOSE = id("ivClose");
 	private static final Duration BILL_UPDATE_TIMEOUT = Duration.ofSeconds(60);
 
+	/** One chip of the quantity sheet: its set count and whether it is the selected (current) one. */
+	public record QuantityOption(int sets, boolean checked) {
+	}
+
 	/**
 	 * Raises the quantity of the first item row on the cart's first screen that can take more sets to the most the
-	 * sheet offers. Returns false (changing nothing) when no row on that screen can be raised.
+	 * sheet offers (its last chip, after dragging the strip to its end). Returns false (changing nothing) when no row on
+	 * that screen can be raised.
 	 */
 	public boolean raiseAQuantityToMax() {
 		toListTop();
@@ -514,20 +584,127 @@ public class CartScreen extends BaseScreen {
 			}
 			buttons.get(0).click();
 			visible(QTY_OPTIONS);
-			List<WebElement> options = all(QTY_OPTIONS);
-			WebElement max = options.get(options.size() - 1);
-			if (!"true".equals(max.getAttribute("checked"))) {
-				String sets = max.getText();
-				max.click();
+			List<QuantityOption> options = readQuantityOptions();
+			QuantityOption max = options.get(options.size() - 1);
+			if (!max.checked()) {
+				qtyChip(max.sets()).orElseThrow().click(); // the strip is at its end: the last chip is on screen
 				tap(QTY_APPLY);
 				waitGone(QTY_OPTIONS);
-				log.info("Raised a cart item to " + sets + " sets");
+				log.info("Raised a cart item to " + max.sets() + " sets");
 				return true;
 			}
 			tap(QTY_CLOSE);
 			waitGone(QTY_OPTIONS);
 		}
 		return false;
+	}
+
+	/**
+	 * Every option the first item row's quantity sheet offers, left to right, read without changing anything: the sheet
+	 * is closed with its cross. Call with the list at its top.
+	 */
+	public List<QuantityOption> firstItemQuantityOptions() {
+		openFirstItemQuantitySheet();
+		List<QuantityOption> options = readQuantityOptions();
+		tap(QTY_CLOSE);
+		waitGone(QTY_OPTIONS);
+		return options;
+	}
+
+	/**
+	 * Opens the quantity sheet of the first item row on screen that has a Qty button and picks {@code sets} with APPLY.
+	 * Returns false (closing the sheet, changing nothing) when the sheet offers no such option (item at its maximum).
+	 * Call with the list at its top.
+	 */
+	public boolean setFirstItemQuantity(int sets) {
+		openFirstItemQuantitySheet();
+		Optional<WebElement> option = qtyChip(sets);
+		if (option.isEmpty()) {
+			tap(QTY_CLOSE);
+			waitGone(QTY_OPTIONS);
+			return false;
+		}
+		option.get().click();
+		tap(QTY_APPLY);
+		waitGone(QTY_OPTIONS);
+		log.info("Set the first cart item to " + sets + " sets");
+		return true;
+	}
+
+	private void openFirstItemQuantitySheet() {
+		WebElement button = all(ITEM).stream().flatMap(row -> row.findElements(ITEM_QTY_BUTTON).stream()).findFirst()
+				.orElseThrow(() -> new IllegalStateException("No cart item row with a Qty button on screen"));
+		button.click();
+		visible(QTY_OPTIONS);
+	}
+
+	/** Chips on screen, left to right (a chip cut by the strip's edge included). */
+	private List<QuantityOption> chipsOnScreen() {
+		List<QuantityOption> chips = new ArrayList<>();
+		for (WebElement chip : all(QTY_OPTIONS)) {
+			chips.add(new QuantityOption(parseInt(chip.getText(), "quantity option"),
+					"true".equals(chip.getAttribute("checked"))));
+		}
+		return chips;
+	}
+
+	/**
+	 * Every chip of the open sheet: reads the chips on screen and drags the strip on by half its width (screens overlap;
+	 * {@link #appendScrolled} drops the overlap) until a drag adds no chip. Leaves the strip at its end.
+	 */
+	private List<QuantityOption> readQuantityOptions() {
+		List<QuantityOption> options = new ArrayList<>();
+		for (int page = 0; page < MAX_CHIP_PAGES; page++) {
+			int before = options.size();
+			options = appendScrolled(options, chipsOnScreen());
+			if (page > 0 && options.size() == before) {
+				return options;
+			}
+			dragRowForward(QTY_STRIP, 0.5);
+		}
+		throw new IllegalStateException("Quantity strip still adding chips after " + MAX_CHIP_PAGES + " drags: " + options);
+	}
+
+	/**
+	 * The chip reading {@code sets}, fully on screen, dragging the strip towards its end until it is; empty when the
+	 * strip reaches its end without it. A chip cut by the strip's edge (narrower than the widest chip on screen) is not
+	 * tapped: a tap on its sliver could miss and APPLY would then keep the old quantity.
+	 */
+	private Optional<WebElement> qtyChip(int sets) {
+		String wanted = Integer.toString(sets);
+		List<QuantityOption> previous = List.of();
+		for (int page = 0; page < MAX_CHIP_PAGES; page++) {
+			List<WebElement> chips = all(QTY_OPTIONS);
+			int widest = chips.stream().mapToInt(c -> c.getRect().getWidth()).max().orElse(0);
+			Optional<WebElement> chip = chips.stream().filter(c -> c.getText().trim().equals(wanted))
+					.filter(c -> c.getRect().getWidth() >= widest * 0.9).findFirst();
+			if (chip.isPresent()) {
+				return chip;
+			}
+			List<QuantityOption> now = chipsOnScreen();
+			if (now.equals(previous)) {
+				return Optional.empty(); // the drag moved nothing: strip at its end
+			}
+			previous = now;
+			dragRowForward(QTY_STRIP, 0.5);
+		}
+		return Optional.empty();
+	}
+
+	/** The first item row once it shows {@code sets} sets (the cart re-fetches after a quantity change). */
+	public ItemRow firstItemWithQuantity(int sets) {
+		toListTop();
+		return waitFor(BILL_UPDATE_TIMEOUT).withMessage("First cart item never showed " + sets + " sets")
+				.until(d -> itemsOnScreen().stream().findFirst().filter(r -> r.quantity() == sets).orElse(null));
+	}
+
+	/** The bill once its Total Price no longer reads {@code previousItemsTotal} (no milestone-coupon condition). */
+	public Bill billOnceItemsTotalChangedFrom(BigDecimal previousItemsTotal) {
+		return waitFor(BILL_UPDATE_TIMEOUT).withMessage("Cart bill still on Total Price " + previousItemsTotal)
+				.until(d -> {
+					Bill bill = bill();
+					return bill.required(Bill.Role.ITEMS_TOTAL).compareTo(previousItemsTotal) != 0 ? bill : null;
+				});
 	}
 
 	/** Removes the first item row (its cross; no confirmation) and waits for that row to go. */

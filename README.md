@@ -4,8 +4,8 @@ End-to-end UI tests for the Navo (formerly Bizup) buyer Android app (debug build
 Appium (UiAutomator2), TestNG and Java 17. They run on a local device/emulator or on BrowserStack App Automate,
 and produce an Extent HTML report with an optional email summary.
 
-> **Status (2026-12-14):** 54 of the 79 catalogued flows are automated (smoke: 16 tests, green on a phone in
-> ~10 min; unit: 111 framework self-tests). Known app bugs #10–#14 are reported as **KNOWN BUG** (a skip), not as
+> **Status (2026-12-15):** 54 of the 79 catalogued flows are automated (smoke: 16 tests, green on a phone in
+> ~10 min; regression selects 123 tests (was 78); unit: 126 framework self-tests). Known app bugs #10–#15 are reported as **KNOWN BUG** (a skip), not as
 > failures. Flows still waiting on test data (coupon key, second account, banners, orders) skip with the reason.
 > Branch `new_version` targets app 4.1.x; the old 2.16.x/3.0.x tests remain on `main`.
 
@@ -17,50 +17,79 @@ Full catalogue of app flows (79, with priority, suite, status, last safe step an
 |---|---|---|
 | `AppLaunchTest.appLaunches` | - | smoke, regression |
 | `LoginTest.freshLoginInEnglishLandsOnHome` | AUTH-01 | smoke, regression |
+| `LoginTest.shortPhoneNumberKeepsSendDisabled` | AUTH-01 (< 10 digits) | regression |
 | `LoginTest.freshLoginInHindiLandsOnHome` | AUTH-02 | regression |
 | `LogoutTest.logoutReturnsToLanguagePickerAndStaysLoggedOut` | AUTH-03 | regression |
+| `LogoutTest.logoutNoKeepsUserLoggedIn` | AUTH-03 / SET-01 | regression |
+| `LogoutTest.loginAgainAfterLogoutLandsOnHome` | AUTH-03 | regression |
 | `HomeTest.homeShowsProfileAndBottomNav` | HOME-01 | smoke, regression |
 | `HomeTest.everyVisibleBottomTabOpensItsScreen` | NAV-01 | smoke, regression |
 | `HomeTest.categoryChoicePersistsAcrossRestart` | HOME-02 | smoke, regression |
+| `HomeTest.categoryChoiceCarriesToCollectionsAndTv` | HOME-02 (carries to Collections and TV) | regression |
 | `HomeTest.feedProductOpensProductPage` | HOME-03 | smoke, regression |
 | `SearchTest.textSearchOpensProductPage` | SRCH-01 | smoke, regression |
+| `SearchTest.shortQueryFetchesNothing` | SRCH-01 (2-character boundary) | regression |
+| `SearchTest.nonsenseQueryShowsNoResults` | SRCH-01 (no results) | regression |
 | `CollectionsTest.collectionTileOpensListing` | COLL-01 | smoke, regression |
 | `TvTest.swipeAndOpenVideoProduct` | TV-01 | smoke, regression |
+| `TvTest.filterIconOpensFilterSheet` | TV-01 | regression (skips: no filter icon in this build) |
 | `OrdersTest.ordersShowRowsOrEmptyState` | ORD-01 | smoke, regression |
+| `OrdersTest.ordersPageOnWithoutRepeats` | ORD-01 (paging, no duplicates) | regression |
 | `ProfileTest.profileShowsUserDetails` | PROF-01 | smoke, regression |
 | `ChatTest.homeChatShowsGreetingAndCloses` | CHAT-01 | smoke, regression |
 | `CartTest.addToCartShowsCartPill` | PDP-01 | smoke, regression |
 | `CartTest.productPageOpensCart` | PDP-02 | smoke, regression |
 | `CartTest.homeCartPillOpensCart` | CART-01 (also HOME-08) | smoke, regression |
 | `CartTest.cartReachesPaymentDetailsAndBack` | CART-06 | smoke, regression |
+| `CartTest.lowOrderSheetPaysTheBookingAmount` | CART-06 | regression (skips: sheet not shown for this account) |
+| `CartTest.secondPlaceOrderSkipsLowOrderSheet` | CART-06 | regression (skips: sheet not shown for this account) |
 | `HomeTest.railItemOpensListing` | HOME-04 | regression |
 | `CollectionsTest.listingSortFilterAndOpenProduct` | COLL-02 | regression |
 | `SortTest.sortOptionOrdersListingAndPersists` (2 pages × 5 options) | LIST-01 | regression (price cases end KNOWN BUG #13 when the cards are in MRP order) |
+| `SortTest.priceSortHoldsOnCollectionPageTwo` | LIST-01 (page 2) | regression (ends KNOWN BUG #13 while the sort uses MRP) |
 | `FilterTest.filterNarrowsListingToMatches` (2 pages × Style, Price) | LIST-02 | regression (collection Style skips when the collection has no Style group; Price cases end KNOWN BUG #14 when only MRP is in range) |
 | `FilterTest.combinedFiltersNarrowAndClearRestores` (2 pages) | LIST-03 | regression (combination skipped as N/A on a collection with no Style group) |
 | `CartTest.couponApplyAndRemoveChangesTotal` | CART-05 | regression (seeds a staging coupon; skips without `NAVO_SEED_INTERNAL_KEY`) |
-| `OrdersTest.orderDetailShowsStatus` | ORD-02 | regression |
+| `FilterTest.clearAllKeepsSort` | LIST-03 (Clear All keeps the sort) | regression |
+| `FilterTest.closingFilterSheetDiscardsChoice` | LIST-02 (close discards the choice) | regression |
+| `OrdersTest.orderDetailShowsStatus` | ORD-02 | regression (skips with no orders) |
 | `ProfileTest.languageSwitchChangesStrings` | PROF-02 | regression (ends KNOWN BUG #10 while the app bug stands) |
 | `ProfileTest.editDetailsDialogValidates` | PROF-03 | regression |
+| `ProfileTest.shortPincodeClearsCityAndState` | PROF-03 (short pincode) | regression |
 | `ChatTest.cannedKeywordGetsBotReply` | CHAT-02 | regression |
+| `ChatTest.chatSourceShowsItsOpenerAndChips` (7 sources) | CHAT-01 | regression |
+| `ChatTest.blankInputSendsNothing` | CHAT-02 | regression |
+| `ChatTest.offerSynonymsGetOffersReply` | CHAT-02 (offer / COUPON / chhoot) | regression |
 | `ReferTest.sendEnabledOnlyForValidNumber` | REF-02 | regression |
+| `ReferTest.sendDisabledForLeadingZeroAndCleared` | REF-02 | regression |
+| `ReferTest.eleventhDigitNotAccepted` | REF-02 | regression |
 | `HomeTest.headerActionsOpenTheirScreens` | HOME-07 | regression |
+| `HomeTest.headerNameOpensAddressForm` | HOME-07 (address form opens, Back closes) | regression |
 | `SearchTest.recentSearchChipRefillsQuery` | SRCH-02 | regression |
+| `SearchTest.recentSearchesRemoveAndClear` | SRCH-02 (remove one, Clear all) | regression |
 | `SearchTest.bucketChipFiltersResults` | SRCH-03 | regression |
+| `SearchTest.uncheckingBucketChipRestoresResults` | SRCH-03 (unchecking restores results) | regression |
 | `SearchTest.searchDeepLinkShowsResults` | SRCH-04 | regression |
 | `TvTest.navoLivePageLoads` | TV-03 | regression |
 | `DeepLinkTest.pushLinksOpenTargetScreens` | ENG-03 | regression |
+| `DeepLinkTest.unknownPathKeepsAppRunningAndBackReturnsHome` | ENG-03 | regression (unknown path opens the website in a browser tab; Back returns to Home) |
+| `DeepLinkTest.profileLinkOpensProfile` | ENG-03 | regression |
+| `DeepLinkTest.orderDetailsLinkWithoutIdDoesNotCrash` | ENG-03 | regression (ends KNOWN BUG #15 while the app crashes) |
 | `ProductTest.imageOpensFullScreen` | PDP-03 | regression |
 | `ProductTest.similarProductsOpenAnotherProduct` | PDP-04 | regression |
 | `CartTest.emptyCartShowsEmptyState` | CART-03 | regression |
 | `WalletTest.walletShowsBalance` | ORD-04 | regression |
+| `WalletTest.showMoreAddsFourTransactionsAtATime` | ORD-04 (Load more) | regression |
 | `ProfileTest.sellOnNavoValidatesWithoutRegistering` | PROF-04 | regression |
+| `ProfileTest.sellOnNavoRejectsBlankFields` | PROF-04 (blank fields) | regression |
 | `ProfileTest.kycButtonShown` | PROF-05 | regression (skips: hidden in build) |
 | `ProfileTest.parcelShortcutOpensCart` | PROF-07 | regression (skips: hidden in build) |
 | `ProfileTest.referBannerOpensReferEarn` | PROF-09 | regression |
 | `SettingsTest.staticPagesOpen` | SET-01 | regression |
 | `SettingsTest.walletFromSettings` | SET-02 | regression |
 | `ChatTest.referCardLinkOpensReferEarn` | CHAT-03 | regression |
+| `ChatTest.settingCardLinkOpensSettings` | CHAT-03 | regression |
+| `ChatTest.profileCardLinkOpensProfile` | CHAT-03 | regression |
 | `ChatTest.expertCardShowsCallMeReply` | CHAT-04 | regression |
 | `ReferTest.referralChipsFilter` | REF-01 | regression (skips: hidden in build) |
 | `HomeTest.liveButtonOutsideHoursShowsAlert` | HOME-09 | regression (skips: live button hidden for this account (RC `home_live_option`, repeat buyer, or VC popup not seen)) |
@@ -70,12 +99,19 @@ Full catalogue of app flows (79, with priority, suite, status, last safe step an
 | `ProductTest.couponStripOpensCouponPage` | PDP-06 | regression (skips: RC pdp_coupons off) |
 | `CartTest.cartHelpOpensChat` | CART-08 | regression |
 | `CartMathTest.cartBillAddsUp` | CART-09 | regression |
+| `CartMathTest.freeDeliveryHintFollowsTheRule` | CART-09 | regression |
+| `CartMathTest.quantityChangeRecomputesLineAndBill` | CART-09 | regression |
 | `CartMathTest.cartItemOpensMatchingPdp` | CART-10 | regression |
+| `CartMathTest.quantitySheetOffersOneToMaxAndLowersToOne` | CART-10 | regression |
 | `CartMathTest.paymentPageBillAddsUp` | CART-11 | regression |
+| `CartMathTest.paymentPageShowsCartsFreeDeliveryHint` | CART-11 | regression |
 | `MilestoneTest.milestoneCouponsApplyAndRemoveWithCartValue` | CART-12 | regression |
 | `MilestoneTest.viewParcelAmountMatchesCartOnAllPages` | CART-13 | regression (KNOWN BUG #11 while View Parcel uses the discounted total) |
+| `MilestoneTest.viewParcelUpdatesAfterCartQuantityChange` | CART-13 | regression (bar vs cart via the KNOWN BUG #11 check) |
 | `MilestoneTest.milestoneDetailsShownBesideViewParcel` | CART-14 | regression (KNOWN BUG #12 while the milestone pill uses the discounted total) |
 | `ChatTest.newChatAndCloseDialogs` | CHAT-05 | regression |
+| `ChatTest.newChatCancelKeepsHistory` | CHAT-05 | regression |
+| `ChatTest.closeDialogNoKeepsChat` | CHAT-01/05 (close dialog "No") | regression |
 | `ProfileTest.communityBannerShown` | PROF-06 | regression |
 | `CollectionsTest.occasionPageLoads` | COLL-03 | quarantine (needs test.occasion.slug) |
 | `SellerTest (3 tests)` | SELL-01..03 | regression via `/seller/<id>` deep link (skips without `test.seller.id`; KNOWN BUG #3 until the app routes it) |

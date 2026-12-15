@@ -82,6 +82,15 @@ public class ProductScreen extends BaseScreen {
 	}
 
 	/**
+	 * Whether the cart pill shows within {@code within}. With an empty cart {@code handleEmptyCart} keeps it GONE
+	 * (ProductDescriptionPage.kt:1464-1486) until the first Add reveals it; call after {@link #canAdd()}, which waits
+	 * for that cart response.
+	 */
+	public boolean isCartPillShown(Duration within) {
+		return isShown(CART_PILL, within);
+	}
+
+	/**
 	 * Waits up to 20 s for "Add" to be gone and the pill to read {@code expected} items, then returns the count the
 	 * pill shows (empty when it shows none).
 	 */

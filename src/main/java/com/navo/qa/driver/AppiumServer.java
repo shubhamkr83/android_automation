@@ -30,7 +30,10 @@ public final class AppiumServer {
 		URL configured = configuredUrl(cfg);
 		AppiumServiceBuilder builder = new AppiumServiceBuilder()
 				.withIPAddress(configured.getHost())
-				.usingPort(configured.getPort() == -1 ? DEFAULT_PORT : configured.getPort());
+				.usingPort(configured.getPort() == -1 ? DEFAULT_PORT : configured.getPort())
+				// java-client waits 20 s by default; Appium took 33 s on this PC on 2026-12-15 (13.5 s loading
+				// uiautomator2 alone), so every test of that run was skipped.
+				.withTimeout(java.time.Duration.ofSeconds(cfg.getInt("appium.server.start.timeout.seconds", 90)));
 		String js = cfg.value("appium.js.path");
 		if (js != null) {
 			builder.withAppiumJS(new File(js));

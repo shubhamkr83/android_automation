@@ -534,6 +534,24 @@ public class ProductListingScreen extends BaseScreen {
 		return this;
 	}
 
+	/**
+	 * Opens the filter sheet, taps its first Price chip (else its first Style chip), waits for it to show selected and
+	 * closes the sheet with {@code ivClose}, which only dismisses it ({@code FilterBottomDialogSheetFragment.kt:57-58}).
+	 * Returns the chip's text. Fails if the sheet offers no chip or the chip does not show selected.
+	 */
+	public String pickFilterChipAndClose() {
+		openSheet(FILTERS, FILTER_TITLE);
+		By chips = waitForAny(Duration.ofSeconds(5), PRICE_CHIP, STYLE_CHIP)
+				.orElseThrow(() -> new IllegalStateException("Filter sheet offers no price or style chip"));
+		WebElement chip = all(chips).get(0);
+		String text = chip.getText();
+		chip.click();
+		waitFor().withMessage("Filter chip '" + text + "' not shown as selected")
+				.until(d -> checkedChips().contains(text));
+		closeFilterSheet();
+		return text;
+	}
+
 	private void closeFilterSheet() {
 		tap(SORT_CLOSE); // both sheets close with ivClose
 		waitGone(FILTER_TITLE);

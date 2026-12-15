@@ -12,7 +12,8 @@ import com.navo.qa.core.BaseScreen;
 
 /**
  * Collections tab ({@code MyCollectionFragment}, {@code fragment_my_collection}): a grid of collection tiles with the
- * Saree / Kurti / ReadyMade toggles. Here the toggles only filter this screen; they do not change the saved choice.
+ * Saree / Kurti / ReadyMade toggles. They start from the saved Home choice ({@code MyCollectionFragment.kt:70}, read in
+ * {@code onCreate}, so on every tab open); tapping them here only filters this screen and does not change that choice.
  * No empty or error view: on failure the shimmer stays.
  */
 public class CollectionsScreen extends BaseScreen {
@@ -63,6 +64,13 @@ public class CollectionsScreen extends BaseScreen {
 	private WebElement firstTile() {
 		return all(TILE).stream().filter(WebElement::isDisplayed).findFirst()
 				.orElseThrow(() -> new IllegalStateException("No collection tile shown"));
+	}
+
+	/** The category toggles; waits for them, clearing the rating sheet if it covers them. */
+	public CategoryToggles categoryToggles() {
+		new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(1));
+		visible(KURTI);
+		return new CategoryToggles();
 	}
 
 	public ProductListingScreen openFirstTile() {

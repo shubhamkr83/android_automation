@@ -13,12 +13,14 @@ import java.util.TreeSet;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.testng.SkipException;
 import org.testng.annotations.Test;
 
 import com.navo.qa.reporting.KnownBug;
 import com.navo.qa.core.AppControl;
 import com.navo.qa.core.Bill;
 import com.navo.qa.core.BillMath;
+import com.navo.qa.core.FreeDelivery;
 import com.navo.qa.core.Milestones;
 import com.navo.qa.core.Milestones.AppliedCoupon;
 import com.navo.qa.core.Milestones.Tier;
@@ -28,6 +30,7 @@ import com.navo.qa.screens.BottomNav.Tab;
 import com.navo.qa.screens.CartBar;
 import com.navo.qa.screens.CartBar.SheetRow;
 import com.navo.qa.screens.CartScreen;
+import com.navo.qa.screens.CartScreen.ItemRow;
 import com.navo.qa.screens.CollectionsScreen;
 import com.navo.qa.screens.HomeScreen;
 import com.navo.qa.screens.ProductScreen;
@@ -49,7 +52,7 @@ public class MilestoneTest extends BaseTest {
 	private static final List<Integer> REQUIRED_COUPONS = List.of(250, 400);
 	private static final String SEARCH_QUERY = "saree";
 
-	@Test(groups = { "regression" }, description = "CART-12: milestone coupons apply, upgrade and drop as the cart value crosses each tier")
+	@Test(groups = { "regression" }, description = "CART-12: milestone coupons apply, upgrade and drop as the cart value crosses each tier; Delivery turns FREE and its hint hides from ₹7,000, and both come back below it")
 	public void milestoneCouponsApplyAndRemoveWithCartValue() {
 		LoginFlow.ensureLoggedIn();
 		CartScreen cart = CartFlow.homeWithCartItem().openCart();
@@ -57,14 +60,18 @@ public class MilestoneTest extends BaseTest {
 		assertTrue(cart.hasEmptyState(), "Cart emptied");
 
 		TreeSet<Integer> applied = new TreeSet<>();
+		List<String> deliveryChecks = new ArrayList<>();
 		cart = addProductAndOpenCart();
-		BigDecimal value = checkCoupon(cart.billWithSettledCoupon(), applied, "after adding the first product");
+		BigDecimal value = checkStep(cart, cart.billWithSettledCoupon(), applied, "after adding the first product",
+				deliveryChecks);
 		for (int step = 2; step <= MAX_BUILD_STEPS && value.compareTo(BUILD_TARGET) < 0; step++) {
 			if (step % 2 == 0 && cart.raiseAQuantityToMax()) {
-				value = checkCoupon(cart.billAfterChange(value), applied, "step " + step + ": quantity raised");
+				value = checkStep(cart, cart.billAfterChange(value), applied, "step " + step + ": quantity raised",
+						deliveryChecks);
 			} else {
 				cart = addProductAndOpenCart();
-				value = checkCoupon(cart.billWithSettledCoupon(), applied, "step " + step + ": product added");
+				value = checkStep(cart, cart.billWithSettledCoupon(), applied, "step " + step + ": product added",
+						deliveryChecks);
 			}
 		}
 		assertTrue(applied.containsAll(REQUIRED_COUPONS), "Build-up reached tiers " + REQUIRED_COUPONS
@@ -72,9 +79,11 @@ public class MilestoneTest extends BaseTest {
 
 		BigDecimal firstThreshold = BigDecimal.valueOf(Milestones.TIERS.stream().filter(Tier::isCoupon)
 				.findFirst().orElseThrow().threshold());
+		// Removals go on below the free-delivery threshold too, so Delivery is seen turning charged again.
+		BigDecimal removeBelow = firstThreshold.min(BigDecimal.valueOf(FreeDelivery.THRESHOLD));
 		List<Integer> couponsSeen = new ArrayList<>();
 		couponsSeen.add(Milestones.couponFor(value).map(Tier::discount).orElse(0));
-		for (int removed = 1; value.compareTo(firstThreshold) >= 0; removed++) {
+		for (int removed = 1; value.compareTo(removeBelow) >= 0; removed++) {
 			if (cart.billItemCount() == 1) {
 				cart.removeFirstItem();
 				assertTrue(cart.hasEmptyState(), "Cart empty after removing its last item");
@@ -84,11 +93,12 @@ public class MilestoneTest extends BaseTest {
 			}
 			cart.removeFirstItem();
 			Bill bill = cart.billAfterChange(value);
-			value = checkCoupon(bill, new TreeSet<>(), "removal " + removed);
+			value = checkStep(cart, bill, new TreeSet<>(), "removal " + removed, deliveryChecks);
 			couponsSeen.add(Milestones.appliedCoupon(bill).map(c -> c.amount().intValueExact()).orElse(0));
 		}
 		assertEquals(Milestones.removalProblem(couponsSeen), Optional.empty(), "Coupons seen while removing items");
 		assertTrue(value.compareTo(firstThreshold) < 0, "Removals took the cart below the first coupon tier");
+		log.info("Free-delivery checks (cart value: Delivery / hint): " + deliveryChecks);
 	}
 
 	@Test(groups = { "regression" }, description = "CART-13: the View Parcel amount equals the cart's Total Price on Home, search results and a collection listing; the product page pill shows the cart's item count")
@@ -104,6 +114,69 @@ public class MilestoneTest extends BaseTest {
 		}
 		assertEquals(cart.pdpItems(), OptionalInt.of(cart.items()),
 				"Product page View Parcel item count vs cart items " + cart.items());
+	}
+
+	private static final Duration BAR_UPDATE = Duration.ofSeconds(30);
+
+	/**
+	 * Home re-reads the server cart whenever its view is recreated (HomePageFragment.kt:170, {@code getSellerCart}), so
+	 * Back from the cart must show the changed amount. Raises the first item by one set (or lowers it when at its
+	 * highest option), reads the bar on Home, then restores the quantity and waits for the bar to return to its first
+	 * reading before asserting, so a failed check never leaves the shared cart changed.
+	 */
+	@Test(groups = { "regression" }, description = "CART-13: after a quantity change in the cart, Back to Home shows the View Parcel amount updated to the cart's new Total Price; the quantity is then restored")
+	public void viewParcelUpdatesAfterCartQuantityChange() {
+		HomeScreen home = CartFlow.homeWithCartItem();
+		CartBar bar = new CartBar();
+		BigDecimal barBefore = bar.parcelAmount();
+
+		CartScreen cart = home.openCart();
+		cart.toListTop();
+		ItemRow before = cart.firstItem();
+		BigDecimal totalBefore = cart.bill().required(Bill.Role.ITEMS_TOTAL);
+		int changed = before.quantity() + 1;
+		cart.toListTop();
+		if (!cart.setFirstItemQuantity(changed)) {
+			changed = before.quantity() - 1;
+			cart.toListTop();
+			if (changed < 1 || !cart.setFirstItemQuantity(changed)) {
+				throw new SkipException("First cart item's quantity cannot change: " + before);
+			}
+		}
+		cart.firstItemWithQuantity(changed);
+		Bill changedBill = cart.billOnceItemsTotalChangedFrom(totalBefore);
+		BigDecimal value = changedBill.required(Bill.Role.ITEMS_TOTAL);
+		cart.close();
+		home.waitLoaded();
+		Optional<BigDecimal> barChanged = bar.parcelAmountWhen(a -> a.compareTo(barBefore) != 0, BAR_UPDATE);
+
+		// Restore before asserting anything about the changed cart.
+		cart = home.openCart();
+		cart.toListTop();
+		ItemRow first = cart.firstItem();
+		if (!first.name().equals(before.name())) {
+			throw new IllegalStateException("Cart's first item is now " + first + ": set '" + before.name() + "' back to "
+					+ before.quantity() + " sets by hand");
+		}
+		assertTrue(cart.setFirstItemQuantity(before.quantity()), "Quantity sheet offers the original " + before.quantity());
+		ItemRow restored = cart.firstItemWithQuantity(before.quantity());
+		BigDecimal totalRestored = cart.billOnceItemsTotalChangedFrom(value).required(Bill.Role.ITEMS_TOTAL);
+		cart.close();
+		home.waitLoaded();
+		Optional<BigDecimal> barRestored = bar.parcelAmountWhen(a -> a.compareTo(barBefore) == 0, BAR_UPDATE);
+
+		assertTrue(barChanged.isPresent(), "Home View Parcel changed from " + barBefore + " after the quantity change "
+				+ "(cart Total Price " + totalBefore + " -> " + value + ")");
+		BigDecimal shown = barChanged.get();
+		java.util.Set<BigDecimal> discounted = discountedTotals(changedBill);
+		// App bug #11: the bar can show the cart's discounted total instead of the MRP Total Price.
+		KnownBug.check(11, "View Parcel shows the discounted total", isDiscountedTotal(shown, value, discounted),
+				() -> assertEquals(shown.compareTo(value), 0,
+						"Home View Parcel " + shown + " vs cart Total Price " + value + " after the quantity change"));
+		assertEquals(restored, before, "First item restored");
+		assertEquals(totalRestored.compareTo(totalBefore), 0,
+				"Total Price restored: " + totalBefore + " -> " + totalRestored);
+		assertTrue(barRestored.isPresent(), "Home View Parcel back to " + barBefore + " after restoring the quantity");
 	}
 
 	@Test(groups = { "regression" }, description = "CART-14: the milestone pill beside View Parcel shows the next tier and 'Shop for ₹X more' for the cart value, identically on each page; the Offers sheet lists the tiers")
@@ -141,6 +214,35 @@ public class MilestoneTest extends BaseTest {
 
 	// ---- Helpers ----
 
+	/** {@link #checkCoupon} and then {@link #checkDelivery} for one settled bill; returns the Total Price. */
+	private BigDecimal checkStep(CartScreen cart, Bill bill, TreeSet<Integer> applied, String when,
+			List<String> deliveryChecks) {
+		BigDecimal value = checkCoupon(bill, applied, when);
+		checkDelivery(cart, value, when, deliveryChecks);
+		return value;
+	}
+
+	/**
+	 * Asserts the bill's Delivery row is charged exactly below ₹7,000 ({@link FreeDelivery#deliveryCharged}) and the
+	 * hint under it is {@link FreeDelivery#hint} (every buyer eligible: RC defaults). Skips this step's check, logging
+	 * why, when it is ambiguous: no Delivery row, or the bill changed while the row was read.
+	 */
+	private static void checkDelivery(CartScreen cart, BigDecimal value, String when, List<String> deliveryChecks) {
+		CartScreen.Delivery delivery = cart.delivery();
+		BigDecimal reread = cart.bill().required(Bill.Role.ITEMS_TOTAL);
+		if (delivery.fee().isEmpty() || reread.compareTo(value) != 0) {
+			log.info("Free-delivery check skipped " + when + ": Delivery " + delivery + ", Total Price " + value
+					+ " then " + reread);
+			return;
+		}
+		BigDecimal fee = delivery.fee().get();
+		assertEquals(fee.signum() > 0, FreeDelivery.deliveryCharged(value),
+				"Delivery " + fee + " charged only below ₹" + FreeDelivery.THRESHOLD + ", " + when + " at Total Price " + value);
+		assertEquals(delivery.hint(), FreeDelivery.hint(delivery.fee(), value, true),
+				"Free-delivery hint " + when + " at Total Price " + value + ", Delivery " + fee);
+		deliveryChecks.add(value.toPlainString() + ": " + fee.toPlainString() + " / " + delivery.hint().orElse("none"));
+	}
+
 	/**
 	 * Asserts the bill adds up and shows the milestone coupon of its Total Price (none below the first tier), records
 	 * the applied discount and returns the Total Price.
@@ -175,8 +277,13 @@ public class MilestoneTest extends BaseTest {
 	 */
 	private record CartReading(BigDecimal value, int items, OptionalInt pdpItems, java.util.Set<BigDecimal> discounted) {
 		boolean isDiscountedTotal(BigDecimal amount) {
-			return amount.compareTo(value) < 0 && discounted.stream().anyMatch(d -> d.compareTo(amount) == 0);
+			return MilestoneTest.isDiscountedTotal(amount, value, discounted);
 		}
+	}
+
+	/** True when {@code amount} is below the Total Price {@code value} and is one of its {@code discounted} totals. */
+	private static boolean isDiscountedTotal(BigDecimal amount, BigDecimal value, java.util.Set<BigDecimal> discounted) {
+		return amount.compareTo(value) < 0 && discounted.stream().anyMatch(d -> d.compareTo(amount) == 0);
 	}
 
 	private static java.util.Set<BigDecimal> discountedTotals(Bill bill) {

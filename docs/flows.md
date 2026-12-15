@@ -32,7 +32,7 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | HOME-07 | Header actions (search, profile, chat, wallet) | P2 | regression | Automated (`HomeTest.headerActionsOpenTheirScreens`) |
 | HOME-08 | Cart bar → cart | P1 | regression | Covered by CART-01 |
 | HOME-09 | Live video-call button | P3 | regression | Implemented (`HomeTest.liveButtonOutsideHoursShowsAlert`); skips: live button hidden for this account (RC `home_live_option`, repeat buyer, or VC popup not seen) |
-| SRCH-01 | Text search → product page | P1 | smoke | Automated (`SearchTest.textSearchOpensProductPage`) |
+| SRCH-01 | Text search → product page | P1 | smoke | Automated (`SearchTest.textSearchOpensProductPage`); 2-char boundary `SearchTest.shortQueryFetchesNothing` (regression, not yet run on a device) |
 | SRCH-02 | Recent searches and trending | P2 | regression | Automated (`SearchTest.recentSearchChipRefillsQuery`) |
 | SRCH-03 | Filter results with bucket chips | P2 | regression | Automated (`SearchTest.bucketChipFiltersResults`) |
 | SRCH-04 | Search deep link with query | P2 | regression | Automated (`SearchTest.searchDeepLinkShowsResults`) |
@@ -42,7 +42,7 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | COLL-03 | Occasion page | P3 | regression | Quarantined (`CollectionsTest.occasionPageLoads`): needs `test.occasion.slug` |
 | LIST-01 | Sort options on collection and product listing pages | P1 | regression | Automated (`SortTest.sortOptionOrdersListingAndPersists`, 2 pages × 5 options); price cases FAILING on app bug #13 (price sort uses MRP) whenever a discounted card breaks the order |
 | LIST-02 | Each filter type on collection and product listing pages | P1 | regression | Automated (`FilterTest.filterNarrowsListingToMatches`, 2 pages × Style, Price); collection Style skipped when the collection has no Style group; Price cases FAIL on app bug #14 (price filter matches the MRP) whenever a discounted card's MRP alone is in range |
-| LIST-03 | Combined filters and Clear All on collection and product listing pages | P1 | regression | Automated (`FilterTest.combinedFiltersNarrowAndClearRestores`, 2 pages); a collection with no Style group runs Price alone and Clear All, then skips the combination as N/A; device run 2026-12-04 (after the review fixes): PRODUCT passed; COLLECTION ran Price alone and Clear All (passed), then skipped the combination because the collection has no Style group |
+| LIST-03 | Combined filters and Clear All on collection and product listing pages | P1 | regression | Automated (`FilterTest.combinedFiltersNarrowAndClearRestores`, 2 pages); `FilterTest.clearAllKeepsSort` (collection): sort, filter, Clear All keeps the sort — the sheet sends `sort = null` but both listings ignore it (`NewCollectionFragment.kt:900-944`, `NewProductFragment.kt:975-1010`), so not an app bug; a collection with no Style group runs Price alone and Clear All, then skips the combination as N/A; device run 2026-12-04 (after the review fixes): PRODUCT passed; COLLECTION ran Price alone and Clear All (passed), then skipped the combination because the collection has no Style group |
 | TV-01 | TV feed: swipe and open product | P1 | smoke | Automated (`TvTest.swipeAndOpenVideoProduct`) |
 | TV-02 | Contact seller from a video | P2 | regression | Manual only |
 | TV-03 | Navo Live events page | P2 | regression | Automated (`TvTest.navoLivePageLoads`) |
@@ -54,9 +54,9 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | PDP-04 | View similar products | P2 | regression | Automated (`ProductTest.similarProductsOpenAnotherProduct`); watch: failed once, passed on rerun |
 | PDP-05 | Share a product (stop at chooser) | P3 | regression | Automated (`ProductTest.shareOpensChooserAndCloses`; never picks an app) |
 | PDP-06 | Product coupon strip → coupon page | P3 | regression | Implemented (`ProductTest.couponStripOpensCouponPage`); skips: strip hidden (RC `pdp_coupons`) |
-| SELL-01 | Browse a seller's catalogue | P2 | regression | Quarantined (`SellerTest.sellerTabsLoad`): no seller entry point on this build |
-| SELL-02 | Follow / unfollow a seller | P2 | regression | Quarantined (`SellerTest.followThenUnfollowRestoresState`): no seller entry point on this build |
-| SELL-03 | Order from a seller page → cart | P2 | regression | Quarantined (`SellerTest.sellerOrderOpensCart`): no seller entry point on this build |
+| SELL-01 | Browse a seller's catalogue | P2 | regression | Automated (`SellerTest.sellerTabsLoad`): in regression via the `/seller/<id>` deep link; skips until `test.seller.id` is set (KNOWN BUG #3) |
+| SELL-02 | Follow / unfollow a seller | P2 | regression | Automated (`SellerTest.followThenUnfollowRestoresState`): in regression via the `/seller/<id>` deep link; skips until `test.seller.id` is set (KNOWN BUG #3) |
+| SELL-03 | Order from a seller page → cart | P2 | regression | Automated (`SellerTest.sellerOrderOpensCart`): in regression via the `/seller/<id>` deep link; skips until `test.seller.id` is set (KNOWN BUG #3) |
 | CART-01 | Open the cart | P1 | smoke | Automated (`CartTest.homeCartPillOpensCart`) |
 | CART-02 | Cart offers sheet | P2 | regression | Needs fixture |
 | CART-03 | Empty cart | P2 | regression | Automated (`CartTest.emptyCartShowsEmptyState`; empties the test cart) |
@@ -72,7 +72,7 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | CART-13 | View Parcel amount matches the cart on every page | P1 | regression | Automated (`MilestoneTest.viewParcelAmountMatchesCartOnAllPages`); FAILING on app bug #11 (discounted cart) |
 | CART-14 | Milestone pill and Offers sheet beside View Parcel | P1 | regression | Automated (`MilestoneTest.milestoneDetailsShownBesideViewParcel`); FAILING on app bug #12 (discounted cart) |
 | ORD-01 | Orders list / empty state | P1 | smoke | Automated (`OrdersTest.ordersShowRowsOrEmptyState`) |
-| ORD-02 | Order detail | P1 | regression | Automated (`OrdersTest.orderDetailShowsStatus`) |
+| ORD-02 | Order detail | P1 | regression | Automated (`OrdersTest.orderDetailShowsStatus`); status section checked against the first row and the summary line (strengthened 2026-12-14, not yet run on a device) |
 | ORD-03 | Exchange request up to Submit | P2 | regression | Needs fixture |
 | ORD-04 | Wallet (read-only) | P2 | regression | Automated (`WalletTest.walletShowsBalance`) |
 | PROF-01 | Open Profile | P1 | smoke | Automated (`ProfileTest.profileShowsUserDetails`) |
@@ -87,17 +87,17 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | SET-01 | Settings static pages | P2 | regression | Automated (`SettingsTest.staticPagesOpen`) |
 | SET-02 | Wallet from Settings | P2 | regression | Automated (`SettingsTest.walletFromSettings`) |
 | SET-03 | Help screen via chat link | P3 | regression | Needs fixture (no chat card links to the help screen) |
-| CHAT-01 | Open chat, greeting per source | P1 | smoke | Automated (`ChatTest.homeChatShowsGreetingAndCloses`) |
-| CHAT-02 | Send message / canned keyword reply | P1 | regression | Automated (`ChatTest.cannedKeywordGetsBotReply`) |
+| CHAT-01 | Open chat, greeting per source | P1 | smoke | Automated (`ChatTest.homeChatShowsGreetingAndCloses`; per source: `ChatTest.chatSourceShowsItsOpenerAndChips`) |
+| CHAT-02 | Send message / canned keyword reply | P1 | regression | Automated (`ChatTest.cannedKeywordGetsBotReply`; blank input: `ChatTest.blankInputSendsNothing`) |
 | CHAT-03 | Card links from chat | P2 | regression | Automated (`ChatTest.referCardLinkOpensReferEarn`) |
 | CHAT-04 | Expert hand-off card | P2 | regression | Automated (`ChatTest.expertCardShowsCallMeReply`; never opens WhatsApp or a call) |
 | CHAT-05 | New chat / close chat dialogs | P3 | regression | Automated (`ChatTest.newChatAndCloseDialogs`) |
 | CHAT-06 | Photo / mic in chat | P3 | regression | Manual only |
 | REF-01 | View and filter referrals | P2 | regression | Implemented (`ReferTest.referralChipsFilter`); skips: filter chips hidden in this build |
-| REF-02 | Invite a friend up to Send | P1 | regression | Automated (`ReferTest.sendEnabledOnlyForValidNumber`) |
+| REF-02 | Invite a friend up to Send | P1 | regression | Automated (`ReferTest.sendEnabledOnlyForValidNumber`, `ReferTest.sendDisabledForLeadingZeroAndCleared`) |
 | ENG-01 | In-app rating sheet | P2 | regression | Needs fixture |
 | ENG-02 | Video-call rating after order | P3 | regression | Needs fixture |
-| ENG-03 | Push notification → deep link | P2 | regression | Automated (`DeepLinkTest.pushLinksOpenTargetScreens`) |
+| ENG-03 | Push notification → deep link | P2 | regression | Automated (`DeepLinkTest.pushLinksOpenTargetScreens`; unknown path: `DeepLinkTest.unknownPathKeepsAppRunningAndBackReturnsHome`) |
 
 Infrastructure check `AppLaunchTest.appLaunches` (smoke) is not a user flow and is not listed.
 
@@ -180,7 +180,7 @@ to `bizup.app`; routes match by substring.
 ### Auth & navigation
 
 ## Flow: AUTH-01 Fresh login (English) → Home
-Suite: smoke · Priority: P1 · Status: Automated (`LoginTest.freshLoginInEnglishLandsOnHome`)
+Suite: smoke · Priority: P1 · Status: Automated (`LoginTest.freshLoginInEnglishLandsOnHome`); also `LoginTest.shortPhoneNumberKeepsSendDisabled` (phone-checked 2026-12-14/15)
 Start from: fresh install (app data cleared)
 Preconditions: debug build; `test.phone` configured; india-zone account
 
@@ -212,7 +212,7 @@ Must check:
 - `mbContinue` text is Devanagari; Home loads
 
 ## Flow: AUTH-03 Logout and stay logged out
-Suite: regression · Priority: P1 · Status: Automated (`LogoutTest`)
+Suite: regression · Priority: P1 · Status: Automated (`LogoutTest`); also `LogoutTest.logoutNoKeepsUserLoggedIn`, `LogoutTest.loginAgainAfterLogoutLandsOnHome` (phone-checked 2026-12-14/15)
 Start from: logged in, Home
 
 Steps:
@@ -259,7 +259,7 @@ Notes: no offline/error UI — with no network the shimmer stays. Interruptions:
 `HomePopupBottomSheet`, `OrderConfirmationBFragment`. Source: `homepage/presentation/view/HomePageFragment.kt:190,364`
 
 ## Flow: HOME-02 Switch category Saree / Kurti / ReadyMade
-Suite: smoke · Priority: P1 · Status: Automated (`HomeTest.categoryChoicePersistsAcrossRestart`)
+Suite: smoke · Priority: P1 · Status: Automated (`HomeTest.categoryChoicePersistsAcrossRestart`); also `HomeTest.categoryChoiceCarriesToCollectionsAndTv` (phone-checked 2026-12-14/15)
 Start from: logged in, Home
 
 Steps:
@@ -329,7 +329,7 @@ Must check:
 Source: `HomePageFragmentObservers.kt:540-552`
 
 ## Flow: HOME-07 Header actions
-Suite: regression · Priority: P2 (search P1) · Status: Automated (`HomeTest.headerActionsOpenTheirScreens`)
+Suite: regression · Priority: P2 (search P1) · Status: Automated (`HomeTest.headerActionsOpenTheirScreens`); also `HomeTest.headerNameOpensAddressForm` (phone-checked 2026-12-14/15)
 Start from: logged in, Home
 
 Steps:
@@ -378,7 +378,7 @@ Source: `homepage/presentation/view/HomePageFragmentLive.kt:32-59,181-224`
 ### Search
 
 ## Flow: SRCH-01 Text search → product page
-Suite: smoke · Priority: P1 · Status: Automated (`SearchTest.textSearchOpensProductPage`)
+Suite: smoke · Priority: P1 · Status: Automated (`SearchTest.textSearchOpensProductPage`); regression adds `SearchTest.shortQueryFetchesNothing`: a 2-character query shows no card, "saree" then shows results (`SearchResultFragment.kt:372-374` fetches only above 2 characters); also `SearchTest.nonsenseQueryShowsNoResults` (phone-checked 2026-12-14/15)
 Start from: logged in, Home
 Preconditions: india zone, not one-day-delivery (search icon visible)
 
@@ -394,7 +394,7 @@ Variations: query of 2 characters or fewer → no fetch
 Notes: no "no results" view; on failure `pbProgress` just hides. Source: `search/.../SearchResultFragment.kt:373,513-517,813`
 
 ## Flow: SRCH-02 Recent searches and trending
-Suite: regression · Priority: P2 · Status: Automated (`SearchTest.recentSearchChipRefillsQuery`)
+Suite: regression · Priority: P2 · Status: Automated (`SearchTest.recentSearchChipRefillsQuery`); also `SearchTest.recentSearchesRemoveAndClear` (phone-checked 2026-12-14/15)
 Start from: search screen
 
 Steps:
@@ -409,7 +409,7 @@ Must check:
 Source: `search/.../SearchParentFragment.kt:221,369-374`
 
 ## Flow: SRCH-03 Filter results with bucket chips
-Suite: regression · Priority: P2 · Status: Automated (`SearchTest.bucketChipFiltersResults`)
+Suite: regression · Priority: P2 · Status: Automated (`SearchTest.bucketChipFiltersResults`); also `SearchTest.uncheckingBucketChipRestoresResults` (phone-checked 2026-12-14/15)
 Start from: search results
 
 Steps:
@@ -493,7 +493,7 @@ Must check:
 Source: `occasion/presentation/view/OccasionPageFragment.kt:161`
 
 ## Flow: LIST-01 Sort options on collection and product listing pages
-Suite: regression · Priority: P1 · Status: Automated (`SortTest.sortOptionOrdersListingAndPersists`, 2 pages × 5 options); price cases FAILING on app bug #13 (price sort uses MRP) whenever a discounted card breaks the order
+Suite: regression · Priority: P1 · Status: Automated (`SortTest.sortOptionOrdersListingAndPersists`, 2 pages × 5 options); price cases FAILING on app bug #13 (price sort uses MRP) whenever a discounted card breaks the order; also `SortTest.priceSortHoldsOnCollectionPageTwo` (price case ends KNOWN BUG #13) (phone-checked 2026-12-14/15)
 Start from: a collection listing (Collections tab → first tile, `fragment_new_catalog`) and a product listing
 (Home → first top-strip item, e.g. "Fancy" → "Fancy Saree", `fragment_new_product`)
 
@@ -519,7 +519,7 @@ Source: `sellerprofile/presentation/view/SortBottomSheetFragment.kt`, `NewCollec
 `homepage/presentation/view/NewProductFragment.kt:197-199,1054-1075`
 
 ## Flow: LIST-02 Each filter type on collection and product listing pages
-Suite: regression · Priority: P1 · Status: Automated (`FilterTest.filterNarrowsListingToMatches`, 2 pages × Style, Price); collection Style skipped when the collection has no Style group; Price cases FAIL on app bug #14 (price filter matches the MRP) whenever a discounted card's MRP alone is in range
+Suite: regression · Priority: P1 · Status: Automated (`FilterTest.filterNarrowsListingToMatches`, 2 pages × Style, Price); collection Style skipped when the collection has no Style group; Price cases FAIL on app bug #14 (price filter matches the MRP) whenever a discounted card's MRP alone is in range; also `FilterTest.closingFilterSheetDiscardsChoice` (phone-checked 2026-12-14/15)
 Start from: a collection listing (Collections tab → first tile) and a product listing (Home → first top-strip item)
 
 Filter groups found on device (`mbFilters` → `FilterBottomDialogSheetFragment`, title `tvFilters`). Some collections
@@ -555,7 +555,7 @@ Must check:
 Source: `sellerprofile/presentation/view/FilterBottomDialogSheetFragment.kt`, `res/layout/filter_bottomsheet_fragment.xml`
 
 ## Flow: LIST-03 Combined filters and Clear All on collection and product listing pages
-Suite: regression · Priority: P1 · Status: Automated (`FilterTest.combinedFiltersNarrowAndClearRestores`, 2 pages); a collection with no Style group runs Price alone and Clear All, then skips the combination as N/A; device run 2026-12-04 (after the review fixes): PRODUCT passed; COLLECTION ran Price alone and Clear All (passed), then skipped the combination because the collection has no Style group
+Suite: regression · Priority: P1 · Status: Automated (`FilterTest.combinedFiltersNarrowAndClearRestores`, 2 pages); `FilterTest.clearAllKeepsSort` (collection): sort, filter, Clear All keeps the sort — the sheet sends `sort = null` but both listings ignore it (`NewCollectionFragment.kt:900-944`, `NewProductFragment.kt:975-1010`), so not an app bug; a collection with no Style group runs Price alone and Clear All, then skips the combination as N/A; device run 2026-12-04 (after the review fixes): PRODUCT passed; COLLECTION ran Price alone and Clear All (passed), then skipped the combination because the collection has no Style group
 Start from: as LIST-02
 
 Steps (once per page):
@@ -575,7 +575,7 @@ Source: as LIST-02 (`tvClear` sends a request with no tag and no price)
 ### TV & video
 
 ## Flow: TV-01 TV feed: swipe and open product
-Suite: smoke · Priority: P1 · Status: Automated (`TvTest.swipeAndOpenVideoProduct`)
+Suite: smoke · Priority: P1 · Status: Automated (`TvTest.swipeAndOpenVideoProduct`); also `TvTest.filterIconOpensFilterSheet` (skips: no filter icon in this build) (phone-checked 2026-12-14/15)
 Start from: logged in, Home
 Preconditions: india zone
 
@@ -648,7 +648,7 @@ Source: `ui/profile/ProfileFragment.kt:195-200`
 ### Product page
 
 ## Flow: PDP-01 Add product to cart
-Suite: smoke · Priority: P1 · Status: Automated (`CartTest.addToCartShowsCartPill`)
+Suite: smoke · Priority: P1 · Status: Automated (`CartTest.addToCartShowsCartPill`); also `CartTest.emptyCartShowsEmptyState` (extended: Home cart bar and product-page pill hidden when empty, first add shows the pill with 1 item) (phone-checked 2026-12-14/15)
 Start from: product page (HOME-03 / SRCH-01)
 Preconditions: test account (first add writes a buy-intent on the server)
 
@@ -726,7 +726,7 @@ Source: `ProductDescriptionPage.kt:795,1119`
 ### Seller
 
 ## Flow: SELL-01 Browse a seller's catalogue
-Suite: regression · Priority: P2 · Status: Quarantined (`SellerTest.sellerTabsLoad`): no seller entry point on this build
+Suite: regression · Priority: P2 · Status: Automated (`SellerTest.sellerTabsLoad`): in regression via the `/seller/<id>` deep link; skips until `test.seller.id` is set (KNOWN BUG #3)
 Start from: a seller entry (saved sellers, banner with seller `clickType`)
 
 Steps:
@@ -738,7 +738,7 @@ Must check:
 Source: `sellerprofile/presentation/view/SellerNewProfileFragment.kt:349-368`
 
 ## Flow: SELL-02 Follow / unfollow a seller
-Suite: regression · Priority: P2 · Status: Quarantined (`SellerTest.followThenUnfollowRestoresState`): no seller entry point on this build
+Suite: regression · Priority: P2 · Status: Automated (`SellerTest.followThenUnfollowRestoresState`): in regression via the `/seller/<id>` deep link; skips until `test.seller.id` is set (KNOWN BUG #3)
 Start from: seller profile
 
 Steps:
@@ -751,7 +751,7 @@ Must check:
 Source: `SellerNewProfileFragment.kt:370-395,460`
 
 ## Flow: SELL-03 Order from a seller page → cart
-Suite: regression · Priority: P2 · Status: Quarantined (`SellerTest.sellerOrderOpensCart`): no seller entry point on this build
+Suite: regression · Priority: P2 · Status: Automated (`SellerTest.sellerOrderOpensCart`): in regression via the `/seller/<id>` deep link; skips until `test.seller.id` is set (KNOWN BUG #3)
 Start from: seller profile with items selected
 
 Steps:
@@ -832,7 +832,7 @@ Must check:
 Source: `PaymentWebviewFragment.kt:2059,2112`
 
 ## Flow: CART-06 Cart → payment details (last safe screen)
-Suite: smoke · Priority: P1 · Status: Automated (`CartTest.cartReachesPaymentDetailsAndBack`)
+Suite: smoke · Priority: P1 · Status: Automated (`CartTest.cartReachesPaymentDetailsAndBack`); also `CartTest.lowOrderSheetPaysTheBookingAmount`, `CartTest.secondPlaceOrderSkipsLowOrderSheet` (both skip: sheet not shown for this account) (phone-checked 2026-12-14/15)
 Start from: cart with items and a saved address
 
 Steps:
@@ -874,7 +874,7 @@ Do NOT do: send a chat message to an agent; open WhatsApp; tap `layoutHelp` (rep
 Source: `PaymentWebviewFragment.kt:305-357`
 
 ## Flow: CART-09 Cart bill adds up
-Suite: regression · Priority: P1 · Status: Automated (`CartMathTest.cartBillAddsUp`)
+Suite: regression · Priority: P1 · Status: Automated (`CartMathTest.cartBillAddsUp`); also `CartMathTest.freeDeliveryHintFollowsTheRule`, `CartMathTest.quantityChangeRecomputesLineAndBill` (phone-checked 2026-12-14/15)
 Start from: cart with at least 2 items (added from Home when short)
 Preconditions: logged in (`LoginFlow.ensureLoggedIn()`); cart writes allowed
 
@@ -892,7 +892,7 @@ Do NOT do: tap Place Order, change quantities, apply coupons. Never tap Pay; nev
 Source: `res/layout/payment_billing_layout.xml`, `sellerprofile/presentation/adapter/PaymentAdapter.kt:655-720,1242-1390`
 
 ## Flow: CART-10 Cart item opens its product page
-Suite: regression · Priority: P1 · Status: Automated (`CartMathTest.cartItemOpensMatchingPdp`)
+Suite: regression · Priority: P1 · Status: Automated (`CartMathTest.cartItemOpensMatchingPdp`); also `CartMathTest.quantitySheetOffersOneToMaxAndLowersToOne` (phone-checked 2026-12-14/15)
 Start from: cart with at least 2 items
 Preconditions: logged in; cart writes allowed
 
@@ -909,7 +909,7 @@ Do NOT do: tap Add / the cart pill on the product page. Never tap Pay; never sav
 Source: `PaymentAdapter.kt:717-735`
 
 ## Flow: CART-11 Payment page bill adds up
-Suite: regression · Priority: P1 · Status: Automated (`CartMathTest.paymentPageBillAddsUp`; never taps Pay)
+Suite: regression · Priority: P1 · Status: Automated (`CartMathTest.paymentPageBillAddsUp`; never taps Pay); also `CartMathTest.paymentPageShowsCartsFreeDeliveryHint` (phone-checked 2026-12-14/15)
 Start from: cart with at least 2 items and a saved address
 Preconditions: logged in; cart writes allowed
 
@@ -961,7 +961,7 @@ Must check:
 Do NOT do: tap Place Order or Pay; tap anything in the Offers sheet; apply other coupons. Never tap Pay; never save an address.
 
 ## Flow: CART-13 View Parcel amount matches the cart on every page
-Suite: regression · Priority: P1 · Status: Automated (`MilestoneTest.viewParcelAmountMatchesCartOnAllPages`); FAILING on app bug #11 (discounted cart)
+Suite: regression · Priority: P1 · Status: Automated (`MilestoneTest.viewParcelAmountMatchesCartOnAllPages`); FAILING on app bug #11 (discounted cart); also `MilestoneTest.viewParcelUpdatesAfterCartQuantityChange` (bar vs cart via the KNOWN BUG #11 check) (phone-checked 2026-12-14/15)
 Start from: cart with at least 1 item (added from Home when empty)
 Preconditions: logged in; cart writes allowed
 
@@ -1000,7 +1000,7 @@ Source: `CartBarController`, `CouponOfferBottomSheetFragment`
 ### Orders
 
 ## Flow: ORD-01 Orders list / empty state
-Suite: smoke · Priority: P1 · Status: Automated (`OrdersTest.ordersShowRowsOrEmptyState`)
+Suite: smoke · Priority: P1 · Status: Automated (`OrdersTest.ordersShowRowsOrEmptyState`); also `OrdersTest.ordersPageOnWithoutRepeats` (phone-checked 2026-12-14/15)
 Start from: logged in, Home
 
 Steps:
@@ -1014,7 +1014,7 @@ Notes: empty-state copy differs for `experimentalSegment == "b"`; optional top b
 Source: `deals/presentation/view/MyPaymentFragment.kt:343-379`
 
 ## Flow: ORD-02 Order detail
-Suite: regression · Priority: P1 · Status: Automated (`OrdersTest.orderDetailShowsStatus`)
+Suite: regression · Priority: P1 · Status: Automated (`OrdersTest.orderDetailShowsStatus`); po_journey: detail section equals the first row's (when on screen), summary "Delivered on …" / "Your Order is Cancelled" / "Delivery Failed!"; skips with no orders (strengthened 2026-12-14, not yet run on a device)
 Start from: Orders list with at least one order
 
 Steps:
@@ -1043,7 +1043,7 @@ Do NOT do: tap `btnSubmit` ⛔
 Source: `OrderDetailFragment.kt:472`, `deals/presentation/view/ExchangeFragment.kt:142`
 
 ## Flow: ORD-04 Wallet (read-only)
-Suite: regression · Priority: P2 · Status: Automated (`WalletTest.walletShowsBalance`)
+Suite: regression · Priority: P2 · Status: Automated (`WalletTest.walletShowsBalance`); also `WalletTest.showMoreAddsFourTransactionsAtATime` (phone-checked 2026-12-14/15)
 Start from: Home `llWallet`, Settings `tvWallet`, or `https://bizup.app/wallet`
 
 Steps:
@@ -1081,7 +1081,7 @@ Must check:
 Source: `ProfileFragment.kt:430-484`
 
 ## Flow: PROF-03 Edit details dialog (no save)
-Suite: regression · Priority: P1 · Status: Automated (`ProfileTest.editDetailsDialogValidates`)
+Suite: regression · Priority: P1 · Status: Automated (`ProfileTest.editDetailsDialogValidates`); also `ProfileTest.shortPincodeClearsCityAndState` (phone-checked 2026-12-14/15)
 Start from: Profile
 
 Steps:
@@ -1096,7 +1096,7 @@ Do NOT do: `btnSaveContinue` ⛔
 Source: `ProfileFragment.kt:531-539`, `AddressFormDialogFragment.kt:161-165`
 
 ## Flow: PROF-04 Sell on Navo up to Finish
-Suite: regression · Priority: P2 · Status: Automated (`ProfileTest.sellOnNavoValidatesWithoutRegistering`)
+Suite: regression · Priority: P2 · Status: Automated (`ProfileTest.sellOnNavoValidatesWithoutRegistering`); also `ProfileTest.sellOnNavoRejectsBlankFields` (phone-checked 2026-12-14/15)
 Start from: Profile
 
 Steps:
@@ -1217,7 +1217,7 @@ Source: `chat/presentation/ChatLinkRouter.kt:51`, `ui/HelpFragment.kt:77`
 ### Chat (Neha)
 
 ## Flow: CHAT-01 Open chat, greeting per source
-Suite: smoke · Priority: P1 · Status: Automated (`ChatTest.homeChatShowsGreetingAndCloses`)
+Suite: smoke · Priority: P1 · Status: Automated (`ChatTest.homeChatShowsGreetingAndCloses`; regression, per source: `ChatTest.chatSourceShowsItsOpenerAndChips`); also `ChatTest.closeDialogNoKeepsChat` (phone-checked 2026-12-14/15)
 Start from: logged in, Home
 Preconditions: none (the test starts a fresh chat itself; the header entry needs RC `bot_allowed`)
 
@@ -1228,12 +1228,13 @@ Steps:
 
 Must check:
 - Greeting text for source `home`
+- Per source (orders, cart, product, payment, collections, cart_reminder, none = `notification`): after a new chat, the opener bubble equals `openerFor(source).message` and the chips in view (`suggestionsBar`, id-less TextViews) are that source's chip list from its first chip on
 
 Variations: floating `flChatEntry` on Home / Collections / Orders / product page; `https://bizup.app/chat?source=orders`; cart help (CART-08)
 Notes: floating entry hidden for repeat buyers. Source: `chat/presentation/ChatSource.kt:36-77`, `MainActivityChatEntry.kt:92-157`
 
 ## Flow: CHAT-02 Send message / canned keyword reply
-Suite: regression · Priority: P1 · Status: Automated (`ChatTest.cannedKeywordGetsBotReply`)
+Suite: regression · Priority: P1 · Status: Automated (`ChatTest.cannedKeywordGetsBotReply`, `ChatTest.blankInputSendsNothing`); also `ChatTest.offerSynonymsGetOffersReply` (phone-checked 2026-12-14/15)
 Start from: chat
 
 Steps:
@@ -1241,12 +1242,13 @@ Steps:
 
 Must check:
 - Bot reply bubble/card appears
+- Negative: Send with empty or whitespace-only input adds no user bubble (`textMessage` as a direct child of `bubble` = user bubble); "offer" afterwards adds one (control). Source: `ChatFragment.kt:311-314`, `ChatViewModel.kt:117-119`
 
 Variations: tap a chip in `suggestionsBar` (debug only); a free-text message goes to the chatbot backend (logged server-side)
 Source: `ChatFragment.kt:311-315`, `chat/presentation/ChatViewModel.kt:198-208`
 
 ## Flow: CHAT-03 Card links from chat
-Suite: regression · Priority: P2 · Status: Automated (`ChatTest.referCardLinkOpensReferEarn`)
+Suite: regression · Priority: P2 · Status: Automated (`ChatTest.referCardLinkOpensReferEarn`); also `ChatTest.settingCardLinkOpensSettings`, `ChatTest.profileCardLinkOpensProfile` (phone-checked 2026-12-14/15)
 Start from: chat
 
 Steps:
@@ -1273,7 +1275,7 @@ Do NOT do: video call or WhatsApp actions ⛔
 Notes: expert hours Mon–Sat 10:00–18:59. Source: `ChatViewModel.kt:180-186`, `ChatSource.kt:84-88`
 
 ## Flow: CHAT-05 New chat / close chat dialogs
-Suite: regression · Priority: P3 · Status: Automated (`ChatTest.newChatAndCloseDialogs`)
+Suite: regression · Priority: P3 · Status: Automated (`ChatTest.newChatAndCloseDialogs`); also `ChatTest.newChatCancelKeepsHistory` (phone-checked 2026-12-14/15)
 Start from: chat with history
 
 Steps:
@@ -1313,7 +1315,7 @@ Must check:
 Source: `refer/presentation/view/ReferEarnFragment.kt:296-300`
 
 ## Flow: REF-02 Invite a friend up to Send
-Suite: regression · Priority: P1 · Status: Automated (`ReferTest.sendEnabledOnlyForValidNumber`)
+Suite: regression · Priority: P1 · Status: Automated (`ReferTest.sendEnabledOnlyForValidNumber`, `ReferTest.sendDisabledForLeadingZeroAndCleared`); also `ReferTest.eleventhDigitNotAccepted` (phone-checked 2026-12-14/15)
 Start from: Refer & earn
 
 Steps:
@@ -1322,6 +1324,7 @@ Steps:
 
 Must check:
 - Send enabled only for a valid 10-digit number
+- Negative: "0123456789" (leading 0) keeps it disabled; clearing a valid number disables it again (`ReferEarnFragment.kt:231-234`)
 
 Do NOT do: tap `refer_btn_send` ⛔ (calls `sendReferral` and opens WhatsApp); `refer_btn_contact` reads contacts
 Notes: code accepts first digit 1–9 (comment says 6–9). Source: `ReferEarnFragment.kt:227-283,400-412`, `refer/presentation/viewmodel/ReferEarnViewModel.kt:34-40`
@@ -1356,7 +1359,7 @@ Do NOT do: Submit ⛔ (`submitVideoCallRating`)
 Source: `homepage/presentation/view/OrderSuccessBottomSheet.kt:144-151`
 
 ## Flow: ENG-03 Push notification → deep link
-Suite: regression · Priority: P2 · Status: Automated (`DeepLinkTest.pushLinksOpenTargetScreens`)
+Suite: regression · Priority: P2 · Status: Automated (`DeepLinkTest.pushLinksOpenTargetScreens`); also `DeepLinkTest.unknownPathKeepsAppRunningAndBackReturnsHome`, `DeepLinkTest.profileLinkOpensProfile`, `DeepLinkTest.orderDetailsLinkWithoutIdDoesNotCrash` (the last ends KNOWN BUG #15) (phone-checked 2026-12-14/15)
 Start from: logged in
 
 Steps:
@@ -1364,8 +1367,11 @@ Steps:
 
 Must check:
 - Target screen opens
+- Negative: an unknown path (`https://bizup.app/nope-unknown-path`) maps to `NavigationState.HOME` (`DeepLinkParser.kt:103-106`) but `MainActivity` then opens it on the website in a Chrome Custom Tab; the app keeps running and Back returns to Home
+- Negative: `https://bizup.app/order-details` with no ids crashes the app (app bug #15)
 
 Notes: real FCM pushes go to `MainActivity` (not exported) and cannot be injected via adb; test the link instead.
+Unknown bizup.app paths open the website in a Chrome Custom Tab (`MainActivity.kt` ~963), which stays on top of the app's task across a relaunch; `AppControl.launch` now presses Back past it.
 Source: `notification/.../BizupMessagingService.kt:186-205`, `MainActivity.kt:418-422`
 
 ---
@@ -1437,3 +1443,9 @@ Fixtures to arrange with backend / product:
     "Windcheaters", Price "300-400" listed 'Tpu - Long - Blue, Black, Grey, Olive, Teal' at ₹275 (MRP ₹305): only its
     MRP is in range. Same cause as #13 and data-dependent the same way: it shows only when a discounted card's MRP is
     in the range and its shown price is not. The test checks the price shown. Caught by LIST-02.
+15. **Order-details deep link without an order id crashes the app** (seen on device 2026-12-14, 4.1.x debug):
+    `https://bizup.app/order-details` with no ids: `MainActivity.kt` (~734-752) opens order detail with an empty list and
+    `OrderDetailFragment.onViewCreated` reads element 0 (`OrderDetailFragment.kt:146`) → `ArrayIndexOutOfBoundsException`,
+    the app closes (`RemoteConfig.kt:377` turns off the path that would skip the read). Risk: a push notification with a
+    malformed link crashes the app for every buyer who taps it. `DeepLinkTest.orderDetailsLinkWithoutIdDoesNotCrash`
+    reports KNOWN BUG #15.

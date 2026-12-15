@@ -20,6 +20,12 @@ import com.navo.qa.core.BaseScreen;
  */
 public class AddressFormDialog extends BaseScreen {
 
+	/**
+	 * Close icon of the shop-name step ({@code view_shop_name_step}), shown first when the shop-name experiment is on
+	 * ({@code AddressFormDialogFragment.kt:116,126,377}); it dismisses the whole form.
+	 */
+	private static final By SHOP_NAME_CLOSE = id("ivCloseShopName");
+
 	/** Save button: asserted present, never tapped. */
 	private static final By SAVE = id("btnSaveContinue");
 
@@ -47,6 +53,19 @@ public class AddressFormDialog extends BaseScreen {
 	public AddressFormDialog waitLoaded() {
 		visible(RequiredField.ROAD.locator);
 		return this;
+	}
+
+	/** Waits for the form on either step (shop name or address); fails if neither shows. */
+	public AddressFormDialog waitOpened() {
+		if (!waitForAny(Duration.ofSeconds(15), SHOP_NAME_CLOSE, RequiredField.ROAD.locator).isPresent()) {
+			throw new IllegalStateException("Address form did not open");
+		}
+		return this;
+	}
+
+	/** True while either step of the form is on screen. */
+	public boolean isOpen() {
+		return isPresent(SHOP_NAME_CLOSE) || isPresent(RequiredField.ROAD.locator);
 	}
 
 	public boolean hasSaveButton() {
@@ -87,11 +106,40 @@ public class AddressFormDialog extends BaseScreen {
 		return empty;
 	}
 
+	/** The field's current text ("" when empty: the fields have no hint). */
+	public String text(RequiredField field) {
+		return textOf(field.locator);
+	}
+
+	/**
+	 * Replaces the field's text in the form only (Save is never tapped). Any pincode that is not 6 digits makes the
+	 * app clear City and State ({@code AddressFormDialogFragment.kt:140-148}).
+	 */
+	public AddressFormDialog enter(RequiredField field, String value) {
+		type(field.locator, value);
+		hideKeyboard();
+		return this;
+	}
+
 	/** Closes the form with Back (no save) and returns Profile. */
 	public ProfileScreen close() {
 		hideKeyboard();
 		back();
 		waitGone(RequiredField.ROAD.locator);
 		return new ProfileScreen().waitLoaded();
+	}
+
+	/**
+	 * Closes the form opened from the Home header without saving: the shop-name step's close icon if that step shows,
+	 * otherwise Back (the dialog is cancelable). Returns Home.
+	 */
+	public HomeScreen closeToHome() {
+		hideKeyboard();
+		if (!tapIfShown(SHOP_NAME_CLOSE, Duration.ofSeconds(1))) {
+			back();
+		}
+		waitGone(SHOP_NAME_CLOSE);
+		waitGone(RequiredField.ROAD.locator);
+		return new HomeScreen().waitLoaded();
 	}
 }

@@ -16,14 +16,41 @@ import io.appium.java_client.appmanagement.ApplicationState;
 /** App lifecycle helpers for the app under test. */
 public final class AppControl {
 
+	private static final org.apache.logging.log4j.Logger log = org.apache.logging.log4j.LogManager.getLogger(AppControl.class);
+
 	private AppControl() {
 	}
 
 	/** Terminates and relaunches the app, then waits until it is in the foreground. */
 	public static void restart() {
-		AndroidDriver driver = DriverManager.getDriver();
-		driver.terminateApp(Config.get().appPackage());
+		terminate();
 		launch();
+	}
+
+	/** Stops the app's process (the next deep link or launch is a cold start). */
+	public static void terminate() {
+		DriverManager.getDriver().terminateApp(Config.get().appPackage());
+	}
+
+	/** System Back, for screens outside the app (a browser tab opened over it). */
+	public static void back() {
+		DriverManager.getDriver().navigate().back();
+	}
+
+	/** True when the app leaves the foreground within {@code within} (a crash, or another app taking the screen). */
+	public static boolean leavesForegroundWithin(Duration within) {
+		try {
+			new org.openqa.selenium.support.ui.WebDriverWait(DriverManager.getDriver(), Waits.scaled(within))
+					.until(d -> !isInForeground());
+			return true;
+		} catch (org.openqa.selenium.TimeoutException e) {
+			return false;
+		}
+	}
+
+	/** True when the app under test is running in the foreground (false after a crash or when sent to background). */
+	public static boolean isInForeground() {
+		return DriverManager.getDriver().queryAppState(Config.get().appPackage()) == ApplicationState.RUNNING_IN_FOREGROUND;
 	}
 
 	/**
@@ -43,7 +70,19 @@ public final class AppControl {
 			args.put("wait", true);
 			driver.executeScript("mobile: startActivity", args);
 		}
+		closeLeftoverBrowserTabs(driver, pkg);
 		waitForeground(driver, pkg);
+	}
+
+	/**
+	 * A link the app hands to the website opens a Chrome Custom Tab inside the app's own task, and it stays on top of
+	 * that task across force-stop and relaunch (device, 2026-12-15: every later test's launch failed). Back closes it.
+	 */
+	private static void closeLeftoverBrowserTabs(AndroidDriver driver, String pkg) {
+		for (int i = 0; i < 3 && !pkg.equals(driver.getCurrentPackage()); i++) {
+			log.info("Closing {} left on top of the app (a Custom Tab from an earlier link)", driver.getCurrentPackage());
+			driver.navigate().back();
+		}
 	}
 
 	/** Opens an app deep link (e.g. {@code https://bizup.app/chat?source=home}) in the app under test. */

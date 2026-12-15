@@ -26,7 +26,7 @@ public final class Milestones {
 			return couponCode.isPresent();
 		}
 
-		/** Pill / sheet headline while locked ({@code CouponTier.unlockHeadline}). */
+		/** Offers-sheet headline while locked ({@code CouponTier.unlockHeadline}). */
 		public String headline() {
 			return isCoupon() ? "Unlock extra " + gift : "Unlock " + gift;
 		}
@@ -78,9 +78,15 @@ public final class Milestones {
 		return TIERS.stream().filter(t -> !t.reachedBy(cartValue)).findFirst();
 	}
 
-	/** Milestone pill title: the next tier's headline, or {@link #ALL_UNLOCKED_TITLE}. */
+	/**
+	 * Milestone pill title: the next tier's headline, or {@link #ALL_UNLOCKED_TITLE}. The pills (Home bar, listings,
+	 * search) write the free-delivery reward in capitals, "Unlock FREE DELIVERY", while the Offers sheet keeps
+	 * "Unlock Free Delivery" (app 2026-12-07, CouponOfferModel.kt unlockHeadlineStyled vs unlockHeadline).
+	 */
 	public static String pillTitle(BigDecimal cartValue) {
-		return nextTier(cartValue).map(Tier::headline).orElse(ALL_UNLOCKED_TITLE);
+		return nextTier(cartValue)
+				.map(t -> t.isCoupon() ? t.headline() : "Unlock " + t.gift().toUpperCase(java.util.Locale.ROOT))
+				.orElse(ALL_UNLOCKED_TITLE);
 	}
 
 	/** Milestone pill subtitle: "Shop for ₹X more" with X = next threshold - cart value, or the all-unlocked line. */

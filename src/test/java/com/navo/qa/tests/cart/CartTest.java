@@ -1,6 +1,7 @@
 package com.navo.qa.tests.cart;
 
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
 import java.math.BigDecimal;
@@ -12,11 +13,13 @@ import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
 import com.navo.qa.core.AppControl;
+import com.navo.qa.core.Bill;
 import com.navo.qa.flows.CartFlow;
 import com.navo.qa.flows.LoginFlow;
 import com.navo.qa.screens.CartScreen;
 import com.navo.qa.screens.ChatScreen;
 import com.navo.qa.screens.HomeScreen;
+import com.navo.qa.screens.LowOrderSheet;
 import com.navo.qa.screens.PaymentDetailsScreen;
 import com.navo.qa.screens.ProductScreen;
 import com.navo.qa.tests.BaseTest;
@@ -87,6 +90,64 @@ public class CartTest extends BaseTest {
 	}
 
 	/**
+	 * The low-order sheet's "Pay ₹X" is the cart's booking amount (bill "Final Amount", {@code tvTotalAmountText} =
+	 * {@code bookingAmount}), and the sheet only shows below its minimum. Whether it should show is not knowable from
+	 * the cart (the minimum is the server's {@code discount_threshold_ui}, plus RC, repeat-buyer and once-per-session
+	 * gates), so this checks only "if shown, its amounts are right" and skips when it does not show. Nothing on the sheet
+	 * is tapped: it is closed with Back.
+	 */
+	@Test(groups = { "regression" }, description = "CART-06: the low-order sheet, when Place Order shows it, offers 'Pay ₹X' with X = the cart's booking amount and shows a cart total below its minimum")
+	public void lowOrderSheetPaysTheBookingAmount() {
+		CartScreen cart = CartFlow.homeWithCartItem().openCart();
+		assertTrue(cart.hasItems(), "Cart lists at least one item");
+		BigDecimal booking = cart.bill().required(Bill.Role.TOTAL);
+
+		CartScreen.PlaceOrderStop stop = cart.placeOrderStoppingAtLowOrderSheet();
+		if (stop.lowOrderSheet().isEmpty()) {
+			assertTrue(stop.paymentDetails().orElseThrow().editItems().hasPlaceOrder(), "Back in the cart after Edit items");
+			throw new SkipException("Low-order sheet not shown (cart total at or above the server minimum, repeat buyer, "
+					+ "or RC low_order_value off): nothing to check");
+		}
+		LowOrderSheet sheet = stop.lowOrderSheet().get();
+		BigDecimal pay = sheet.payAmount();
+		LowOrderSheet.Progress progress = sheet.progress();
+		assertTrue(sheet.dismiss().hasPlaceOrder(), "Back in the cart after closing the low-order sheet");
+
+		assertEquals(pay.compareTo(booking), 0, "Low-order 'Pay' " + pay + " = cart booking amount " + booking);
+		assertTrue(progress.cartTotal().compareTo(progress.minimum()) < 0,
+				"Low-order sheet shown only below its minimum: " + progress);
+	}
+
+	/**
+	 * The sheet sets the activity-scoped {@code lovViewed} when it opens (LowOrderBottomSheetFragment.kt:90), and
+	 * {@code shouldShowLowOrderSheet} refuses once it is set (PaymentWebviewFragment.kt:512-518), so a second Place
+	 * Order in the same app session goes straight to payment details. BaseTest relaunches the app before each test, so
+	 * the first Place Order here is the session's first. Nothing on the sheet is tapped: it is closed with Back.
+	 */
+	@Test(groups = { "regression" }, description = "CART-06: a second Place Order in the same app session skips the low-order sheet and opens payment details")
+	public void secondPlaceOrderSkipsLowOrderSheet() {
+		CartScreen cart = CartFlow.homeWithCartItem().openCart();
+		assertTrue(cart.hasItems(), "Cart lists at least one item");
+
+		CartScreen.PlaceOrderStop first = cart.placeOrderStoppingAtLowOrderSheet();
+		if (first.lowOrderSheet().isEmpty()) {
+			assertTrue(first.paymentDetails().orElseThrow().editItems().hasPlaceOrder(), "Back in the cart after Edit items");
+			throw new SkipException("Low-order sheet not shown on the first Place Order (cart total at or above the "
+					+ "server minimum, repeat buyer, or RC low_order_value off): nothing to check");
+		}
+		cart = first.lowOrderSheet().get().dismiss();
+
+		CartScreen.PlaceOrderStop second = cart.placeOrderStoppingAtLowOrderSheet();
+		if (second.lowOrderSheet().isPresent()) {
+			second.lowOrderSheet().get().dismiss();
+		}
+		assertTrue(second.lowOrderSheet().isEmpty(), "Low-order sheet not shown again in the same app session");
+		assertTrue(second.paymentDetails().orElseThrow().hasPayButton(),
+				"Second Place Order opens payment details (Pay not tapped)");
+		assertTrue(second.paymentDetails().get().editItems().hasPlaceOrder(), "Back in the cart after Edit items");
+	}
+
+	/**
 	 * Empties the test account's cart (approved). The other cart tests add what they need (homeWithCartItem adds a
 	 * product when the cart bar is missing; PDP-01/02 always add), so they do not depend on this one's order.
 	 */
@@ -100,6 +161,29 @@ public class CartTest extends BaseTest {
 
 		HomeScreen home = cart.explore();
 		assertTrue(home.isLoaded(Duration.ofSeconds(15)), "Explore returns Home");
+
+		assertFirstAddToEmptyCart();
+	}
+
+	/**
+	 * PDP-01 / CART-03 edge, run on the cart {@link #emptyCartShowsEmptyState} just emptied (emptying again costs
+	 * minutes): Home's cart bar is hidden for an empty cart (HomePageFragmentObservers.kt:173-174), the product page
+	 * keeps its pill GONE, so there is nothing to tap (ProductDescriptionPage.kt:1478-1480), and the first Add (the
+	 * buy-intent path, ProductDescriptionPage.kt:355-375) reveals the pill reading one item. That Add also puts an item
+	 * back in the cart for the tests after this one.
+	 */
+	private static void assertFirstAddToEmptyCart() {
+		AppControl.restart(); // Home re-reads the server cart on load
+		HomeScreen home = LoginFlow.ensureLoggedIn().waitLoaded().waitFeedLoaded();
+		assertFalse(home.hasCartPill(Duration.ofSeconds(10)), "Home cart bar hidden while the cart is empty");
+
+		ProductScreen product = CartFlow.openAddableProduct(home);
+		assertFalse(product.isCartPillShown(Duration.ofSeconds(3)), "Product page cart pill hidden while the cart is empty");
+		assertEquals(product.cartCountBeforeAdd(), 0, "Product page cart badge while the cart is empty");
+
+		product.addToCart();
+		assertTrue(product.hasCartPill(), "Cart pill appears after the first Add");
+		assertEquals(product.cartItemsShown(1), OptionalInt.of(1), "Cart pill item count after the first Add");
 	}
 
 	@Test(groups = { "regression" }, description = "CART-05:applying a coupon lowers the cart's payable total; removing it restores the total")

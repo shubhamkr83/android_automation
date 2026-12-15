@@ -51,6 +51,26 @@ public class OrderDetailScreen extends BaseScreen {
 		Status(String textId) {
 			this.textId = textId;
 		}
+
+		/** The status whose text has this full resource id ({@code <package>:id/<textId>}). */
+		static Optional<Status> ofResourceId(String rid) {
+			for (Status s : values()) {
+				if (rid.endsWith(":id/" + s.textId)) {
+					return Optional.of(s);
+				}
+			}
+			return Optional.empty();
+		}
+	}
+
+	/** Status text ids of every section, as an XPath predicate on {@code @resource-id}. */
+	static String anyStatusIdPredicate() {
+		StringBuilder or = new StringBuilder();
+		for (Status s : Status.values()) {
+			or.append(or.length() == 0 ? "" : " or ").append("@resource-id='").append(PKG).append(":id/")
+					.append(s.textId).append("'");
+		}
+		return or.toString();
 	}
 
 	private static final By LANDMARK = id("tvOrderedDate");
@@ -59,6 +79,12 @@ public class OrderDetailScreen extends BaseScreen {
 			"new UiScrollable(new UiSelector().scrollable(true)).scrollIntoView(new UiSelector().resourceIdMatches(\".*:id/("
 					+ "tv_booked_status|tv_payment_status|tv_dispatched_status|tv_arriving_status|tv_delivered_status"
 					+ "|tv_cancel_badge|tv_failed_badge)\"))");
+	/**
+	 * Payment summary line ({@code tvPendingAmount}, {@code OrderDetailFragment.setUi}): "Delivered on <date>",
+	 * "Your Order is Cancelled", "Delivery Failed!", else the pay-on-delivery amount. Scrolled into view.
+	 */
+	private static final By SUMMARY = AppiumBy.androidUIAutomator(
+			"new UiScrollable(new UiSelector().scrollable(true)).scrollIntoView(new UiSelector().resourceIdMatches(\".*:id/tvPendingAmount\"))");
 	/** "Track" (arriving only): a Chrome Custom Tab with the tracking link. */
 	private static final By TRACK = descendant("scrollContent", "btn_track_order");
 
@@ -113,6 +139,14 @@ public class OrderDetailScreen extends BaseScreen {
 	/** The po_journey status section shown; empty on the newer build. */
 	public Optional<Status> status() {
 		return Optional.ofNullable(status);
+	}
+
+	/**
+	 * po_journey only: the payment summary line (see {@link #SUMMARY}), scrolled into view. Call it last on the
+	 * detail: the scroll can take the "Ordered on" landmark off screen.
+	 */
+	public String summaryText() {
+		return waitFor().until(d -> d.findElement(SUMMARY)).getText();
 	}
 
 	/**
@@ -172,12 +206,7 @@ public class OrderDetailScreen extends BaseScreen {
 	private Status statusSection() {
 		WebElement text = waitFor().until(d -> d.findElement(ANY_STATUS));
 		String rid = text.getAttribute("resource-id");
-		for (Status s : Status.values()) {
-			if (rid.endsWith(":id/" + s.textId)) {
-				return s;
-			}
-		}
-		throw new IllegalStateException("Unknown status text id " + rid);
+		return Status.ofResourceId(rid).orElseThrow(() -> new IllegalStateException("Unknown status text id " + rid));
 	}
 
 	private static boolean shown(WebDriver d, By by) {

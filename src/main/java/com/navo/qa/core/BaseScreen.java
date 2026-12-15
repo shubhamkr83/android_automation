@@ -315,17 +315,36 @@ public abstract class BaseScreen {
 		dragList(list, 0.2, 0.2 + fraction);
 	}
 
+	/**
+	 * Horizontal {@link #dragListForward}: scrolls a horizontal strip (e.g. a single-line chip row) towards its end by
+	 * about {@code fraction} of its width, dragging left from 80% without a fling.
+	 */
+	protected void dragRowForward(By row, double fraction) {
+		drag(row, true, 0.8, 0.8 - fraction);
+	}
+
 	private void dragList(By list, double from, double to) {
-		Rectangle r = visible(list).getRect();
-		int x = r.x + r.width / 2;
-		int fromY = r.y + (int) (r.height * from);
-		int toY = r.y + (int) (r.height * to);
+		drag(list, false, from, to);
+	}
+
+	/** Slow drag inside {@code view} along one axis, from / to as fractions of its height (or width). */
+	private void drag(By view, boolean horizontal, double from, double to) {
+		Rectangle r = visible(view).getRect();
+		int fromX = r.x + r.width / 2, toX = fromX;
+		int fromY = r.y + r.height / 2, toY = fromY;
+		if (horizontal) {
+			fromX = r.x + (int) (r.width * from);
+			toX = r.x + (int) (r.width * to);
+		} else {
+			fromY = r.y + (int) (r.height * from);
+			toY = r.y + (int) (r.height * to);
+		}
 		PointerInput finger = new PointerInput(PointerInput.Kind.TOUCH, "finger");
 		Sequence drag = new Sequence(finger, 1)
-				.addAction(finger.createPointerMove(Duration.ZERO, PointerInput.Origin.viewport(), x, fromY))
+				.addAction(finger.createPointerMove(Duration.ZERO, PointerInput.Origin.viewport(), fromX, fromY))
 				.addAction(finger.createPointerDown(PointerInput.MouseButton.LEFT.asArg()))
-				.addAction(finger.createPointerMove(Duration.ofMillis(1200), PointerInput.Origin.viewport(), x, toY))
-				.addAction(finger.createPointerMove(Duration.ofMillis(400), PointerInput.Origin.viewport(), x, toY))
+				.addAction(finger.createPointerMove(Duration.ofMillis(1200), PointerInput.Origin.viewport(), toX, toY))
+				.addAction(finger.createPointerMove(Duration.ofMillis(400), PointerInput.Origin.viewport(), toX, toY))
 				.addAction(finger.createPointerUp(PointerInput.MouseButton.LEFT.asArg()));
 		driver.perform(Collections.singletonList(drag));
 	}

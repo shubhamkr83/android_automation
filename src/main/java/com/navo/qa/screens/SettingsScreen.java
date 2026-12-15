@@ -12,6 +12,8 @@ public class SettingsScreen extends BaseScreen {
 	private static final By LOGOUT = id("btnLogout");
 	/** Positive button of the "Logout / Are you sure?" AlertDialog. */
 	private static final By DIALOG_YES = By.id("android:id/button1");
+	/** Negative button ("No") of the same dialog; it only cancels the dialog ({@code SettingFragment.kt:183-187}). */
+	private static final By DIALOG_NO = By.id("android:id/button2");
 	private static final By WALLET = id("tvWallet");
 
 	public SettingsScreen waitLoaded() {
@@ -24,6 +26,18 @@ public class SettingsScreen extends BaseScreen {
 		tap(LOGOUT);
 		tap(DIALOG_YES);
 		return new LanguageScreen().waitLoaded();
+	}
+
+	/** Opens the logout dialog and answers "No"; never taps "Yes". Returns Settings once the dialog is gone. */
+	public SettingsScreen cancelLogout() {
+		tap(LOGOUT);
+		tap(DIALOG_NO);
+		waitGone(DIALOG_NO);
+		return waitLoaded();
+	}
+
+	public boolean isLoaded(Duration within) {
+		return isShown(LOGOUT, within);
 	}
 
 	/**

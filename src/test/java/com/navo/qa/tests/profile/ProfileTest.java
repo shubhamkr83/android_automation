@@ -161,6 +161,69 @@ public class ProfileTest extends BaseTest {
 		profile.waitContent();
 	}
 
+	/**
+	 * Any pincode that is not 6 digits clears City and State ({@code AddressFormDialogFragment.kt:140-148}). The form is
+	 * closed without saving, and reopening it must show the account's pincode again (nothing was saved).
+	 */
+	@Test(groups = "regression", description = "PROF-03: a pincode shortened below 6 digits clears City and State; closing discards it")
+	public void shortPincodeClearsCityAndState() {
+		ProfileScreen profile = LoginFlow.ensureLoggedIn().waitLoaded().openProfile().waitContent();
+		AddressFormDialog form = profile.openEditDetails();
+		List<AddressFormDialog.RequiredField> pinCityState = List.of(AddressFormDialog.RequiredField.PINCODE,
+				AddressFormDialog.RequiredField.CITY, AddressFormDialog.RequiredField.STATE);
+		if (!form.emptyFieldsAfter(Duration.ofSeconds(15), pinCityState).isEmpty()) {
+			form.close();
+			throw new SkipException("Address form has no saved pincode, city and state to clear (needs a saved delivery address)");
+		}
+		String pincode = form.text(AddressFormDialog.RequiredField.PINCODE).trim();
+		assertEquals(pincode.length(), 6, "Saved pincode has 6 digits: '" + pincode + "'");
+
+		String shortened = pincode.substring(0, 5);
+		form.enter(AddressFormDialog.RequiredField.PINCODE, shortened);
+		assertEquals(form.text(AddressFormDialog.RequiredField.PINCODE), shortened, "Pincode shortened to 5 digits");
+		assertEquals(form.text(AddressFormDialog.RequiredField.CITY), "", "City cleared by the short pincode");
+		assertEquals(form.text(AddressFormDialog.RequiredField.STATE), "", "State cleared by the short pincode");
+
+		profile = form.close().waitContent();
+		form = profile.openEditDetails();
+		assertEquals(form.emptyFieldsAfter(Duration.ofSeconds(15), pinCityState), Collections.emptyList(),
+				"Pincode, city and state prefilled again after closing without saving");
+		assertEquals(form.text(AddressFormDialog.RequiredField.PINCODE).trim(), pincode, "Saved pincode unchanged");
+		form.close().waitContent();
+	}
+
+	/**
+	 * Next trims name, shop name and city before checking them ({@code UpdateProfileFragment.kt:121-125}). Each case
+	 * makes exactly one field invalid (empty fields are first filled with dummies, in the form only), expects the "enter
+	 * required info" toast with the form still shown, then puts the field back. Next never succeeds, so nothing is
+	 * saved; Back closes the form.
+	 */
+	@Test(groups = "regression", description = "PROF-04: Sell on Navo rejects a blank or whitespace-only name, shop name or city")
+	public void sellOnNavoRejectsBlankFields() {
+		ProfileScreen profile = LoginFlow.ensureLoggedIn().waitLoaded().openProfile().waitContent();
+		SellRegistrationScreen form = profile.openSellOnNavo();
+		for (RequiredField field : form.emptyRequiredFields()) {
+			form.enter(field, DUMMY.get(field));
+		}
+		assertEquals(form.emptyRequiredFields(), Collections.emptyList(), "Required fields filled before the checks");
+
+		Object[][] cases = { { RequiredField.NAME, "" }, { RequiredField.CITY, "" }, { RequiredField.SHOP, "   " },
+				{ RequiredField.CITY, "   " } };
+		for (Object[] c : cases) {
+			RequiredField field = (RequiredField) c[0];
+			String value = (String) c[1];
+			String label = field + (value.isEmpty() ? " empty" : " whitespace-only");
+			String before = form.text(field);
+			form.enter(field, value);
+			assertTrue(form.nextShowsRequiredInfoToast(), "'Please enter required info' toast with " + label);
+			assertTrue(form.isOnForm(), "Registration form still shown after Next with " + label);
+			form.enter(field, before);
+		}
+
+		form.back();
+		profile.waitContent();
+	}
+
 	private static final Map<RequiredField, String> DUMMY = Map.of(RequiredField.NAME, "QA Test", RequiredField.SHOP,
 			"QA Shop", RequiredField.CITY, "Delhi");
 

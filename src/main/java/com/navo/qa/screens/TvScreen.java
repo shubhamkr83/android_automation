@@ -27,6 +27,7 @@ public class TvScreen extends BaseScreen {
 	/** Product image ({@code video_bottom_products_item}) in the current video's product strip. */
 	private static final By PRODUCT_IMAGE = descendant("rvProduct", "ivImage");
 	private static final By BACK = id("mbBack");
+	private static final By KURTI = id("btnKurti");
 
 	private static final int MAX_VIDEOS_FOR_PRODUCT = 5;
 	/**
@@ -35,6 +36,12 @@ public class TvScreen extends BaseScreen {
 	 * not clickable, so it does not block a swipe; still showing after a swipe means the pager did not move.
 	 */
 	private static final By SWIPE_HINT = id("swipeUp");
+	/** Filter icon over the video (VideoPageFragment.kt ~340: opens HomeFilterFragment). */
+	private static final By FILTERS_BUTTON = id("mbProduct");
+	/** HomeFilterFragment (home_filter_fragment.xml): "Filters" title, the filter list, and its close icon. */
+	private static final By FILTER_SHEET_TITLE = id("mtCityTitle");
+	private static final By FILTER_LIST = id("rvFilters");
+	private static final By FILTER_SHEET_CLOSE = id("ivClose");
 	/** Swipes tried before giving up: a swipe can be swallowed by the rating sheet or land while a video loads. */
 	private static final int SWIPE_ATTEMPTS = 3;
 
@@ -109,6 +116,35 @@ public class TvScreen extends BaseScreen {
 	public TvScreen backFromProduct() {
 		back();
 		return waitLoaded();
+	}
+
+	/**
+	 * The category toggles over the video. They start from the saved Home choice ({@code VideoPageFragment.kt:224}
+	 * in {@code onCreate}, applied by {@code setSuitaleBar} in {@code onViewCreated}); waits for them, clearing the
+	 * rating sheet if it covers them.
+	 */
+	/** True when the filter icon shows over the video. */
+	public boolean hasFiltersButton() {
+		return isShown(FILTERS_BUTTON, Duration.ofSeconds(10));
+	}
+
+	/** Taps the filter icon and reports whether the Filters sheet opened with its list. */
+	public boolean openFilters() {
+		new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(2));
+		tap(FILTERS_BUTTON);
+		return isShown(FILTER_SHEET_TITLE, Duration.ofSeconds(15)) && isShown(FILTER_LIST, Duration.ofSeconds(10));
+	}
+
+	/** Closes the Filters sheet with its close icon and reports whether TV's video pager is back. */
+	public boolean closeFilters() {
+		tap(FILTER_SHEET_CLOSE);
+		return isGoneWithin(FILTER_SHEET_TITLE, Duration.ofSeconds(10)) && isShown(PAGER, Duration.ofSeconds(10));
+	}
+
+	public CategoryToggles categoryToggles() {
+		new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(1));
+		visible(KURTI);
+		return new CategoryToggles();
 	}
 
 	/** Leaves TV with its back button (system back if it is not shown); the bottom bar comes back. */

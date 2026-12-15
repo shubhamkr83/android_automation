@@ -9,6 +9,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
+import org.testng.SkipException;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
@@ -101,14 +102,7 @@ public class SortTest extends BaseTest {
 		if (shownOrder.isPresent()) {
 			List<Card> cards = listing.collectCards(CARDS);
 			assertTrue(cards.size() >= MIN_CARDS, where + "at least " + MIN_CARDS + " cards read, got " + cards);
-			Optional<String> broken = Ordering.describeBreak(cards, shownOrder.get());
-			// App bug #13: price sort orders by the struck-out MRP. Known only when the cards are in MRP order.
-			Comparator<Card> byMrp = Comparator.comparing((Card c) -> c.mrp().orElse(c.price()));
-			boolean inMrpOrder = Ordering.firstBreak(cards,
-					option == SortOption.PRICE_HIGH_TO_LOW ? byMrp.reversed() : byMrp).isEmpty();
-			KnownBug.check(13, "price sort uses the MRP", inMrpOrder,
-					() -> assertFalse(broken.isPresent(), where + "cards out of order: " + broken.orElse("") + " (of "
-							+ cards.size() + " cards read: " + cards + ")"));
+			assertShownOrder(where, option, cards);
 		} else if (option.isDefault()) {
 			assertEquals(firstScreen, defaultOrder, where + "first cards equal the default order");
 		} else {
@@ -124,5 +118,42 @@ public class SortTest extends BaseTest {
 		assertEquals(listing.settledCards(), beforeProduct, where + "same cards in the same order after product and Back");
 		assertTrue(listing.showsSortApplied(), where + "sort-applied dot shown after product and Back");
 		assertEquals(listing.selectedSort(), Optional.of(option), where + "sheet shows the option selected after Back");
+	}
+
+	/** Cards a collection page loads at a time ({@code NewCollectionFragment.apicall}: limit 35, offset = page index). */
+	private static final int COLLECTION_PAGE = 35;
+	/** Cards read for the page-2 check: well past the first page. */
+	private static final int PAGE_TWO_CARDS = 50;
+
+	@Test(groups = { "regression" },
+			description = "LIST-01: Price Low to High keeps its order across the collection's second page (35 cards per page)")
+	public void priceSortHoldsOnCollectionPageTwo() {
+		SortOption option = SortOption.PRICE_LOW_TO_HIGH;
+		ProductListingScreen listing = Page.COLLECTION.open();
+		String where = Page.COLLECTION.label + " '" + listing.title() + "' / " + option + ", page 2: ";
+		assertTrue(listing.hasProducts(), where + "listing shows products");
+		listing.applySort(option, listing.settledCards());
+		assertTrue(listing.showsSortApplied(), where + "sort-applied dot shown");
+
+		List<Card> cards = listing.collectCards(PAGE_TWO_CARDS);
+		if (cards.size() <= COLLECTION_PAGE) {
+			throw new SkipException(where + "the collection shows only " + cards.size() + " cards, need more than "
+					+ COLLECTION_PAGE + " to reach its second page");
+		}
+		assertShownOrder(where, option, cards);
+	}
+
+	/**
+	 * {@code cards} (read down the list) are in {@code option}'s shown order. App bug #13: price sort orders by the
+	 * struck-out MRP, so a break is the known bug when the cards are in MRP order.
+	 */
+	private static void assertShownOrder(String where, SortOption option, List<Card> cards) {
+		Optional<String> broken = Ordering.describeBreak(cards, option.shownOrder().orElseThrow());
+		Comparator<Card> byMrp = Comparator.comparing((Card c) -> c.mrp().orElse(c.price()));
+		boolean inMrpOrder = Ordering.firstBreak(cards,
+				option == SortOption.PRICE_HIGH_TO_LOW ? byMrp.reversed() : byMrp).isEmpty();
+		KnownBug.check(13, "price sort uses the MRP", inMrpOrder,
+				() -> assertFalse(broken.isPresent(), where + "cards out of order: " + broken.orElse("") + " (of "
+						+ cards.size() + " cards read: " + cards + ")"));
 	}
 }
