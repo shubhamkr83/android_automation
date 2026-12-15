@@ -14,6 +14,7 @@ import org.testng.annotations.Test;
 
 import com.navo.qa.core.AppControl;
 import com.navo.qa.flows.LoginFlow;
+import com.navo.qa.reporting.KnownBug;
 import com.navo.qa.screens.AddressFormDialog;
 import com.navo.qa.screens.BottomNav;
 import com.navo.qa.screens.BottomNav.Tab;
@@ -229,5 +230,115 @@ public class HomeTest extends BaseTest {
 		}
 		assertTrue(home.tapLiveOutsideHoursShowsAlert(), "'Video call not available now' bubble (tvLiveAlert) after tapping Live");
 		assertTrue(home.isLoaded(Duration.ofSeconds(5)), "Still on Home after tapping Live outside hours");
+	}
+
+	/**
+	 * Re-tapping Home re-launches it single-top and re-tapping another tab navigates to it again
+	 * ({@code MainActivity.kt:1549-1640}, no reselect listener). TV hides the bar, so it cannot be re-tapped. The way
+	 * back here is the Home tab, not Back: each re-tap adds another copy of the tab to the back stack.
+	 */
+	@Test(groups = { "regression" }, description = "NAV-01: re-tapping the selected bottom tab stays on it")
+	public void retappingSelectedTabStaysOnIt() {
+		HomeScreen home = LoginFlow.ensureLoggedIn().waitLoaded().waitFeedLoaded();
+		BottomNav nav = home.bottomNav();
+		for (Tab tab : nav.visibleTabs()) {
+			if (tab.hidesBar()) {
+				continue;
+			}
+			nav.open(tab);
+			nav.open(tab);
+			assertTrue(nav.isSelected(tab), tab + " still selected after re-tapping it");
+			assertTrue(nav.isOn(tab), tab + " screen still shown after re-tapping it");
+		}
+		nav.open(Tab.HOME);
+		assertTrue(home.hasFeedItems(), "Home feed shown after the re-taps");
+	}
+
+	/**
+	 * App bug #17: re-tapping a tab other than Home navigates to it again without single-top, so the back stack holds it
+	 * twice and the first Back shows the same tab again (seen on device 2026-12-15 with Orders).
+	 */
+	@Test(groups = { "regression" }, description = "NAV-01: after re-tapping Orders, one Back returns to Home")
+	public void oneBackAfterRetappingTabReturnsHome() {
+		HomeScreen home = LoginFlow.ensureLoggedIn().waitLoaded().waitFeedLoaded();
+		BottomNav nav = home.bottomNav();
+		nav.open(Tab.ORDERS);
+		nav.open(Tab.ORDERS);
+		nav.back();
+		boolean onHome = home.isLoaded(Duration.ofSeconds(10));
+		KnownBug.check(17, "a re-tapped tab needs one more Back to leave", !onHome && nav.isOn(Tab.ORDERS),
+				() -> assertTrue(onHome, "Back on Home after one Back from a re-tapped Orders tab"));
+	}
+
+	/**
+	 * Back off Home pops the tab ({@code MainActivity.kt:1668-1710}). Back is never pressed on Home itself: a second
+	 * press within 2 s closes the app.
+	 */
+	@Test(groups = { "regression" }, description = "NAV-01: system Back from a non-Home tab returns to Home")
+	public void backFromOtherTabsReturnsHome() {
+		HomeScreen home = LoginFlow.ensureLoggedIn().waitLoaded().waitFeedLoaded();
+		BottomNav nav = home.bottomNav();
+		for (Tab tab : nav.visibleTabs()) {
+			if (tab == Tab.HOME) {
+				continue;
+			}
+			nav.open(tab);
+			nav.back();
+			home.waitLoadedAcceptingPrompts(Duration.ofSeconds(20)); // fails if Back did not lead Home
+			assertTrue(nav.isSelected(Tab.HOME), "Home tab selected after Back from " + tab);
+		}
+	}
+
+	/**
+	 * Each toggle acts only when another one is selected ({@code HomePageFragmentListeners.kt:342-409}). The feed is
+	 * scrolled first, because a reload would also send it back to its top.
+	 */
+	@Test(groups = { "regression" }, description = "HOME-02: tapping the selected category toggle does not reload the feed")
+	public void tappingSelectedCategoryDoesNotReload() {
+		HomeScreen home = LoginFlow.ensureLoggedIn().waitLoaded();
+		List<String> products = home.scrollToProducts(4);
+		assertFalse(products.isEmpty(), "Product cards on screen before tapping the toggle");
+		Category selected = home.selectedCategory()
+				.orElseThrow(() -> new IllegalStateException("No category looks selected on Home"));
+
+		assertFalse(home.tapCategoryReloadsFeed(selected, products, Duration.ofSeconds(5)),
+				"Feed reloaded after tapping the already selected " + selected);
+		assertEquals(home.selectedCategory(), Optional.of(selected), "Selected category unchanged");
+	}
+
+	/** The feed's adapter outlives its view while a product is open ({@code HomePageFragmentObservers.kt:443-521}). */
+	@Test(groups = { "regression" }, description = "HOME-03: Back from a product keeps a deep Home scroll position")
+	public void backFromProductKeepsDeepScroll() {
+		HomeScreen home = LoginFlow.ensureLoggedIn().waitLoaded();
+		List<String> products = home.scrollToProducts(6);
+
+		ProductScreen product = home.openFirstProduct();
+		product.back();
+
+		assertTrue(home.isLoaded(Duration.ofSeconds(10)), "Back on Home");
+		assertTrue(home.showsProducts(products, Duration.ofSeconds(10)),
+				"Home shows the products it was scrolled to before: " + products);
+	}
+
+	/** {@code ivFullImage} opens {@code NewCollectionFragment} ({@code HomePageFragmentObservers.kt:413-428}). */
+	@Test(groups = { "regression" }, description = "HOME-04: a featured collection cover opens its collection")
+	public void featuredCoverOpensCollection() {
+		HomeScreen home = LoginFlow.ensureLoggedIn().waitLoaded();
+		ProductListingScreen collection = home.openFeaturedCollection()
+				.orElseThrow(() -> new SkipException("No featured collection cover in the Home feed (server data)"));
+		assertTrue(collection.hasContent(), "Collection shows products or its empty state");
+	}
+
+	/**
+	 * The item's server type picks {@code NewProductFragment} or {@code NewCollectionFragment}
+	 * ({@code HomePageFragmentObservers.kt:522-538}); both show the same product listing.
+	 */
+	@Test(groups = { "regression" }, description = "HOME-04: a top strip item opens a product listing")
+	public void topStripItemOpensProductListing() {
+		HomeScreen home = LoginFlow.ensureLoggedIn().waitLoaded();
+		if (!home.hasTopStrip()) {
+			throw new SkipException("Top strip not shown on Home (server data)");
+		}
+		assertTrue(home.openFirstTopStripItem().hasProducts(), "Product listing shows product cards");
 	}
 }

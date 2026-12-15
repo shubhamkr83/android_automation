@@ -1,6 +1,8 @@
 package com.navo.qa.screens;
 
+import java.time.DayOfWeek;
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -366,5 +368,31 @@ public class ChatScreen extends BaseScreen {
 		} catch (TimeoutException e) {
 			return false;
 		}
+	}
+
+	/** Line under the expert's name: the expert's title in expert hours, the calling hours outside them. */
+	private static final By EXPERT_TITLE = id("tvExpertTitle");
+	/** "Online" badge of the expert card; gone outside expert hours ({@code ChatAdapter.kt:538-544}). */
+	private static final By EXPERT_ONLINE = id("tvExpertOnline");
+	private static final By EXPERT_PRIMARY_LABEL = id("tvExpertPrimary");
+	/** {@code @string/neha_video_call}; defined only in the default {@code values}. NEVER tapped. */
+	private static final String VIDEO_CALL_LABEL = "Video call shuru karein";
+
+	/** What the expert card shows (read only). */
+	public record ExpertCard(boolean online, String title, boolean videoCallAction) {
+	}
+
+	/**
+	 * Reads the expert card; call after {@link #showsNewExpertCard} in a fresh chat, so it is the only one. The video
+	 * call, when offered, is the primary action ({@code ChatAdapter.kt:551-558}).
+	 */
+	public ExpertCard expertCard() {
+		return new ExpertCard(isPresent(EXPERT_ONLINE), textOf(EXPERT_TITLE).trim(),
+				VIDEO_CALL_LABEL.equals(textOf(EXPERT_PRIMARY_LABEL).trim()));
+	}
+
+	/** The app's expert hours, Mon-Sat 10:00-18:59 ({@code ChatSource.isExpertHours}, {@code MainActivity.isInTime}). */
+	public static boolean withinExpertHours(LocalDateTime time) {
+		return time.getDayOfWeek() != DayOfWeek.SUNDAY && time.getHour() >= 10 && time.getHour() <= 18;
 	}
 }

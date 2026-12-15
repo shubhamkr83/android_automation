@@ -65,6 +65,16 @@ public class CartBar extends BaseScreen {
 		return isShown(OFFER_TITLE, Duration.ofSeconds(10));
 	}
 
+	/** Whether the milestone pill shows within {@code within}. */
+	public boolean isMilestonePillShown(Duration within) {
+		return isShown(OFFER_TITLE, within);
+	}
+
+	/** Whether the "Offers" chip shows within {@code within}. */
+	public boolean isOffersChipShown(Duration within) {
+		return isShown(OFFERS_CHIP, within);
+	}
+
 	public String milestoneTitle() {
 		return textOf(OFFER_TITLE).trim();
 	}

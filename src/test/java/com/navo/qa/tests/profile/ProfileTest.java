@@ -315,4 +315,16 @@ public class ProfileTest extends BaseTest {
 		ReferScreen refer = profile.openReferBanner();
 		assertTrue(refer.hasCountPill(), "Refer & earn shows its referral count pill");
 	}
+
+	/** The banner navigates to Refer & earn on top of Profile ({@code ui/profile/ProfileFragment.kt:558-560}). */
+	@Test(groups = "regression", description = "PROF-09: Back from Refer & earn returns to Profile")
+	public void backFromReferReturnsToProfile() {
+		ProfileScreen profile = LoginFlow.ensureLoggedIn().waitLoaded().openProfile().waitContent();
+		ReferScreen refer = profile.openReferBanner();
+
+		// Fails unless Profile's content shows again.
+		profile = refer.backToProfile();
+		assertFalse(refer.isLoaded(Duration.ofSeconds(1)), "Refer & earn closed after Back");
+		assertTrue(profile.hasEntry(Entry.REFER_BANNER), "Profile shows its refer banner again after Back");
+	}
 }

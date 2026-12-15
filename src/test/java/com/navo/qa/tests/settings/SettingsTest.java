@@ -42,4 +42,16 @@ public class SettingsTest extends BaseTest {
 		WalletScreen wallet = settings.openWallet();
 		assertFalse(wallet.balanceText().trim().isEmpty(), "Wallet balance shown");
 	}
+
+	/** Wallet opens on top of Settings ({@code ui/settings/SettingFragment.kt:87-89}). */
+	@Test(groups = "regression", description = "SET-02: Back from Wallet returns to Settings")
+	public void backFromWalletReturnsToSettings() {
+		SettingsScreen settings = LoginFlow.ensureLoggedIn().waitLoaded().openProfile().waitContent().openSettings();
+		WalletScreen wallet = settings.openWallet();
+
+		// Fails unless Settings shows again.
+		settings = wallet.backToSettings();
+		assertFalse(wallet.isLoaded(Duration.ofSeconds(1)), "Wallet closed after Back");
+		assertFalse(settings.versionText().isBlank(), "Settings shows the app version after Back");
+	}
 }

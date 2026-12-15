@@ -5,6 +5,7 @@ import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.testng.SkipException;
@@ -14,6 +15,7 @@ import org.testng.annotations.Test;
 import com.navo.qa.core.AppControl;
 import com.navo.qa.flows.LoginFlow;
 import com.navo.qa.screens.ChatScreen;
+import com.navo.qa.screens.ChatScreen.ExpertCard;
 import com.navo.qa.screens.HomeScreen;
 import com.navo.qa.screens.ProfileScreen;
 import com.navo.qa.screens.ReferScreen;
@@ -295,5 +297,43 @@ public class ChatTest extends BaseTest {
 
 		chat.sendCannedKeyword("offer");
 		assertTrue(chat.waitForUserBubbleAbove(before, Duration.ofSeconds(5)), "Control: a real message adds a user bubble");
+	}
+
+	/** Title of the sample expert ({@code ChatSampleResponder.expert}) and {@code @string/neha_expert_hours}. */
+	private static final String EXPERT_TITLE = "Order, payment aur product mein madad";
+	private static final String EXPERT_HOURS_NOTE = "Video calls Mon\u2013Sat, 10 AM\u20137 PM";
+
+	/**
+	 * Expert hours are Mon-Sat 10:00-18:59 on the phone's clock ({@code ChatSource.kt:84-88}; the card asks the same
+	 * window, {@code ChatAdapter.kt:536-566}). In hours the card is online with the expert's title; outside them it
+	 * says when calls open and offers no video call. The sample expert has no {@code videoCallLink}, so the video-call
+	 * action cannot show in hours either and its presence there is not asserted. No card action is tapped.
+	 */
+	@Test(groups = { "regression" }, description = "CHAT-04: the expert card is online only Mon-Sat 10:00-18:59; no video-call action outside those hours")
+	public void expertCardFollowsExpertHours() {
+		HomeScreen home = LoginFlow.ensureLoggedIn().waitLoaded();
+		AppControl.openDeepLink("https://bizup.app/chat?source=home");
+		ChatScreen chat = new ChatScreen().waitLoaded();
+		if (!chat.startNewChatIfAvailable()) {
+			throw new SkipException("New chat button is hidden in this build (chat_bot/newChatButton)");
+		}
+
+		int before = chat.expertCardCount();
+		LocalDateTime sentAt = home.deviceTime();
+		chat.sendCannedKeyword("expert");
+		assertTrue(chat.showsNewExpertCard(before), "New expert card with name and two actions");
+		ExpertCard card = chat.expertCard();
+		LocalDateTime readAt = home.deviceTime();
+		boolean inHours = ChatScreen.withinExpertHours(sentAt);
+		if (inHours != ChatScreen.withinExpertHours(readAt)) {
+			throw new SkipException("Expert hours opened or closed while the card was read (" + sentAt + " to " + readAt + ")");
+		}
+
+		String at = " at device time " + sentAt + " (" + sentAt.getDayOfWeek() + ")";
+		assertEquals(card.online(), inHours, "Expert online badge" + at);
+		assertEquals(card.title(), inHours ? EXPERT_TITLE : EXPERT_HOURS_NOTE, "Line under the expert's name" + at);
+		if (!inHours) {
+			assertFalse(card.videoCallAction(), "Video-call action" + at);
+		}
 	}
 }

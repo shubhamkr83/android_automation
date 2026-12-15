@@ -114,6 +114,19 @@ public class ProductScreen extends BaseScreen {
 		return CartScreen.enter(() -> tap(CART_PILL));
 	}
 
+	/**
+	 * Whether the place-order icon {@code mbPlaceOrder} shows. It sits inside the pill, so it is hidden with it while
+	 * the cart is empty; beside a visible "Add" the pill shrinks to this icon ({@code syncCartWidth}).
+	 */
+	public boolean isPlaceOrderIconShown(Duration within) {
+		return isShown(PLACE_ORDER, within);
+	}
+
+	/** Opens the cart from the place-order icon, which has its own click listener beside the pill's. */
+	public CartScreen openCartFromPlaceOrderIcon() {
+		return CartScreen.enter(() -> tap(PLACE_ORDER));
+	}
+
 	// ---- Images and similar products (PDP-03, PDP-04) ----
 
 	/**

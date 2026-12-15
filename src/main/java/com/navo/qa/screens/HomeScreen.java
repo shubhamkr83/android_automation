@@ -5,11 +5,14 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.Dimension;
 import org.openqa.selenium.Rectangle;
+import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
@@ -28,7 +31,7 @@ public class HomeScreen extends BaseScreen {
 	private static final By CHAT = id("ivWhatsapp");
 	private static final By SHIMMER = id("profileShimmerLayout");
 	/** Parcel pill of the bottom cart bar ({@code view_cart_bar}); the bar shows only when the server cart has items. */
-	private static final By CART_PILL = id("cvCartPill");
+	static final By CART_PILL = id("cvCartPill");
 	/** Any item of the feed (banner, rail, product card, ...). */
 	private static final By FEED_ITEM = children("rvHome");
 	/** Product card ({@code product_item_layout}, root {@code clItem}) placed directly in the feed. */
@@ -85,8 +88,21 @@ public class HomeScreen extends BaseScreen {
 		return all;
 	}
 
+	/**
+	 * True once Home's feed shows, dismissing the rating sheet if it covers it. The cart's list has the same id
+	 * ({@code rvHome}), so the cart must be gone too.
+	 */
 	public boolean isLoaded(Duration within) {
-		return isShown(FEED, within);
+		if (!isGoneWithin(CartScreen.CART_ONLY, within)) {
+			return false;
+		}
+		long deadline = Waits.deadline(within);
+		By seen;
+		while ((seen = waitForAnyUntil(deadline, FEED, SystemDialogs.RATING_NOT_NOW).orElse(null))
+				== SystemDialogs.RATING_NOT_NOW) {
+			new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(2));
+		}
+		return seen == FEED;
 	}
 
 	public boolean hasSearch() {
@@ -196,21 +212,125 @@ public class HomeScreen extends BaseScreen {
 		waitFeedLoaded();
 		Dimension screen = driver.manage().window().getSize();
 		for (int i = 0; i <= MAX_FEED_SCROLLS; i++) {
-			for (WebElement card : all(FEED_PRODUCT)) {
-				Rectangle r = card.getRect();
-				int centerY = r.y + r.height / 2;
-				// Re-read the position so a card still moving after the last swipe is not tapped.
-				if (card.isDisplayed() && centerY > screen.height * 0.2 && centerY < screen.height * 0.7
-						&& r.equals(card.getRect())) {
-					card.click();
-					return new ProductScreen().waitLoaded();
-				}
+			Optional<WebElement> card = tappable(FEED_PRODUCT, screen);
+			if (card.isPresent()) {
+				card.get().click();
+				return new ProductScreen().waitLoaded();
 			}
 			// The rating sheet can pop up over the feed at any time; swiping on it would not move the feed.
 			new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(1));
 			swipe(Direction.UP);
 		}
 		throw new IllegalStateException("No product card in the Home feed after " + MAX_FEED_SCROLLS + " scrolls");
+	}
+
+	/** First view of {@code locator} at rest with its centre in the 20-70% height band, where a tap is safe. */
+	private Optional<WebElement> tappable(By locator, Dimension screen) {
+		for (WebElement view : all(locator)) {
+			try {
+				Rectangle r = view.getRect();
+				int centerY = r.y + r.height / 2;
+				// Re-read the position so a view still moving after the last swipe is not tapped.
+				if (view.isDisplayed() && centerY > screen.height * 0.2 && centerY < screen.height * 0.7
+						&& r.equals(view.getRect())) {
+					return Optional.of(view);
+				}
+			} catch (StaleElementReferenceException e) {
+				// The feed recycled this card while it was being read (seen on device 2026-12-15); try the next one.
+			}
+		}
+		return Optional.empty();
+	}
+
+	private static final By PRODUCT_NAME = id("mtProductName");
+	private static final By PRODUCT_PRICE = id("mtPrice");
+
+	/** Name and price of the feed's product cards whose name lies between two fractions of the screen height. */
+	private List<String> productsBetween(double from, double to) {
+		int height = driver.manage().window().getSize().height;
+		List<String> products = new ArrayList<>();
+		for (WebElement card : all(FEED_PRODUCT)) {
+			List<WebElement> name = card.findElements(PRODUCT_NAME);
+			List<WebElement> price = card.findElements(PRODUCT_PRICE);
+			if (name.isEmpty() || price.isEmpty()) {
+				continue; // cut off by the edge of the screen
+			}
+			Rectangle r = name.get(0).getRect();
+			double centre = (r.y + r.height / 2.0) / height;
+			if (centre > from && centre < to) {
+				products.add(name.get(0).getText() + " | " + price.get(0).getText());
+			}
+		}
+		return products;
+	}
+
+	/**
+	 * Scrolls the feed forward by {@code swipes} and on to the next spot where a product card can be tapped. Returns
+	 * the products ("name | price") in the middle of the screen once the feed is at rest; {@link #openFirstProduct()}
+	 * then opens a card without scrolling further.
+	 */
+	public List<String> scrollToProducts(int swipes) {
+		waitFeedLoaded();
+		for (int i = 0; i < swipes + MAX_FEED_SCROLLS; i++) {
+			// The rating sheet can pop up over the feed at any time; swiping on it would not move the feed.
+			new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(1));
+			swipe(Direction.UP);
+			if (i + 1 >= swipes) {
+				List<String> products = settledProducts();
+				if (!products.isEmpty() && tappable(FEED_PRODUCT, driver.manage().window().getSize()).isPresent()) {
+					return products;
+				}
+			}
+		}
+		throw new IllegalStateException("No product card in the Home feed after " + (swipes + MAX_FEED_SCROLLS) + " scrolls");
+	}
+
+	/** Products in the middle of the screen, read once two reads in a row agree (the feed stopped moving). */
+	public List<String> settledProducts() {
+		List<List<String>> last = new ArrayList<>();
+		return waitFor().withMessage("Home feed kept moving").until(d -> {
+			List<String> now = productsBetween(0.2, 0.7);
+			boolean settled = !last.isEmpty() && last.get(0).equals(now);
+			last.clear();
+			last.add(now);
+			return settled ? now : null;
+		});
+	}
+
+	/** True once every one of {@code products} (from {@link #settledProducts()}) is on screen, at any height. */
+	public boolean showsProducts(List<String> products, Duration within) {
+		try {
+			waitFor(within).until(d -> {
+				dismissedRating();
+				return productsBetween(0, 1).containsAll(products);
+			});
+			return true;
+		} catch (TimeoutException e) {
+			return false;
+		}
+	}
+
+	/**
+	 * Taps a category toggle and reports whether the feed reloads within {@code within}: the shimmer shows
+	 * ({@code HomePageFragmentObservers.kt:1292-1295}) or {@code products}, on screen before the tap, go away (a
+	 * reloaded feed starts again at its top).
+	 */
+	public boolean tapCategoryReloadsFeed(Category category, List<String> products, Duration within) {
+		showToggles(category.button);
+		tap(category.button);
+		try {
+			waitFor(within).until(d -> d.findElements(SHIMMER).stream().anyMatch(WebElement::isDisplayed)
+					|| (!productsBetween(0, 1).containsAll(products) && !dismissedRating()));
+			return true;
+		} catch (TimeoutException e) {
+			return false;
+		}
+	}
+
+	/** Dismisses the rating sheet if it covers the feed right now (it hides every card); true if it did. */
+	private boolean dismissedRating() {
+		return isPresent(SystemDialogs.RATING_NOT_NOW)
+				&& new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(1));
 	}
 
 	/**
@@ -233,6 +353,31 @@ public class HomeScreen extends BaseScreen {
 		new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(1));
 		visible(RAIL_ITEM).click();
 		return new ProductListingScreen().waitLoaded();
+	}
+
+	/** True when the loaded feed shows the top strip (a server-configured {@code product_filter} slot). */
+	public boolean hasTopStrip() {
+		waitFeedLoaded();
+		return isShown(RAIL_ITEM, Duration.ofSeconds(10));
+	}
+
+	/**
+	 * Scrolls the feed to the first featured collection cover and opens it ({@code NewCollectionFragment}); empty if
+	 * the feed has none (server data). Drags without a fling so that no cover is skipped.
+	 */
+	public Optional<ProductListingScreen> openFeaturedCollection() {
+		waitFeedLoaded();
+		Dimension screen = driver.manage().window().getSize();
+		for (int i = 0; i <= MAX_FEED_SCROLLS; i++) {
+			new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(1));
+			Optional<WebElement> cover = tappable(FEATURED_COLLECTION, screen);
+			if (cover.isPresent()) {
+				cover.get().click();
+				return Optional.of(new ProductListingScreen().waitLoaded());
+			}
+			dragListForward(FEED, 0.4);
+		}
+		return Optional.empty();
 	}
 
 	/**
@@ -347,10 +492,7 @@ public class HomeScreen extends BaseScreen {
 	 * the device time right before the tap and refuses (throws) inside hours, whatever the caller checked earlier.
 	 */
 	public boolean tapLiveOutsideHoursShowsAlert() {
-		if (isShown(LIVE_COACHMARK, Duration.ofSeconds(2))) {
-			back();
-			waitGone(LIVE_COACHMARK);
-		}
+		dismissLiveCoachmarkIfShown(Duration.ofSeconds(2));
 		WebElement live = visible(LIVE);
 		// animateChatButton slides the button in from the right (1.6 s) and then shrinks it: wait until it stops.
 		Rectangle[] last = { null };
@@ -375,6 +517,15 @@ public class HomeScreen extends BaseScreen {
 		} catch (TimeoutException e) {
 			return false;
 		}
+	}
+
+	/** Dismisses the one-time Live coachmark, which swallows taps on Home while it shows. */
+	public HomeScreen dismissLiveCoachmarkIfShown(Duration within) {
+		if (isShown(LIVE_COACHMARK, within)) {
+			back();
+			waitGone(LIVE_COACHMARK);
+		}
+		return this;
 	}
 
 	public BottomNav bottomNav() {

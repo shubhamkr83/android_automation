@@ -5,6 +5,8 @@ import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import org.testng.annotations.Test;
@@ -58,6 +60,63 @@ public class SearchTest extends BaseTest {
 		assertFalse(search.showsResultWithin(Duration.ofSeconds(20)), "No result card for '" + query + "'");
 		assertTrue(search.isOpen(), "Still on the search screen");
 		assertEquals(search.queryText(), query, "Search box keeps the query");
+	}
+
+	/**
+	 * A blank query is not fetched ({@code SearchResultFragment.kt:372-374} trims it) and not saved
+	 * ({@code UserPreferences.addRecentSearch}, UserPreferences.kt:1173-1174, returns on a blank term). "saree" is
+	 * searched first so that the recent searches compared are not empty; search is then opened afresh, because the app
+	 * leaves the cards of the previous query on screen under a blank one (seen on device 2026-12-15).
+	 */
+	@Test(groups = "regression", description = "SRCH-01: a whitespace-only query fetches nothing and is not saved as a recent search")
+	public void blankQueryIsNotSearchedOrSaved() {
+		LoginFlow.ensureLoggedIn().waitLoaded().openSearch().searchAndWaitTaken("saree");
+		AppControl.restart();
+		SearchScreen search = LoginFlow.ensureLoggedIn().waitLoaded().openSearch();
+		assertTrue(search.hasRecentChip("saree"), "Recent chip 'saree'");
+		List<String> before = search.recentSearches();
+
+		search.searchAndWaitTaken("   ");
+		assertFalse(search.showsResultWithin(Duration.ofSeconds(10)), "No result card for a query of three spaces");
+
+		search.clearQuery();
+		assertTrue(search.hasRecentChip("saree"), "Recent chips shown again");
+		assertEquals(search.recentSearches(), before, "Recent searches unchanged by the blank query");
+		search.removeRecentChip("saree");
+	}
+
+	/**
+	 * The app keeps 10 recent searches, newest first ({@code UserPreferences.kt:442,1175-1181}). It saves a term when
+	 * its 1 s debounce takes it, without a submit and before the results page decides to fetch
+	 * ({@code SearchParentFragment.kt:217-221}), so 2-character terms are enough and load no results.
+	 */
+	@Test(groups = "regression", description = "SRCH-02: at most 10 recent searches are kept, newest first")
+	public void recentSearchesKeepTenNewestFirst() {
+		List<String> terms = List.of("qa", "qb", "qc", "qd", "qe", "qf", "qg", "qh", "qi", "qj", "qk");
+		SearchScreen search = LoginFlow.ensureLoggedIn().waitLoaded().openSearch();
+		for (String term : terms) {
+			search.searchAndWaitTaken(term).clearQuery();
+		}
+		assertTrue(search.hasRecentChip("qk"), "Recent chip of the newest search 'qk'");
+
+		List<String> newestTen = new ArrayList<>(terms.subList(1, terms.size()));
+		Collections.reverse(newestTen);
+		assertEquals(search.recentSearches(), newestTen, "The 10 newest searches, newest first, without the oldest 'qa'");
+		search.clearRecentSearches();
+	}
+
+	/** A new search replaces a saved one that differs only in case ({@code UserPreferences.kt:1179}). */
+	@Test(groups = "regression", description = "SRCH-02: searching 'Saree' after 'saree' leaves one recent chip")
+	public void recentSearchesIgnoreCase() {
+		SearchScreen search = LoginFlow.ensureLoggedIn().waitLoaded().openSearch().searchAndWaitTaken("saree")
+				.clearQuery();
+		assertTrue(search.hasRecentChip("saree"), "Recent chip 'saree'");
+
+		search.searchAndWaitTaken("Saree").clearQuery();
+		assertTrue(search.hasRecentChip("Saree"), "Recent chip 'Saree'");
+		List<String> sarees = search.recentSearches().stream().filter("saree"::equalsIgnoreCase).toList();
+		assertEquals(sarees, List.of("Saree"), "One recent chip for 'saree' and 'Saree', with the newer spelling");
+		search.removeRecentChip("Saree");
 	}
 
 	/**
@@ -152,5 +211,34 @@ public class SearchTest extends BaseTest {
 		SearchScreen search = new SearchScreen().waitLoaded();
 		assertTrue(search.hasResults(), "Results shown straight from the deep link");
 		assertEquals(search.queryText(), "saree", "Search box holds the deep link's query");
+	}
+
+	/**
+	 * An empty {@code q} opens the suggestions ({@code SearchParentFragment.kt} launchQuery); a 2-character one fills
+	 * the box but is too short to fetch ({@code SearchResultFragment.kt:372-374}). Still being on search after the wait
+	 * also shows the app did not crash.
+	 */
+	@Test(groups = "regression", description = "SRCH-04: a search deep link with an empty query opens search without results")
+	public void emptyQueryDeepLinkShowsNoResults() {
+		SearchScreen search = openSearchLink("");
+		assertFalse(search.showsResultWithin(Duration.ofSeconds(10)), "No result card for an empty deep-link query");
+		assertTrue(search.isOpen(), "Still on the search screen");
+	}
+
+	/** See {@link #emptyQueryDeepLinkShowsNoResults}. The app saves "sa" as a recent search, removed at the end. */
+	@Test(groups = "regression", description = "SRCH-04: a search deep link with a 2-character query opens search without results")
+	public void shortQueryDeepLinkShowsNoResults() {
+		SearchScreen search = openSearchLink("sa");
+		assertEquals(search.queryText(), "sa", "Search box holds the deep link's query");
+		assertFalse(search.showsResultWithin(Duration.ofSeconds(10)), "No result card for the deep-link query 'sa'");
+		assertTrue(search.isOpen(), "Still on the search screen");
+		search.clearQuery().removeRecentChip("sa");
+	}
+
+	/** Opens the search link with both parameter names, as in {@link #searchDeepLinkShowsResults}. */
+	private static SearchScreen openSearchLink(String query) {
+		LoginFlow.ensureLoggedIn().waitLoaded();
+		AppControl.openDeepLink("https://bizup.app/search?q=" + query + "&query=" + query);
+		return new SearchScreen().waitLoaded();
 	}
 }

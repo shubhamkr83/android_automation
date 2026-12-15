@@ -83,6 +83,30 @@ public class CartScreen extends BaseScreen {
 		return this;
 	}
 
+	/** Outline of the cart's help button: always in {@code webview_fragment}, never on Home, whose feed shares {@code rvHome}. */
+	static final By CART_ONLY = id("ivHelpStroke");
+	/** The cart's loading placeholder, over everything until the cart data arrives. */
+	private static final By SHIMMER = id("profileShimmerLayout");
+
+	/**
+	 * True once a cart opened by a deep link shows an item or its empty state, dismissing the rating sheet if it covers
+	 * it. The entry dialogs of {@link #enter} belong to the app's own cart buttons and do not show here.
+	 */
+	public boolean opensWithOrWithoutItems() {
+		long deadline = Waits.deadline(ENTRY_TIMEOUT);
+		By seen;
+		while ((seen = waitForAnyUntil(deadline, LANDMARK, EMPTY_STATE, SystemDialogs.RATING_NOT_NOW)
+				.orElse(null)) == SystemDialogs.RATING_NOT_NOW) {
+			new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(2));
+		}
+		return seen != null;
+	}
+
+	/** True while the cart screen is open and still shows its loading placeholder. */
+	public boolean isStillLoading() {
+		return isPresent(CART_ONLY) && isShown(SHIMMER, Duration.ofSeconds(1));
+	}
+
 	/**
 	 * Taps a cart entry point and waits for the cart, answering the interruptions in between. {@code tapEntry} may be
 	 * run a second time when a dialog closes without opening the cart.
@@ -185,6 +209,37 @@ public class CartScreen extends BaseScreen {
 			log.info("Closed the cart back sheet");
 			back();
 		}
+	}
+
+	private static final Duration BACK_TIMEOUT = Duration.ofSeconds(30);
+
+	/**
+	 * Taps the cart's back button once and reports where it led: true when a back sheet opened over the cart, false
+	 * when Home came back. Home is recognised by its cart bar (its feed id {@code rvHome} is also the cart's list), so
+	 * use it only on a cart with items opened from Home. Fails when neither shows.
+	 */
+	public boolean backShowsSheet() {
+		tap(BACK);
+		long deadline = Waits.deadline(BACK_TIMEOUT);
+		while (System.nanoTime() < deadline) {
+			By seen = waitForAnyUntil(deadline, CartInterruptions.LEAVE_PARCEL_SHEET, CartInterruptions.ORDER_BOOK_SHEET,
+					HomeScreen.CART_PILL, SystemDialogs.RATING_NOT_NOW).orElse(null);
+			if (seen == null) {
+				break;
+			}
+			if (seen != SystemDialogs.RATING_NOT_NOW) {
+				return seen != HomeScreen.CART_PILL;
+			}
+			new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(1));
+		}
+		throw new IllegalStateException("Cart back showed neither a back sheet nor Home with its cart bar");
+	}
+
+	/** Closes the open back sheet with its cross and waits for the cart under it. */
+	public CartScreen closeBackSheet() {
+		tap(CartInterruptions.BACK_SHEET_CLOSE);
+		waitGone(CartInterruptions.BACK_SHEET_CLOSE);
+		return waitLoaded();
 	}
 
 	// ---- Help (CART-08). ----

@@ -71,6 +71,11 @@ public class BottomNav extends BaseScreen {
 		}
 	}
 
+	/** Whether the bar marks {@code tab} as the current one. */
+	public boolean isSelected(Tab tab) {
+		return Boolean.parseBoolean(visible(tab.button()).getAttribute("selected"));
+	}
+
 	public boolean isOn(Tab tab) {
 		return isOn(tab, Duration.ofSeconds(5));
 	}

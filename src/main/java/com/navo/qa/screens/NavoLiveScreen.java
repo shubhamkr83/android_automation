@@ -22,6 +22,7 @@ public class NavoLiveScreen extends BaseScreen {
 	private static final By TITLE = id("tvNavoLiveTitle");
 	/** Any row of the list; the list is only filled once the page content has loaded. */
 	private static final By ROW = children("rvNavoLive");
+	private static final By LIST = id("rvNavoLive");
 	private static final By ERROR = id("llNavoLiveError");
 	private static final By RETRY = id("btnNavoLiveRetry");
 
@@ -54,5 +55,29 @@ public class NavoLiveScreen extends BaseScreen {
 	/** True when the error block shows its Retry button (read only here). */
 	public boolean hasRetry() {
 		return isShown(RETRY, Duration.ofSeconds(5));
+	}
+
+	/**
+	 * Pull-to-refresh spinner: the id-less image SwipeRefreshLayout ({@code srlNavoLive}) adds beside the list, gone
+	 * while nothing refreshes.
+	 */
+	private static final By REFRESH_SPINNER = By.xpath("//*[@resource-id='" + rid("srlNavoLive") + "']/android.widget.ImageView");
+
+	/**
+	 * Pulls the list down from its top, which starts a refresh ({@code NavoLiveFragment.kt:104}). Returns whether the
+	 * spinner was seen afterwards: best effort only, because it hides as soon as the reply arrives, which can be
+	 * before the first look, so false does not mean it never showed.
+	 */
+	public boolean pullToRefresh() {
+		new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(1));
+		dragListBackward(LIST, 0.6);
+		boolean seen = isShown(REFRESH_SPINNER, Duration.ofSeconds(2));
+		log.info("Pull-to-refresh spinner seen: {}", seen);
+		return seen;
+	}
+
+	/** True once no refresh spinner shows; false if it is still turning after {@code within}. */
+	public boolean refreshStops(Duration within) {
+		return isGoneWithin(REFRESH_SPINNER, within);
 	}
 }

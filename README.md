@@ -5,7 +5,7 @@ Appium (UiAutomator2), TestNG and Java 17. They run on a local device/emulator o
 and produce an Extent HTML report with an optional email summary.
 
 > **Status (2026-12-15):** 54 of the 79 catalogued flows are automated (smoke: 16 tests, green on a phone in
-> ~10 min; regression selects 123 tests (was 78); unit: 126 framework self-tests). Known app bugs #10–#15 are reported as **KNOWN BUG** (a skip), not as
+> ~10 min; regression selects 148 tests (was 78); unit: 131 framework self-tests). Known app bugs #10–#17 are reported as **KNOWN BUG** (a skip), not as
 > failures. Flows still waiting on test data (coupon key, second account, banners, orders) skip with the reason.
 > Branch `new_version` targets app 4.1.x; the old 2.16.x/3.0.x tests remain on `main`.
 
@@ -77,7 +77,7 @@ Full catalogue of app flows (79, with priority, suite, status, last safe step an
 | `DeepLinkTest.orderDetailsLinkWithoutIdDoesNotCrash` | ENG-03 | regression (ends KNOWN BUG #15 while the app crashes) |
 | `ProductTest.imageOpensFullScreen` | PDP-03 | regression |
 | `ProductTest.similarProductsOpenAnotherProduct` | PDP-04 | regression |
-| `CartTest.emptyCartShowsEmptyState` | CART-03 | regression |
+| `CartTest.emptyCartShowsEmptyState` | CART-03 (also CART-14: pill and Offers chip hidden when empty) | regression |
 | `WalletTest.walletShowsBalance` | ORD-04 | regression |
 | `WalletTest.showMoreAddsFourTransactionsAtATime` | ORD-04 (Load more) | regression |
 | `ProfileTest.sellOnNavoValidatesWithoutRegistering` | PROF-04 | regression |
@@ -115,6 +115,32 @@ Full catalogue of app flows (79, with priority, suite, status, last safe step an
 | `ProfileTest.communityBannerShown` | PROF-06 | regression |
 | `CollectionsTest.occasionPageLoads` | COLL-03 | quarantine (needs test.occasion.slug) |
 | `SellerTest (3 tests)` | SELL-01..03 | regression via `/seller/<id>` deep link (skips without `test.seller.id`; KNOWN BUG #3 until the app routes it) |
+| `LoginTest.fifthDigitAddsSpaceAndBackspaceRemovesIt` | AUTH-01 (phone spacing) | regression |
+| `LoginTest.languageDefaultsToHindiAndLastTapWins` | AUTH-01/02 (default Hindi; last tap wins) | regression |
+| `HomeTest.retappingSelectedTabStaysOnIt` | NAV-01 | regression |
+| `HomeTest.backFromOtherTabsReturnsHome` | NAV-01 | regression |
+| `HomeTest.oneBackAfterRetappingTabReturnsHome` | NAV-01 | regression (ends KNOWN BUG #17 while re-tapping a tab needs two Backs) |
+| `HomeTest.tappingSelectedCategoryDoesNotReload` | HOME-02 | regression |
+| `HomeTest.backFromProductKeepsDeepScroll` | HOME-03 | regression |
+| `HomeTest.featuredCoverOpensCollection` | HOME-04 | regression |
+| `HomeTest.topStripItemOpensProductListing` | HOME-04 | regression |
+| `CollectionsTest.backFromListingKeepsToggleAndScroll` | COLL-01 | regression |
+| `SearchTest.blankQueryIsNotSearchedOrSaved` | SRCH-01 (blank query) | regression |
+| `SearchTest.recentSearchesKeepTenNewestFirst` | SRCH-02 (10 newest first) | regression (ends with Clear all: wipes the device's recent searches) |
+| `SearchTest.recentSearchesIgnoreCase` | SRCH-02 (case-insensitive) | regression |
+| `SearchTest.emptyQueryDeepLinkShowsNoResults` | SRCH-04 | regression |
+| `SearchTest.shortQueryDeepLinkShowsNoResults` | SRCH-04 | regression |
+| `DeepLinkTest.navofashionLinkOpensSameScreen` | ENG-03 | regression |
+| `DeepLinkTest.settingsLinkOpensSettings` | SET-01 | regression |
+| `DeepLinkTest.cartLinkOpensCart` | CART-01 | regression |
+| `DeepLinkTest.cartLinkDuringAppStartOpensCart` | CART-01 | regression (ends KNOWN BUG #16 when the cart never loads; timing-dependent) |
+| `CartTest.cartBackSheetShowsEverySixthBack` | CART-01 (Back sheet on Backs 2 and 8) | regression (clears app data) |
+| `CartTest.productPagePlaceOrderIconOpensCart` | PDP-02 | regression |
+| `OrdersTest.orderInvoiceOpensCustomTab` | ORD-02 (invoice) | regression (skips: the first order has no invoice yet; downloads the invoice PDF into the app's folder on each run) |
+| `ProfileTest.backFromReferReturnsToProfile` | PROF-09 | regression |
+| `SettingsTest.backFromWalletReturnsToSettings` | SET-02 | regression |
+| `ChatTest.expertCardFollowsExpertHours` | CHAT-04 (expert hours) | regression |
+| `TvTest.navoLivePullToRefreshKeepsList` | TV-03 (pull to refresh) | regression |
 
 Login journey modelled (debug build): `LanguageScreen` → `LoginLandingScreen` → `PhoneNumberSheet` → `HomeScreen`,
 driven by `flows/LoginFlow`. Tests that just need a logged-in app call `LoginFlow.ensureLoggedIn()`.

@@ -173,4 +173,11 @@ public class ReferScreen extends BaseScreen {
 		int w = Math.min(r.width, image.getWidth() - x), h = Math.min(r.height, image.getHeight() - y);
 		return image.getSubimage(x, y, w, h);
 	}
+
+	/** System back from the page opened by Profile's refer banner; waits for Profile's content again. */
+	public ProfileScreen backToProfile() {
+		hideKeyboard();
+		back();
+		return new ProfileScreen().waitContent();
+	}
 }

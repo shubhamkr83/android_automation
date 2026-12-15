@@ -1,9 +1,14 @@
 package com.navo.qa.screens;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.OutputType;
+import org.openqa.selenium.Rectangle;
 import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
@@ -75,6 +80,75 @@ public class CollectionsScreen extends BaseScreen {
 
 	public ProductListingScreen openFirstTile() {
 		firstTile().click();
+		return new ProductListingScreen().waitLoaded();
+	}
+
+	/** Collection name under the tile image ({@code all_collection_layout}). */
+	private static final By TILE_TITLE = descendant("rvCollections", "tvTitle");
+
+	/** Names of the tiles whose name lies between two fractions of the screen height. */
+	private List<String> titlesBetween(double from, double to) {
+		int height = driver.manage().window().getSize().height;
+		List<String> titles = new ArrayList<>();
+		for (WebElement title : all(TILE_TITLE)) {
+			Rectangle r = title.getRect();
+			double centre = (r.y + r.height / 2.0) / height;
+			if (centre > from && centre < to) {
+				titles.add(title.getText());
+			}
+		}
+		return titles;
+	}
+
+	/** Tile names in the middle of the screen, read once two reads in a row agree (the grid stopped moving). */
+	private List<String> settledTitles() {
+		List<List<String>> last = new ArrayList<>();
+		return waitFor().withMessage("Collection grid kept moving").until(d -> {
+			List<String> now = titlesBetween(0.2, 0.7);
+			boolean settled = !now.isEmpty() && !last.isEmpty() && last.get(0).equals(now);
+			last.clear();
+			last.add(now);
+			return settled ? now : null;
+		});
+	}
+
+	/**
+	 * Scrolls the grid forward until the tiles shown at first have left the screen, and returns the names now in the
+	 * middle of it. Empty if the grid is too short for that.
+	 */
+	public Optional<List<String>> scrollPastFirstTiles() {
+		List<String> first = settledTitles();
+		for (int i = 0; i < 4; i++) {
+			new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(1));
+			dragListForward(GRID, 0.6);
+			List<String> now = settledTitles();
+			if (Collections.disjoint(titlesBetween(0, 1), first)) {
+				return Optional.of(now);
+			}
+		}
+		return Optional.empty();
+	}
+
+	/** True once every one of {@code titles} is on screen again, at any height. */
+	public boolean showsTiles(List<String> titles, Duration within) {
+		new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(1));
+		try {
+			waitFor(within).until(d -> titlesBetween(0, 1).containsAll(titles));
+			return true;
+		} catch (TimeoutException e) {
+			return false;
+		}
+	}
+
+	/** Opens a tile in the middle of the screen without scrolling. */
+	public ProductListingScreen openTileInView() {
+		int height = driver.manage().window().getSize().height;
+		WebElement tile = all(TILE).stream().filter(t -> {
+			Rectangle r = t.getRect();
+			double centre = (r.y + r.height / 2.0) / height;
+			return centre > 0.2 && centre < 0.7;
+		}).findFirst().orElseThrow(() -> new IllegalStateException("No collection tile in the middle of the screen"));
+		tile.click();
 		return new ProductListingScreen().waitLoaded();
 	}
 }

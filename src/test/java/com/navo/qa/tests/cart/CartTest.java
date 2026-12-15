@@ -16,9 +16,11 @@ import com.navo.qa.core.AppControl;
 import com.navo.qa.core.Bill;
 import com.navo.qa.flows.CartFlow;
 import com.navo.qa.flows.LoginFlow;
+import com.navo.qa.screens.CartBar;
 import com.navo.qa.screens.CartScreen;
 import com.navo.qa.screens.ChatScreen;
 import com.navo.qa.screens.HomeScreen;
+import com.navo.qa.screens.LanguageScreen.Language;
 import com.navo.qa.screens.LowOrderSheet;
 import com.navo.qa.screens.PaymentDetailsScreen;
 import com.navo.qa.screens.ProductScreen;
@@ -62,6 +64,21 @@ public class CartTest extends BaseTest {
 		assertTrue(cart.hasPlaceOrder(), "Cart shows Place Order");
 	}
 
+	/**
+	 * The pill's place-order icon has its own listener, with the same action as the pill's
+	 * (ProductDescriptionPage.kt:388-393). With items in the cart and a product that is not one of them, the pill shrinks
+	 * to that icon beside "Add" (ProductDescriptionPage.kt:645-689); nothing is added here.
+	 */
+	@Test(groups = "regression", description = "PDP-02: with items in the cart, the product page's place-order icon beside Add opens the cart")
+	public void productPagePlaceOrderIconOpensCart() {
+		ProductScreen product = CartFlow.openAddableProduct(CartFlow.homeWithCartItem());
+		assertTrue(product.isPlaceOrderIconShown(Duration.ofSeconds(10)), "Place-order icon shown beside Add");
+
+		CartScreen cart = product.openCartFromPlaceOrderIcon();
+		assertTrue(cart.hasItems(), "Cart lists at least one item");
+		assertTrue(cart.hasPlaceOrder(), "Cart shows Place Order");
+	}
+
 	@Test(groups = { "smoke", "regression" }, description = "CART-01: Home cart pill opens the cart with items; Back returns Home")
 	public void homeCartPillOpensCart() {
 		HomeScreen home = CartFlow.homeWithCartItem();
@@ -72,6 +89,42 @@ public class CartTest extends BaseTest {
 
 		cart.close();
 		assertTrue(home.isLoaded(Duration.ofSeconds(15)), "Back on Home");
+	}
+
+	/** Cart Backs between two back sheets, and the first Back after a fresh install that shows one. */
+	private static final int BACK_SHEET_EVERY = 6;
+	private static final int FIRST_BACK_SHEET = 2;
+
+	/**
+	 * Back shows a sheet when the saved {@code cartNegativeFlowCount % 6 == 2} and the cart has items
+	 * (PaymentWebviewFragment.kt:353-378; system Back the same, MainActivity.kt:1679-1707). Opening the cart adds 1
+	 * (PaymentWebviewFragment.kt:173-174) and so does the sheet itself (CartNegativeBottomDialogFragment.kt:57,
+	 * BizupOrderBookBottomSheetFragment.kt:61), so with the sheet's cross, which stays in the cart, every Back moves
+	 * the count on by 1: sheets come on Backs 2, 8, 14... The count survives restarts and stops at 60, after which no
+	 * sheet shows, so this starts from cleared app data (count 0). Ends logged in.
+	 */
+	@Test(groups = "regression", description = "CART-01: the cart's back sheet shows on the 2nd Back after a fresh install and then on every 6th, not in between; its cross stays in the cart")
+	public void cartBackSheetShowsEverySixthBack() {
+		LoginFlow.freshLogin(Language.ENGLISH);
+		HomeScreen home = CartFlow.homeWithCartItem();
+		CartScreen cart = home.openCart();
+
+		int last = FIRST_BACK_SHEET + BACK_SHEET_EVERY;
+		for (int press = 1; press <= last; press++) {
+			boolean sheet = cart.backShowsSheet();
+			assertEquals(sheet, press % BACK_SHEET_EVERY == FIRST_BACK_SHEET, "Back sheet shown on cart Back " + press);
+			if (sheet) {
+				cart.closeBackSheet();
+				assertTrue(cart.hasItems(), "Still in the cart after closing the back sheet (Back " + press + ")");
+			} else {
+				// The live-hours sheet makes Home show a one-time coachmark on the next visit, the Back right after it.
+				if (press == FIRST_BACK_SHEET + 1) {
+					home.dismissLiveCoachmarkIfShown(Duration.ofSeconds(5));
+				}
+				cart = home.openCart();
+			}
+		}
+		assertFalse(cart.backShowsSheet(), "The Back after the second sheet returns Home");
 	}
 
 	@Test(groups = { "smoke", "regression" }, description = "CART-06: cart Place Order reaches payment details; Edit items returns to the cart")
@@ -151,7 +204,7 @@ public class CartTest extends BaseTest {
 	 * Empties the test account's cart (approved). The other cart tests add what they need (homeWithCartItem adds a
 	 * product when the cart bar is missing; PDP-01/02 always add), so they do not depend on this one's order.
 	 */
-	@Test(groups = { "regression" }, description = "CART-03: removing every item shows the empty cart; Explore returns Home")
+	@Test(groups = { "regression" }, description = "CART-03: removing every item shows the empty cart; Explore returns Home. CART-14: Home then shows no milestone pill or Offers chip")
 	public void emptyCartShowsEmptyState() {
 		CartScreen cart = CartFlow.homeWithCartItem().openCart();
 		assertTrue(cart.hasItems(), "Cart lists at least one item before emptying");
@@ -166,8 +219,10 @@ public class CartTest extends BaseTest {
 	}
 
 	/**
-	 * PDP-01 / CART-03 edge, run on the cart {@link #emptyCartShowsEmptyState} just emptied (emptying again costs
-	 * minutes): Home's cart bar is hidden for an empty cart (HomePageFragmentObservers.kt:173-174), the product page
+	 * PDP-01 / CART-03 / CART-14 edge, run on the cart {@link #emptyCartShowsEmptyState} just emptied (emptying again costs
+	 * minutes): Home's whole cart bar is hidden for an empty cart (HomePageFragmentObservers.kt:173-174), and with it
+	 * the milestone pill and Offers chip inside it (view_cart_bar.xml; CartBarController leaves the bar's visibility to
+	 * Home, HomePageFragment.kt:400-430); the product page
 	 * keeps its pill GONE, so there is nothing to tap (ProductDescriptionPage.kt:1478-1480), and the first Add (the
 	 * buy-intent path, ProductDescriptionPage.kt:355-375) reveals the pill reading one item. That Add also puts an item
 	 * back in the cart for the tests after this one.
@@ -176,6 +231,9 @@ public class CartTest extends BaseTest {
 		AppControl.restart(); // Home re-reads the server cart on load
 		HomeScreen home = LoginFlow.ensureLoggedIn().waitLoaded().waitFeedLoaded();
 		assertFalse(home.hasCartPill(Duration.ofSeconds(10)), "Home cart bar hidden while the cart is empty");
+		CartBar bar = new CartBar();
+		assertFalse(bar.isMilestonePillShown(Duration.ofSeconds(2)), "Home milestone pill hidden while the cart is empty");
+		assertFalse(bar.isOffersChipShown(Duration.ofSeconds(1)), "Home Offers chip hidden while the cart is empty");
 
 		ProductScreen product = CartFlow.openAddableProduct(home);
 		assertFalse(product.isCartPillShown(Duration.ofSeconds(3)), "Product page cart pill hidden while the cart is empty");

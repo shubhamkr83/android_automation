@@ -161,7 +161,7 @@ to `bizup.app`; routes match by substring.
 | `https://bizup.app/wallet` | Wallet |
 | `https://bizup.app/refer-earn` | Refer & earn |
 | `https://bizup.app/chat?source=<s>&refId=<id>` | Neha chat (source defaults to `notification`) |
-| `https://bizup.app/cart[/<id>]` | Cart (`/cart/<id>` opens it twice — app bug) |
+| `https://bizup.app/cart[/<id>]` | Cart (`/cart/<id>` opens it twice — app bug). Hangs on the loading placeholder if it arrives while the app is still starting (app bug #16) |
 | `https://bizup.app/payment/<id>` | PaymentFragment ⛔ (auto-starts gateway — do not use) |
 | `https://bizup.app/collection/<id>` / `/collection/all` | Collection listing / Collections tab |
 | `https://bizup.app/collection?productId=<id>` | Product listing |
@@ -180,7 +180,7 @@ to `bizup.app`; routes match by substring.
 ### Auth & navigation
 
 ## Flow: AUTH-01 Fresh login (English) → Home
-Suite: smoke · Priority: P1 · Status: Automated (`LoginTest.freshLoginInEnglishLandsOnHome`); also `LoginTest.shortPhoneNumberKeepsSendDisabled` (phone-checked 2026-12-14/15)
+Suite: smoke · Priority: P1 · Status: Automated (`LoginTest.freshLoginInEnglishLandsOnHome`); also `LoginTest.shortPhoneNumberKeepsSendDisabled` (phone-checked 2026-12-14/15); also `LoginTest.fifthDigitAddsSpaceAndBackspaceRemovesIt` and `LoginTest.languageDefaultsToHindiAndLastTapWins` (no language chosen → Hindi; Hindi then English → English) (phone-checked 2026-12-15)
 Start from: fresh install (app data cleared)
 Preconditions: debug build; `test.phone` configured; india-zone account
 
@@ -200,7 +200,7 @@ Do NOT do: tap `btnSendOtp` after auto-submit (double login)
 Notes: implemented by `LoginFlow.freshLogin`. Source: `newdesign/LanguageActivity.kt`, `newdesign/LoginV2Activity.kt`, `newdesign/PhoneNumberBottomSheetFragment.kt:183-188`
 
 ## Flow: AUTH-02 Fresh login (Hindi) → Home
-Suite: regression · Priority: P1 · Status: Automated (`LoginTest.freshLoginInHindiLandsOnHome`)
+Suite: regression · Priority: P1 · Status: Automated (`LoginTest.freshLoginInHindiLandsOnHome`); also `LoginTest.languageDefaultsToHindiAndLastTapWins` (phone-checked 2026-12-15)
 Start from: fresh install
 Preconditions: as AUTH-01
 
@@ -227,7 +227,7 @@ Must check:
 Source: `ui/settings/SettingFragment.kt:79`, `MainActivity.kt:1689-1695`
 
 ## Flow: NAV-01 Bottom tabs open their screens
-Suite: smoke · Priority: P1 · Status: Automated (`HomeTest.everyVisibleBottomTabOpensItsScreen`)
+Suite: smoke · Priority: P1 · Status: Automated (`HomeTest.everyVisibleBottomTabOpensItsScreen`); also `HomeTest.retappingSelectedTabStaysOnIt`, `HomeTest.backFromOtherTabsReturnsHome`, `HomeTest.oneBackAfterRetappingTabReturnsHome` (the last ends KNOWN BUG #17) (phone-checked 2026-12-15)
 Start from: logged in, Home
 Preconditions: india zone for all four tabs
 
@@ -259,7 +259,7 @@ Notes: no offline/error UI — with no network the shimmer stays. Interruptions:
 `HomePopupBottomSheet`, `OrderConfirmationBFragment`. Source: `homepage/presentation/view/HomePageFragment.kt:190,364`
 
 ## Flow: HOME-02 Switch category Saree / Kurti / ReadyMade
-Suite: smoke · Priority: P1 · Status: Automated (`HomeTest.categoryChoicePersistsAcrossRestart`); also `HomeTest.categoryChoiceCarriesToCollectionsAndTv` (phone-checked 2026-12-14/15)
+Suite: smoke · Priority: P1 · Status: Automated (`HomeTest.categoryChoicePersistsAcrossRestart`); also `HomeTest.categoryChoiceCarriesToCollectionsAndTv` (phone-checked 2026-12-14/15); also `HomeTest.tappingSelectedCategoryDoesNotReload` (phone-checked 2026-12-15)
 Start from: logged in, Home
 
 Steps:
@@ -275,7 +275,7 @@ Variations: same toggles on Collections and TV share the saved choice
 Notes: tapping the already-selected toggle does nothing. Source: `HomePageFragmentListeners.kt:308-409`
 
 ## Flow: HOME-03 Open a product from the feed
-Suite: smoke · Priority: P1 · Status: Automated (`HomeTest.feedProductOpensProductPage`)
+Suite: smoke · Priority: P1 · Status: Automated (`HomeTest.feedProductOpensProductPage`); also `HomeTest.backFromProductKeepsDeepScroll` (phone-checked 2026-12-15)
 Start from: logged in, Home
 
 Steps:
@@ -288,7 +288,7 @@ Must check:
 Source: `HomePageFragmentObservers.kt:443-521`
 
 ## Flow: HOME-04 Open a collection from Home rails
-Suite: regression · Priority: P1 · Status: Automated (`HomeTest.railItemOpensListing`)
+Suite: regression · Priority: P1 · Status: Automated (`HomeTest.railItemOpensListing`); also `HomeTest.featuredCoverOpensCollection`, `HomeTest.topStripItemOpensProductListing` (phone-checked 2026-12-15)
 Start from: logged in, Home
 
 Steps:
@@ -378,7 +378,7 @@ Source: `homepage/presentation/view/HomePageFragmentLive.kt:32-59,181-224`
 ### Search
 
 ## Flow: SRCH-01 Text search → product page
-Suite: smoke · Priority: P1 · Status: Automated (`SearchTest.textSearchOpensProductPage`); regression adds `SearchTest.shortQueryFetchesNothing`: a 2-character query shows no card, "saree" then shows results (`SearchResultFragment.kt:372-374` fetches only above 2 characters); also `SearchTest.nonsenseQueryShowsNoResults` (phone-checked 2026-12-14/15)
+Suite: smoke · Priority: P1 · Status: Automated (`SearchTest.textSearchOpensProductPage`); regression adds `SearchTest.shortQueryFetchesNothing`: a 2-character query shows no card, "saree" then shows results (`SearchResultFragment.kt:372-374` fetches only above 2 characters); also `SearchTest.nonsenseQueryShowsNoResults` (phone-checked 2026-12-14/15); also `SearchTest.blankQueryIsNotSearchedOrSaved` (phone-checked 2026-12-15)
 Start from: logged in, Home
 Preconditions: india zone, not one-day-delivery (search icon visible)
 
@@ -394,7 +394,7 @@ Variations: query of 2 characters or fewer → no fetch
 Notes: no "no results" view; on failure `pbProgress` just hides. Source: `search/.../SearchResultFragment.kt:373,513-517,813`
 
 ## Flow: SRCH-02 Recent searches and trending
-Suite: regression · Priority: P2 · Status: Automated (`SearchTest.recentSearchChipRefillsQuery`); also `SearchTest.recentSearchesRemoveAndClear` (phone-checked 2026-12-14/15)
+Suite: regression · Priority: P2 · Status: Automated (`SearchTest.recentSearchChipRefillsQuery`); also `SearchTest.recentSearchesRemoveAndClear` (phone-checked 2026-12-14/15); also `SearchTest.recentSearchesKeepTenNewestFirst` (ends with Clear all: wipes the device's recent searches) and `SearchTest.recentSearchesIgnoreCase` (phone-checked 2026-12-15)
 Start from: search screen
 
 Steps:
@@ -421,7 +421,7 @@ Must check:
 Source: `SearchResultFragment.kt:1167-1186`
 
 ## Flow: SRCH-04 Search deep link with query
-Suite: regression · Priority: P2 · Status: Automated (`SearchTest.searchDeepLinkShowsResults`)
+Suite: regression · Priority: P2 · Status: Automated (`SearchTest.searchDeepLinkShowsResults`); also `SearchTest.emptyQueryDeepLinkShowsNoResults`, `SearchTest.shortQueryDeepLinkShowsNoResults` (phone-checked 2026-12-15)
 Start from: logged in
 
 Steps:
@@ -450,7 +450,7 @@ Notes: picker and camera are system UI. Source: `visualsearch/.../VisualSearchRe
 ### Collections & listings
 
 ## Flow: COLL-01 Collections tab → open collection
-Suite: smoke · Priority: P1 · Status: Automated (`CollectionsTest.collectionTileOpensListing`)
+Suite: smoke · Priority: P1 · Status: Automated (`CollectionsTest.collectionTileOpensListing`); also `CollectionsTest.backFromListingKeepsToggleAndScroll` (phone-checked 2026-12-15)
 Start from: logged in, Home
 Preconditions: india zone
 
@@ -605,7 +605,7 @@ Do NOT do: proceed past the enquiry dialog — creates a real enquiry and contac
 Source: `ui/reel/VideoViewFragment.kt:457-575`
 
 ## Flow: TV-03 Navo Live events page
-Suite: regression · Priority: P2 · Status: Automated (`TvTest.navoLivePageLoads`)
+Suite: regression · Priority: P2 · Status: Automated (`TvTest.navoLivePageLoads`); also `TvTest.navoLivePullToRefreshKeepsList` (spinner seen on device; phone-checked 2026-12-15). Retry from the error state is not automated (device control)
 Start from: logged in
 
 Steps:
@@ -620,7 +620,7 @@ Do NOT do: Join (opens external live link); Register (asks notification permissi
 Source: `navolive/presentation/view/NavoLiveFragment.kt:228-257,313`
 
 ## Flow: TV-04 Visited videos
-Suite: regression · Priority: P3 · Status: Automated (`ProfileTest.visitedVideosOpenTv`)
+Suite: regression · Priority: P3 · Status: Automated (`ProfileTest.visitedVideosOpenTv`). "Newly watched first" is a product decision, not tested: the backend `getUserViewedVideos` sorts by upload date (newest first), not by watch time (`backend-api/src/routines/user/feed/index.ts` ~1752-1768)
 Start from: Profile
 Preconditions: not one-day-delivery; some watched videos
 
@@ -661,7 +661,7 @@ Must check:
 Notes: no size/set selector; quantity is changed later in the cart. Source: `productpage/presentation/ProductDescriptionPage.kt:345-375`
 
 ## Flow: PDP-02 Product page → cart
-Suite: smoke · Priority: P1 · Status: Automated (`CartTest.productPageOpensCart`)
+Suite: smoke · Priority: P1 · Status: Automated (`CartTest.productPageOpensCart`); also `CartTest.productPagePlaceOrderIconOpensCart` (phone-checked 2026-12-15)
 Start from: product page with an item in cart
 
 Steps:
@@ -765,7 +765,7 @@ Source: `SellerNewProfileFragment.kt:584-600,654`
 ### Cart & checkout
 
 ## Flow: CART-01 Open the cart
-Suite: smoke · Priority: P1 · Status: Automated (`CartTest.homeCartPillOpensCart`)
+Suite: smoke · Priority: P1 · Status: Automated (`CartTest.homeCartPillOpensCart`); also `DeepLinkTest.cartLinkOpensCart` and `DeepLinkTest.cartLinkDuringAppStartOpensCart` (KNOWN BUG #16 when the cart never loads), and `CartTest.cartBackSheetShowsEverySixthBack`: the Back sheet shows on Backs 2 and 8 (count % 6 == 2, `PaymentWebviewFragment.kt:173-174,353-378`), the counter is saved across restarts and stops at 60; the test clears app data (phone-checked 2026-12-15)
 Start from: logged in, Home
 Preconditions: seeded cart (or PDP-01 first)
 
@@ -980,7 +980,7 @@ Do NOT do: tap Add on the product page, tap Place Order. Never tap Pay; never sa
 Source: `CartBarController`, `res/layout/view_cart_bar.xml`
 
 ## Flow: CART-14 Milestone pill and Offers sheet beside View Parcel
-Suite: regression · Priority: P1 · Status: Automated (`MilestoneTest.milestoneDetailsShownBesideViewParcel`); FAILING on app bug #12 (discounted cart)
+Suite: regression · Priority: P1 · Status: Automated (`MilestoneTest.milestoneDetailsShownBesideViewParcel`); FAILING on app bug #12 (discounted cart); also `CartTest.emptyCartShowsEmptyState` (extended: milestone pill and Offers chip hidden on an empty cart, `HomePageFragmentObservers.kt:173-174`) (phone-checked 2026-12-15)
 Start from: cart with at least 1 item
 Preconditions: logged in; cart writes allowed
 
@@ -1014,7 +1014,7 @@ Notes: empty-state copy differs for `experimentalSegment == "b"`; optional top b
 Source: `deals/presentation/view/MyPaymentFragment.kt:343-379`
 
 ## Flow: ORD-02 Order detail
-Suite: regression · Priority: P1 · Status: Automated (`OrdersTest.orderDetailShowsStatus`); po_journey: detail section equals the first row's (when on screen), summary "Delivered on …" / "Your Order is Cancelled" / "Delivery Failed!"; skips with no orders (strengthened 2026-12-14, not yet run on a device)
+Suite: regression · Priority: P1 · Status: Automated (`OrdersTest.orderDetailShowsStatus`); po_journey: detail section equals the first row's (when on screen), summary "Delivered on …" / "Your Order is Cancelled" / "Delivery Failed!"; skips with no orders (strengthened 2026-12-14, not yet run on a device); also `OrdersTest.orderInvoiceOpensCustomTab` (SKIPS while the first order has no invoice yet; each run downloads the invoice PDF into the app's folder) (phone-checked 2026-12-15)
 Start from: Orders list with at least one order
 
 Steps:
@@ -1096,7 +1096,7 @@ Do NOT do: `btnSaveContinue` ⛔
 Source: `ProfileFragment.kt:531-539`, `AddressFormDialogFragment.kt:161-165`
 
 ## Flow: PROF-04 Sell on Navo up to Finish
-Suite: regression · Priority: P2 · Status: Automated (`ProfileTest.sellOnNavoValidatesWithoutRegistering`); also `ProfileTest.sellOnNavoRejectsBlankFields` (phone-checked 2026-12-14/15)
+Suite: regression · Priority: P2 · Status: Automated (`ProfileTest.sellOnNavoValidatesWithoutRegistering`); also `ProfileTest.sellOnNavoRejectsBlankFields` (phone-checked 2026-12-14/15). "Name empty / city empty alone" is covered by `ProfileTest.sellOnNavoRejectsBlankFields` (one generic toast; no field is named)
 Start from: Profile
 
 Steps:
@@ -1163,7 +1163,7 @@ Must check:
 Source: `ProfileFragment.kt:316-330`
 
 ## Flow: PROF-09 Refer & earn from Profile
-Suite: regression · Priority: P2 · Status: Automated (`ProfileTest.referBannerOpensReferEarn`)
+Suite: regression · Priority: P2 · Status: Automated (`ProfileTest.referBannerOpensReferEarn`); also `ProfileTest.backFromReferReturnsToProfile` (phone-checked 2026-12-15)
 Start from: Profile
 
 Steps:
@@ -1177,7 +1177,7 @@ Source: `ProfileFragment.kt:558-564`
 ### Settings & help
 
 ## Flow: SET-01 Settings static pages
-Suite: regression · Priority: P2 · Status: Automated (`SettingsTest.staticPagesOpen`)
+Suite: regression · Priority: P2 · Status: Automated (`SettingsTest.staticPagesOpen`); also `DeepLinkTest.settingsLinkOpensSettings` (the `/my-profile/settings` link)
 Start from: Profile → `ivSetting` (or `https://bizup.app/my-profile/settings`)
 
 Steps:
@@ -1190,7 +1190,7 @@ Must check:
 Notes: rows have no ids — select by text. Source: `ui/settings/SettingFragment.kt:63-156`
 
 ## Flow: SET-02 Wallet from Settings
-Suite: regression · Priority: P2 · Status: Automated (`SettingsTest.walletFromSettings`)
+Suite: regression · Priority: P2 · Status: Automated (`SettingsTest.walletFromSettings`); also `SettingsTest.backFromWalletReturnsToSettings` (phone-checked 2026-12-15)
 Start from: Settings
 
 Steps:
@@ -1261,7 +1261,7 @@ Notes: router maps wallet, refer-earn, my-profile, settings, help, orders, claim
 order-details, home. Source: `ChatLinkRouter.kt:47-77`, `chat/sample/ChatSampleResponder.kt:58`
 
 ## Flow: CHAT-04 Expert hand-off card
-Suite: regression · Priority: P2 · Status: Automated (`ChatTest.expertCardShowsCallMeReply`; never opens WhatsApp or a call)
+Suite: regression · Priority: P2 · Status: Automated (`ChatTest.expertCardShowsCallMeReply`; never opens WhatsApp or a call); also `ChatTest.expertCardFollowsExpertHours` (online badge in hours; hours note and no video-call action outside; the debug sample expert has no `videoCallLink`, so the in-hours video action is never shown) (phone-checked 2026-12-15)
 Start from: chat (debug)
 
 Steps:
@@ -1359,7 +1359,7 @@ Do NOT do: Submit ⛔ (`submitVideoCallRating`)
 Source: `homepage/presentation/view/OrderSuccessBottomSheet.kt:144-151`
 
 ## Flow: ENG-03 Push notification → deep link
-Suite: regression · Priority: P2 · Status: Automated (`DeepLinkTest.pushLinksOpenTargetScreens`); also `DeepLinkTest.unknownPathKeepsAppRunningAndBackReturnsHome`, `DeepLinkTest.profileLinkOpensProfile`, `DeepLinkTest.orderDetailsLinkWithoutIdDoesNotCrash` (the last ends KNOWN BUG #15) (phone-checked 2026-12-14/15)
+Suite: regression · Priority: P2 · Status: Automated (`DeepLinkTest.pushLinksOpenTargetScreens`); also `DeepLinkTest.unknownPathKeepsAppRunningAndBackReturnsHome`, `DeepLinkTest.profileLinkOpensProfile`, `DeepLinkTest.orderDetailsLinkWithoutIdDoesNotCrash` (the last ends KNOWN BUG #15) (phone-checked 2026-12-14/15); also `DeepLinkTest.navofashionLinkOpensSameScreen` (navofashion.in/wallet opens Wallet), `DeepLinkTest.settingsLinkOpensSettings`, `DeepLinkTest.cartLinkOpensCart` (app closed) and `DeepLinkTest.cartLinkDuringAppStartOpensCart` (KNOWN BUG #16 when the cart never loads; timing-dependent, passed on its device run) (phone-checked 2026-12-15)
 Start from: logged in
 
 Steps:
@@ -1449,3 +1449,15 @@ Fixtures to arrange with backend / product:
     the app closes (`RemoteConfig.kt:377` turns off the path that would skip the read). Risk: a push notification with a
     malformed link crashes the app for every buyer who taps it. `DeepLinkTest.orderDetailsLinkWithoutIdDoesNotCrash`
     reports KNOWN BUG #15.
+16. **Cart link during app start never loads** (seen on device 2026-12-15, 4.1.x debug): `https://bizup.app/cart` opened
+    while the app is still starting (~6 s after launch) leaves the cart on its loading placeholder
+    (`profileShimmerLayout`) for ever, with no error. With the app closed (5/5) or settled for 25 s (2/2) the link opens
+    the cart. Cause in the app unknown (the cart fetch `GET /v1/transaction/intent/fetch/bi/:id` ignores the id and
+    returns the caller's cart). Risk: a buyer who taps a cart push while the app opens sees an endless loader.
+    `DeepLinkTest.cartLinkDuringAppStartOpensCart` reports KNOWN BUG #16 when it hangs (timing-dependent: it passed on
+    its device run).
+17. **Re-tapping a tab needs two Backs** (seen on device 2026-12-15, 4.1.x debug, with Orders): re-tapping Orders (or
+    Collection) navigates to it again without single-top (`MainActivity.kt` ~1549-1640, no reselect listener), so the
+    first Back shows the same tab. `HomeTest.oneBackAfterRetappingTabReturnsHome` reports KNOWN BUG #17.
+
+Minor (not numbered): search leaves the previous query's result cards on screen under a blank query (seen on device).

@@ -78,6 +78,28 @@ public class OrdersTest extends BaseTest {
 		assertEquals(orders.state(), OrdersScreen.State.ROWS, "Back on the Orders list");
 	}
 
+	/**
+	 * "Invoice" shows only when the order's first shipment has an invoice link (OrderDetailFragment.kt:400-407); a tap
+	 * opens the link in a Chrome Custom Tab and also downloads the PDF into the app's own files folder
+	 * (OrderDetailFragment.kt:773-791). Checked on the first order only.
+	 */
+	@Test(groups = "regression", description = "ORD-02: the order detail's Invoice button opens a Chrome Custom Tab; Back returns to the order detail")
+	public void orderInvoiceOpensCustomTab() {
+		LoginFlow.ensureLoggedIn().bottomNav().open(Tab.ORDERS);
+		OrdersScreen orders = new OrdersScreen().waitLoaded();
+		if (orders.state() == OrdersScreen.State.EMPTY) {
+			throw new SkipException("Test account has no orders: ORD-02 needs at least one");
+		}
+		OrderDetailScreen detail = orders.openFirstOrder();
+		if (!detail.hasInvoice()) {
+			throw new SkipException("First order ('" + detail.statusText() + "', " + detail.layout()
+					+ " layout) shows no Invoice button: its shipment has no invoice link yet");
+		}
+
+		assertTrue(detail.openInvoice(), "Invoice opens a Chrome Custom Tab");
+		assertTrue(detail.backFromInvoice(), "Back closes the Custom Tab and returns to the order detail");
+	}
+
 	/** Order groups the backend returns per page ({@code getUserOrders}: limit 5). */
 	private static final int ORDERS_PAGE = 5;
 	/** Groups read for the paging check: into the third page. */

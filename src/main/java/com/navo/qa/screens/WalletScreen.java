@@ -121,4 +121,10 @@ public class WalletScreen extends BaseScreen {
 			driver.setSetting(Setting.ALLOW_INVISIBLE_ELEMENTS, false);
 		}
 	}
+
+	/** System back from a wallet opened from Settings ({@code tvWallet}); waits for Settings again. */
+	public SettingsScreen backToSettings() {
+		back();
+		return new SettingsScreen().waitLoaded();
+	}
 }

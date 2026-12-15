@@ -57,6 +57,10 @@ public class CartInterruptions extends BaseScreen {
 
 	/** Back sheets after the cart's {@code tvBack} (every 6th time): both close with {@code ivClose}. */
 	static final By BACK_SHEET_CLOSE = id("ivClose");
+	/** "Not right now" link, only in {@code CartNegativeBottomDialogFragment} ({@code layout_leave_parcel_bottomsheet}). */
+	static final By LEAVE_PARCEL_SHEET = id("tv_go_back");
+	/** Call slider, only in {@code BizupOrderBookBottomSheetFragment} (live hours with RC {@code live_allowed}). */
+	static final By ORDER_BOOK_SHEET = id("sliderContainer");
 
 	private static final Duration AD_SKIP_WAIT = Duration.ofSeconds(40);
 

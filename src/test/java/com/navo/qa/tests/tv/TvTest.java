@@ -1,6 +1,9 @@
 package com.navo.qa.tests.tv;
 
+import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertTrue;
+
+import java.time.Duration;
 
 import org.testng.SkipException;
 import org.testng.annotations.Test;
@@ -60,5 +63,26 @@ public class TvTest extends BaseTest {
 		} else {
 			assertTrue(live.hasRetry(), "Navo Live error state offers Retry");
 		}
+	}
+
+	/**
+	 * Pulling the list refetches the page ({@code NavoLiveFragment.kt:104}) and the spinner follows the request
+	 * ({@code NavoLiveFragment.kt:134}); a failed refresh keeps the list ({@code NavoLiveViewModel.kt:138-140}). Whether
+	 * the spinner was seen is only logged: a quick reply hides it before UiAutomator can look. What must hold is that
+	 * no spinner is left turning and the list is still there.
+	 */
+	@Test(groups = "regression", description = "TV-03: after pull-to-refresh the Navo Live spinner stops and the list is still shown")
+	public void navoLivePullToRefreshKeepsList() {
+		LoginFlow.ensureLoggedIn().waitLoaded();
+		AppControl.openDeepLink("https://bizup.app/navo-live");
+		NavoLiveScreen live = new NavoLiveScreen().waitLoaded();
+		if (live.state() != NavoLiveScreen.State.LIST) {
+			throw new SkipException("Navo Live shows its error state, so there is no list to refresh");
+		}
+
+		boolean spinnerSeen = live.pullToRefresh();
+		assertTrue(live.refreshStops(Duration.ofSeconds(30)), "Refresh spinner stopped (seen turning: " + spinnerSeen + ")");
+		assertEquals(live.state(), NavoLiveScreen.State.LIST, "Navo Live still shows its list after the refresh");
+		assertTrue(live.rowCount() > 0, "Navo Live list still has a row after the refresh");
 	}
 }

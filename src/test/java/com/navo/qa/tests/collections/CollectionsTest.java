@@ -1,10 +1,14 @@
 package com.navo.qa.tests.collections;
 
+import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
+import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 
+import org.testng.SkipException;
 import org.testng.annotations.Test;
 
 import com.navo.qa.config.Config;
@@ -13,6 +17,7 @@ import com.navo.qa.flows.LoginFlow;
 import com.navo.qa.screens.BottomNav;
 import com.navo.qa.screens.BottomNav.Tab;
 import com.navo.qa.screens.CollectionsScreen;
+import com.navo.qa.screens.HomeScreen.Category;
 import com.navo.qa.screens.OccasionScreen;
 import com.navo.qa.screens.ProductListingScreen;
 import com.navo.qa.screens.ProductScreen;
@@ -78,5 +83,29 @@ public class CollectionsTest extends BaseTest {
 
 		OccasionScreen occasion = new OccasionScreen().waitLoaded();
 		assertTrue(occasion.hasRows(), "Occasion page '" + slug + "' shows content (an empty page means the load failed)");
+	}
+
+	/**
+	 * The fragment stays on the back stack with its toggle choice ({@code suitableFor}) and its tiles; only its view is
+	 * rebuilt ({@code MyCollectionFragment.kt:80-91, 282-307}). Kurti, because a rebuilt fragment would fall back to
+	 * the Home choice (Saree by default).
+	 */
+	@Test(groups = { "regression" }, description = "COLL-01: Back from a listing keeps the Collections toggle and scroll position")
+	public void backFromListingKeepsToggleAndScroll() {
+		BottomNav nav = LoginFlow.ensureLoggedIn().bottomNav();
+		assertTrue(nav.visibleTabs().contains(Tab.COLLECTION), "Collection tab shown (needs an india-zone account)");
+		nav.open(Tab.COLLECTION);
+		CollectionsScreen collections = new CollectionsScreen().waitLoaded();
+		assertTrue(collections.hasTiles(), "Collection tiles shown");
+		collections.selectKurti();
+		List<String> tiles = collections.scrollPastFirstTiles()
+				.orElseThrow(() -> new SkipException("Kurti collections grid is too short to scroll (server data)"));
+
+		collections.openTileInView().back();
+
+		collections.waitLoaded();
+		assertEquals(collections.categoryToggles().selected(), Optional.of(Category.KURTI), "Kurti still selected after Back");
+		assertTrue(collections.showsTiles(tiles, Duration.ofSeconds(10)),
+				"Grid shows the tiles it was scrolled to before: " + tiles);
 	}
 }

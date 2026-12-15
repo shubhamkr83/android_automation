@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.Optional;
 
 import org.openqa.selenium.By;
+import org.openqa.selenium.NoSuchElementException;
 import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
@@ -15,8 +16,8 @@ import io.appium.java_client.AppiumBy;
 
 /**
  * Order detail, opened from an Orders row. Read-only: nothing here taps {@code btn_pay} (confirms the order or opens
- * the gateway), the rating stars ({@code ivStar1..5}), {@code mbCall}, {@code mbWhatsapp}, {@code btn_exchange_item}
- * or {@code tvInvoice} (which also starts a file download).
+ * the gateway), the rating stars ({@code ivStar1..5}), {@code mbCall}, {@code mbWhatsapp} or {@code btn_exchange_item}.
+ * {@link #openInvoice()} also makes the app download the invoice PDF into its own files folder.
  *
  * <p>Two builds:
  * <ul>
@@ -87,6 +88,9 @@ public class OrderDetailScreen extends BaseScreen {
 			"new UiScrollable(new UiSelector().scrollable(true)).scrollIntoView(new UiSelector().resourceIdMatches(\".*:id/tvPendingAmount\"))");
 	/** "Track" (arriving only): a Chrome Custom Tab with the tracking link. */
 	private static final By TRACK = descendant("scrollContent", "btn_track_order");
+
+	/** "Invoice" (only in {@code fragment_order_detail}): gone unless the order's first shipment has an invoice link. */
+	private static final By INVOICE = id("tvInvoice");
 
 	/** Newer build: the Orders checkouts list, and the back controls a detail screen may use. */
 	private static final By CHECKOUTS_LIST = id("rvCheckouts");
@@ -159,13 +163,7 @@ public class OrderDetailScreen extends BaseScreen {
 			return false;
 		}
 		tap(TRACK);
-		boolean customTab;
-		try {
-			customTab = waitFor(Duration.ofSeconds(15)).until(d -> CHROME.equals(driver.getCurrentPackage()));
-		} catch (TimeoutException e) {
-			customTab = false;
-		}
-		if (!customTab) {
+		if (!customTabOpened()) {
 			log.info("Track opened no Custom Tab (foreground: {})", driver.getCurrentPackage());
 			visible(LANDMARK);
 			return false;
@@ -174,6 +172,39 @@ public class OrderDetailScreen extends BaseScreen {
 		waitFor().until(d -> PKG.equals(driver.getCurrentPackage()));
 		visible(LANDMARK);
 		return true;
+	}
+
+	private boolean customTabOpened() {
+		try {
+			return waitFor(Duration.ofSeconds(15)).until(d -> CHROME.equals(driver.getCurrentPackage()));
+		} catch (TimeoutException e) {
+			return false;
+		}
+	}
+
+	/** po_journey only: scrolls to the "Invoice" button; false when the order has none (or on the newer build). */
+	public boolean hasInvoice() {
+		if (layout != Layout.PO_JOURNEY) {
+			return false;
+		}
+		new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(1));
+		try {
+			return scrollToId("tvInvoice").isDisplayed();
+		} catch (NoSuchElementException e) {
+			return false;
+		}
+	}
+
+	/** Taps "Invoice" (after {@link #hasInvoice()}) and reports whether Chrome came to the front with a Custom Tab. */
+	public boolean openInvoice() {
+		tap(INVOICE);
+		return customTabOpened();
+	}
+
+	/** Presses Back once on the invoice's Custom Tab and reports whether the detail, still at "Invoice", is back. */
+	public boolean backFromInvoice() {
+		back();
+		return isShown(INVOICE, Duration.ofSeconds(20));
 	}
 
 	/** Back to the Orders list. */

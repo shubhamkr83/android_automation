@@ -118,6 +118,15 @@ public class SearchScreen extends BaseScreen {
 		return this;
 	}
 
+	/** Labels of the recent-search chips, in the app's order (newest first); empty when there are none. */
+	public List<String> recentSearches() {
+		List<String> terms = new ArrayList<>();
+		for (WebElement label : all(ANY_RECENT_LABEL)) {
+			terms.add(label.getText());
+		}
+		return terms;
+	}
+
 	/** True when no recent-search chip is shown. */
 	public boolean showsNoRecentChip() {
 		return isGoneWithin(ANY_RECENT_LABEL, Duration.ofSeconds(5));

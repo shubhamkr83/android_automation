@@ -101,6 +101,8 @@ rating "Not Now", campaign popup dismiss), `CartInterruptions` (ad video, pre-en
   UiAutomator: add `SystemDialogs.RATING_NOT_NOW` to waits that can run 20+ s after launch; never tap its stars.
 - A test that logs out, crashes the app or opens an unrouted link must leave the app usable: finish the login,
   `AppControl.terminate()` after a crash. `AppControl.launch` closes a leftover Chrome Custom Tab (it survives relaunch).
+- `HomeScreen.isLoaded` also requires the cart gone (`CartScreen.CART_ONLY`): the cart's list shares Home's `rvHome` id.
+- Git Bash rewrites `/sdcard/...` in adb arguments: set `MSYS_NO_PATHCONV=1` for adb shell commands with device paths.
 - Waits: pass plain `Duration`s to BaseScreen helpers — `wait.scale` scales them. Loops waiting on a deadline use
   `Waits.deadline(d)` + `waitForAnyUntil(deadline, …)` (never `waitForAny(remaining)`: that would scale twice).
 - Known app bugs: wrap only the check the bug breaks, `KnownBug.check(bug#, summary, explained, () -> assert…)`, with
@@ -163,21 +165,25 @@ The Jenkins MCP connector returns 401 Unauthorized (2026-12-14): jobs can't be i
 - Catalogue: 79 flows. Automated 54 (P1 32 · P2 16 · P3 6); Implemented-but-skipping/blocked 7; Needs fixture 9;
   Quarantined 1 (COLL-03 needs slug); SELL-01..03 in regression via deep link (KNOWN BUG #3 / skip);
   Manual only 2; removed/N.A./covered 3.
-- Case audit (docs/test-cases.md): all P1 and P2 cases automated except the TV category toggle (product decision);
-  P3, fixture and device-control cases open. Regression selects 123 tests, unit 126.
+- Case audit (docs/test-cases.md): P1, P2 and P3 automated (P3 phone-checked 2026-12-15) except: TV category toggle and
+  TV-04 watched-video order (product decisions), offline/error-retry (device control), 0-result filter (fixture),
+  ₹50k tier, 700 ms chat window. Regression selects 148 tests, unit 131.
 - Last runs: full regression 2026-12-14 16:20 on 4963d24, 78 tests in 1 h 43 m: 55 passed, 7 KNOWN_BUG, 11 skipped,
   5 failed; all 5 failures fixed and re-checked one by one (tvDeliveryHint bill row, pill text, FAQ page wait, bucket
-  chip). New P1/P2 tests device-checked 2026-12-14/15 in batches. **No full regression since they were added.**
+  chip). New P1/P2/P3 tests device-checked 2026-12-14/15 in batches. **No full regression since they were added.**
   Smoke 16/16 on 2026-12-14 13:38 (1f29aed).
 - Known **app bugs** (reported KNOWN_BUG, not FAILED): #10 language switch after English cold start (PROF-02);
   #11/#12 View Parcel & milestone pill use discounted total (CART-13/14); #13 price sort by MRP (LIST-01 price);
-  #14 price filter by MRP (LIST-02 price); #15 `/order-details` link without an id crashes the app (ENG-03). #13/#14 are data-dependent and can pass on some days.
+  #14 price filter by MRP (LIST-02 price); #15 `/order-details` link without an id crashes the app (ENG-03); #16 cart link arriving during app start never loads
+  (CART-01; timing-dependent); #17 re-tapped tab needs two Backs (NAV-01). #13/#14 are data-dependent and can pass on some days.
 - CART-05 seeds its coupon on staging; skips until `NAVO_SEED_INTERNAL_KEY` is set (device-checked: skips cleanly).
 - Blocked on fixtures: account without address (CART-04), order confirmation
   (CART-07), banner (HOME-05), visual search (SRCH-05), offers sheet (CART-02), exchange (ORD-03), ratings (ENG-01/02).
 - Open housekeeping: email report never sends (`email.password` unset).
-- Open question: TV's category toggle changes only TV's feed, not Home's saved choice. Intended, or a bug?
-- Skipping on this account/build: low-order sheet (CART-06 ×2), TV filter icon (TV-01 filters).
+- Open questions: TV's category toggle changes only TV's feed, not Home's saved choice; watched videos are listed by
+  upload date, not watch time (TV-04). Intended, or bugs?
+- Skipping on this account/build: low-order sheet (CART-06 ×2), TV filter icon (TV-01 filters), order invoice (ORD-02,
+  newest order has none; each run downloads the PDF to the app folder).
 
 ## Framework improvement plan (2026-12-14 review) — state per item
 
@@ -216,6 +222,8 @@ contradictions; keep the file under ~200 lines.
 
 ## Status log
 
+- 2026-12-15 — P3 cases: 25 new tests phone-checked; app bugs #16 (cart link during start) and #17 (double Back) found.
+  Fixed: Home "loaded" check passed inside the cart; rating sheet over Home; recycled feed cards. Dropped More/Less (N/A).
 - 2026-12-15 — P1+P2 case-audit tests (36 new methods) device-checked; app bug #15 found. Fixed: Appium call and
   server-start timeouts, leftover Custom Tab, rating sheet over web pages/empty cart, first-row order status lookup,
   bucket chip judged by reload instead of different names, pill "FREE DELIVERY", delivery-hint rows in both bills.

@@ -3,6 +3,7 @@ package com.navo.qa.screens;
 import java.time.Duration;
 
 import org.openqa.selenium.By;
+import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebElement;
 
 import com.navo.qa.core.BaseScreen;
@@ -86,5 +87,21 @@ public class PhoneNumberSheet extends BaseScreen {
 
 	public boolean isShown(Duration within) {
 		return isShown(PHONE_FIELD, within);
+	}
+
+	/** True once the phone field's raw text, formatting space included, is exactly {@code expected}. */
+	public boolean showsText(String expected) {
+		try {
+			waitFor(Duration.ofSeconds(5)).until(d -> expected.equals(d.findElement(PHONE_FIELD).getText()));
+			return true;
+		} catch (TimeoutException e) {
+			return false;
+		}
+	}
+
+	/** Presses the keyboard's delete key once. */
+	public PhoneNumberSheet pressBackspace() {
+		driver.pressKey(new KeyEvent(AndroidKey.DEL));
+		return this;
 	}
 }

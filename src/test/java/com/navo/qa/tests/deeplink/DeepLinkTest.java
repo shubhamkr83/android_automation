@@ -10,9 +10,11 @@ import org.testng.annotations.Test;
 import com.navo.qa.core.AppControl;
 import com.navo.qa.flows.LoginFlow;
 import com.navo.qa.reporting.KnownBug;
+import com.navo.qa.screens.CartScreen;
 import com.navo.qa.screens.HomeScreen;
 import com.navo.qa.screens.ProfileScreen;
 import com.navo.qa.screens.ReferScreen;
+import com.navo.qa.screens.SettingsScreen;
 import com.navo.qa.screens.WalletScreen;
 import com.navo.qa.tests.BaseTest;
 
@@ -49,6 +51,57 @@ public class DeepLinkTest extends BaseTest {
 		AppControl.openDeepLink("https://bizup.app/my-profile");
 		ProfileScreen profile = new ProfileScreen().waitLoaded().waitContent();
 		assertFalse(profile.fieldText(ProfileScreen.Field.MOBILE).isBlank(), "Profile shows the mobile number");
+	}
+
+	/**
+	 * {@code MainActivity} routes only bizup.app links and rewrites navofashion.in to it first (MainActivity.kt:434);
+	 * without the rewrite this link would leave Home showing. The manifest accepts both hosts.
+	 */
+	@Test(groups = "regression", description = "ENG-03: a navofashion.in link opens the same screen as its bizup.app link")
+	public void navofashionLinkOpensSameScreen() {
+		LoginFlow.ensureLoggedIn().waitLoaded();
+
+		AppControl.openDeepLink("https://navofashion.in/wallet");
+		WalletScreen wallet = new WalletScreen().waitLoaded();
+		assertTrue(wallet.isLoaded(Duration.ofSeconds(5)), "Wallet opened from the navofashion.in link");
+	}
+
+	/** {@code /my-profile/settings} opens Settings, not Profile ({@code MainActivity.kt:456-459}). */
+	@Test(groups = "regression", description = "SET-01: the my-profile/settings link opens Settings")
+	public void settingsLinkOpensSettings() {
+		LoginFlow.ensureLoggedIn().waitLoaded();
+
+		AppControl.openDeepLink("https://bizup.app/my-profile/settings");
+		SettingsScreen settings = new SettingsScreen().waitLoaded();
+		assertTrue(settings.isLoaded(Duration.ofSeconds(5)), "Settings shows its Logout button");
+	}
+
+	/** {@code /cart} opens the account's cart ({@code MainActivity.kt:500-514}), whatever it holds. Read only. */
+	@Test(groups = "regression", description = "CART-01: the cart link opens the cart when the app was closed")
+	public void cartLinkOpensCart() {
+		LoginFlow.ensureLoggedIn().waitLoaded();
+		AppControl.terminate();
+
+		AppControl.openDeepLink("https://bizup.app/cart");
+		assertTrue(new CartScreen().opensWithOrWithoutItems(), "Cart opened by the link shows an item or its empty state");
+	}
+
+	/**
+	 * App bug #16: a cart link that arrives while the app is still starting leaves the cart on its loading placeholder for
+	 * ever, with no error. On device 2026-12-15 the same link worked with the app closed (5 of 5) and 25 s after launch
+	 * (2 of 2), and hung 6 s after launch (2 of 2). The cause in the app is not known. Can pass when Home starts slowly.
+	 */
+	@Test(groups = "regression", description = "CART-01: a cart link that arrives while the app is starting opens the cart")
+	public void cartLinkDuringAppStartOpensCart() {
+		LoginFlow.ensureLoggedIn();
+		AppControl.restart();
+		LoginFlow.ensureLoggedIn().waitLoaded();
+
+		AppControl.openDeepLink("https://bizup.app/cart");
+		CartScreen cart = new CartScreen();
+		boolean opened = cart.opensWithOrWithoutItems();
+		KnownBug.check(16, "a cart link during app start never finishes loading", !opened && cart.isStillLoading(),
+				() -> assertTrue(opened, "Cart opened by the link shows an item or its empty state"));
 	}
 
 	/**
