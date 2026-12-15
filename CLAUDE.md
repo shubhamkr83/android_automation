@@ -63,7 +63,9 @@ testng/     smoke.xml, regression.xml (both exclude group `quarantine`), unit.xm
 docs/flows.md   THE flow catalogue (1.4k lines) — grep it, don't read it whole
 docs/test-cases.md  positive/negative/edge/boundary matrix per automated flow (audit 2026-12-14/15)
 docs/automation-report.html  offline metrics report; rebuild with `python tools/report/build_report.py` after
-                    changing docs or tests (run results, regression/unit totals and logic text are set in that script)
+                    a run or a docs/tests change. Run history, latest results, retries and timings come from the
+                    git-ignored `logs/`: build on the test PC, copy the HTML to the mirror. Logs of runs made in a
+                    worktree are lost with it; fixed-later failures go in the script's RECHECKED list
 Jenkinsfile     CI for this repo: unit suite on node android-phone (job not yet created in Jenkins)
 reports/screenshots/  failure PNG + `<test>_<time>_source.xml` + `_logcat.txt` (Jenkins.qa archives this folder)
 ```

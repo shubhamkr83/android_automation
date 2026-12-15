@@ -77,7 +77,7 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;padding:20px}
   <div class="chips"><span class="chip" id="cCommit"></span><span class="chip" id="cDate"></span><span class="chip" id="cDevice"></span><span class="chip">Sources: docs/test-cases.md · docs/flows.md · src/test</span></div>
 </header>
 <nav>
-  <a href="#overview">Overview</a><a href="#cases">Test cases</a><a href="#flows">Flows</a><a href="#suite">Test suite</a><a href="#runs">Runs</a><a href="#logic">Feature logic</a><a href="#bugs">App bugs</a><a href="#arch">Architecture</a><a href="#open">Open items</a><a href="#matrix">Case matrix</a><a href="#catalogue">Flow catalogue</a>
+  <a href="#overview">Overview</a><a href="#cases">Test cases</a><a href="#flows">Flows</a><a href="#suite">Test suite</a><a href="#runs">Runs</a><a href="#results">Results</a><a href="#flaky">Flaky &amp; slow</a><a href="#skips">Skips</a><a href="#logic">Feature logic</a><a href="#bugs">App bugs</a><a href="#arch">Architecture</a><a href="#open">Open items</a><a href="#matrix">Case matrix</a><a href="#catalogue">Flow catalogue</a>
 </nav>
 <main>
 
@@ -126,9 +126,34 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;padding:20px}
 
 <section id="runs">
   <h2>Runs</h2>
-  <p class="sub">Latest recorded runs on the phone and the unit suite.</p>
-  <div class="grid g2" id="runCards"></div>
+  <p class="sub">Every phone run in the kept logs (<code>logs/</code>), oldest first; dry runs are left out. Each bar is one run: a test that runs once per input counts once per input.</p>
+  <div class="card"><h3>Run trend</h3><div id="trend"></div></div>
+  <div class="card" style="margin-top:16px;padding:0"><div class="scroll" style="max-height:340px;border:0"><table id="runTable"></table></div></div>
   <div class="callout" style="margin-top:14px">No full regression has run since the P1–P3 audit tests were added (2026-12-14/15); every new test was checked on the phone in batches. Estimated full run: 3 h or more.</div>
+</section>
+
+<section id="results">
+  <h2>Latest result of every test</h2>
+  <p class="sub">The last kept phone run that included each test. A test that runs once per input shows its worst input. "No kept run": the test only ran in runs whose logs were not kept, or never ran yet.</p>
+  <div class="grid g4" id="resKpis" style="margin-bottom:16px"></div>
+  <div class="filters"><select id="rOut"></select><select id="rArea"></select><input id="rText" placeholder="Search tests" size="24"><span id="rCount" class="muted" style="align-self:center;font-size:13px"></span></div>
+  <div class="scroll"><table id="resTable"></table></div>
+</section>
+
+<section id="flaky">
+  <h2>Flaky and slow tests</h2>
+  <p class="sub">From every kept phone run. A retry means the first attempt failed and the test ran again (retry.max = 1).</p>
+  <div class="grid g2">
+    <div class="card"><h3>Tests that needed a retry</h3><div id="flakyTable"></div></div>
+    <div class="card"><h3>Slowest tests (average per run)</h3><div id="slow"></div></div>
+  </div>
+  <div class="callout" style="margin-top:14px" id="estimate"></div>
+</section>
+
+<section id="skips">
+  <h2>Tests that skip</h2>
+  <p class="sub">A skipped test proves nothing yet. Skipped in its last kept run, with the reason it logged; below, tests with no kept run whose source can skip, with the reason written in the code.</p>
+  <div class="grid g2"><div class="card"><h3>Skipped in the last kept run</h3><div id="skipRun"></div></div><div class="card"><h3>Can skip (no kept run yet)</h3><div id="skipSrc"></div></div></div>
 </section>
 
 <section id="logic">
@@ -213,6 +238,7 @@ const TYPES=['positive','negative','edge','boundary'];
 const TC={positive:'--pos',negative:'--neg',edge:'--edge',boundary:'--bnd'};
 const SC={covered:'--ok',open:'--open',na:'--na'};
 const SL={covered:'Covered',open:'Open',na:'Not applicable'};
+const opt=(el,label,vals)=>{el.innerHTML=`<option value="">${label}</option>`+vals.map(v=>`<option>${esc(v)}</option>`).join('')};
 const pct=(a,b)=>b?Math.round(a*1000/b)/10:0;
 
 function donut(el,parts,center,sub){
@@ -262,9 +288,9 @@ $('#heat').innerHTML=`<table class="heat"><tr><th>Area</th>${TYPES.map(t=>`<th s
   return `<tr><td>${esc(a.replace(' (sort / filter)',''))}</td>${TYPES.map(t=>{const n=rs.filter(r=>r.type===t).length;return `<td style="background:color-mix(in srgb,${css(TC[t])} ${n?15+n/hmax*70:0}%,transparent)">${n||''}</td>`}).join('')}<td><b>${rs.length}</b></td></tr>`}).join('')+'</table>';
 const pris=['P1','P2','P3','—'];
 stacked($('#priCov'),pris.map(p=>({k:p,v:cnt(rows.filter(r=>r.pri===p),r=>r.status)})),['covered','open','na'],SC,SL,false);
-const why=cnt(rows.filter(r=>r.status!=='covered'),r=>{const a=r.auto.toLowerCase();return r.status==='na'?'Not applicable':a.startsWith('decision')?'Product decision':a.startsWith('device')?'Needs device/network control':a.startsWith('fixture')?'Needs test data (fixture)':a.startsWith('not-det')?'Not deterministic':a.startsWith('timing')?'Timing-dependent':'Other'});
+const why=cnt(rows.filter(r=>r.status==='open'),r=>{const a=r.auto.toLowerCase();return a.startsWith('decision')?'Product decision':a.startsWith('device')?'Needs device/network control':a.startsWith('fixture')?'Needs test data (fixture)':a.startsWith('not-det')?'Not deterministic':a.startsWith('timing')?'Timing-dependent':'Other'});
 const wc=['--accent','--edge','--bnd','--neg','--bug','--skip','--na'];
-$('#openWhy').innerHTML=Object.entries(why).sort((a,b)=>b[1]-a[1]).map(([k,v],i)=>`<div class="bar-row"><div>${esc(k)}</div><div class="bar"><span style="width:${v/Math.max(...Object.values(why))*100}%;background:${css(wc[i%wc.length])}"></span></div><div class="num">${v}</div></div>`).join('')+'<p class="muted" style="font-size:12px;margin:8px 0 0">Open = not automated today, with the reason recorded in the matrix.</p>';
+$('#openWhy').innerHTML=Object.entries(why).sort((a,b)=>b[1]-a[1]).map(([k,v],i)=>`<div class="bar-row"><div>${esc(k)}</div><div class="bar"><span style="width:${v/Math.max(...Object.values(why))*100}%;background:${css(wc[i%wc.length])}"></span></div><div class="num">${v}</div></div>`).join('')+`<p class="muted" style="font-size:12px;margin:8px 0 0">Open = not automated today, with the reason recorded in the matrix. Not counted: ${rows.filter(r=>r.status==='na').length} cases that do not apply to the app.</p>`;
 
 // Flows
 const FS={'Automated':'--ok','Implemented':'--bug','Needs fixture':'--bnd','Quarantined':'--fail','Manual only':'--edge'};
@@ -287,13 +313,42 @@ $('#suites').innerHTML=`<table>
 <tr><td><b>Quarantine</b></td><td>${quar} test</td><td>Excluded from both suites until fixed</td></tr></table>
 <div class="callout" style="margin-top:12px">Pure logic under unit test: <code>Bill</code>, <code>BillMath</code>, <code>FilterMatch</code>, <code>Milestones</code>, <code>FreeDelivery</code>, <code>Ordering</code>, <code>Pixels</code>, expert hours. A locator rule fails the unit suite if a test or flow holds a locator.</div>`;
 
-// Runs
-const RC={'Passed':'--ok','Known bug':'--bug','Skipped':'--skip','Failed':'--fail'};
-$('#runCards').innerHTML=D.runs.map(([n,w,s,res,note])=>{const t=Object.values(res).reduce((a,b)=>a+b,0);
- return `<div class="card"><h3>${esc(n)} <span class="muted" style="font-weight:400">· ${esc(w)}</span></h3><div class="muted" style="font-size:13px;margin:-6px 0 10px">${esc(s)}</div>
- <div class="bar" style="height:22px">${Object.entries(res).map(([k,v])=>`<span title="${k}: ${v}" style="width:${v/t*100}%;background:${css(RC[k])}"></span>`).join('')}</div>
- <div class="legend">${Object.entries(res).map(([k,v])=>`<span><span class="sw" style="background:${css(RC[k])}"></span>${k} <b style="color:${css('--ink')}">${v}</b></span>`).join('')}</div>
- <div class="muted" style="font-size:12.5px;margin-top:8px">${esc(note)}</div></div>`}).join('');
+
+// Runs from the logs
+const OC={Passed:'--ok','Known bug':'--bug',Skipped:'--skip',Failed:'--fail'};
+const RL=D.runsLog, rmax=Math.max(1,...RL.map(r=>Object.values(r.counts).reduce((a,b)=>a+b,0)));
+$('#trend').innerHTML=RL.length?`<div style="display:flex;align-items:flex-end;gap:6px;height:200px;border-bottom:1px solid var(--line);padding-top:8px">${RL.map(r=>{const tot=Object.values(r.counts).reduce((a,b)=>a+b,0);
+  return `<div style="flex:1;display:flex;flex-direction:column-reverse;height:${Math.max(4,tot/rmax*100)}%;min-width:14px" title="${esc(r.suite)} ${r.start}: ${tot} tests">${Object.entries(r.counts).map(([k,v])=>v?`<div style="height:${v/tot*100}%;background:${css(OC[k])}"></div>`:'').join('')}</div>`}).join('')}</div>
+  <div style="display:flex;gap:6px;margin-top:4px">${RL.map(r=>`<div style="flex:1;min-width:14px;font-size:10px;color:${css('--muted')};text-align:center;overflow:hidden;white-space:nowrap">${r.start.slice(5,10)}<br>${esc(r.suite.slice(0,5))}</div>`).join('')}</div>
+  <div class="legend">${Object.keys(OC).map(k=>`<span><span class="sw" style="background:${css(OC[k])}"></span>${k}</span>`).join('')}<span>Bar height = tests in the run</span></div>`:'<p class="muted">No kept runs.</p>';
+$('#runTable').innerHTML='<tr><th>Started</th><th>Suite</th><th>Tests</th><th>Passed</th><th>Known bug</th><th>Skipped</th><th>Failed</th><th>Retried</th><th>Minutes</th></tr>'+RL.slice().reverse().map(r=>{const c=r.counts;return `<tr><td>${r.start}</td><td>${esc(r.suite)}</td><td>${Object.values(c).reduce((a,b)=>a+b,0)}</td><td>${c.Passed}</td><td>${c['Known bug']}</td><td>${c.Skipped}</td><td>${c.Failed?'<b style="color:'+css('--fail')+'">'+c.Failed+'</b>':0}</td><td>${r.retried}</td><td>${r.minutes}</td></tr>`}).join('');
+
+// Latest results
+const OUT={PASS:['Passed','--ok'],KNOWN_BUG:['Known bug','--bug'],SKIP:['Skipped','--skip'],FAIL:['Failed','--fail'],NONE:['No kept run','--na']};
+const oc=t=>t.last?t.last.outcome:'NONE';
+const rc=cnt(tests,oc);
+$('#resKpis').innerHTML=Object.entries(OUT).map(([k,[l,c]])=>`<div class="card kpi"><div class="v" style="color:${k==='NONE'?css('--muted'):css(c)}">${rc[k]||0}</div><div class="l">${l}</div>${k==='FAIL'&&rc.FAIL?'<div class="d">'+tests.filter(t=>oc(t)==='FAIL'&&t.rechecked).length+' of them fixed and passed later (log not kept)</div>':''}</div>`).join('');
+opt($('#rOut'),'All results',Object.keys(OUT).map(k=>OUT[k][0]));opt($('#rArea'),'All areas',[...new Set(tests.map(t=>t.area))].sort());
+const fmt=s=>s==null?'—':s>=60?Math.floor(s/60)+'m '+String(Math.round(s%60)).padStart(2,'0')+'s':Math.round(s)+'s';
+function drawRes(){const o=$('#rOut').value,a=$('#rArea').value,q=$('#rText').value.toLowerCase();
+ const f=tests.filter(t=>(!o||OUT[oc(t)][0]===o)&&(!a||t.area===a)&&(!q||(t.cls+t.name+t.desc).toLowerCase().includes(q)));
+ $('#rCount').textContent=f.length+' of '+tests.length;
+ $('#resTable').innerHTML='<tr><th>Test</th><th>Checks</th><th>Suite</th><th>Last result</th><th>When</th><th>Avg time</th><th>Retries</th><th>Bugs</th></tr>'+f.map(t=>{const L=t.last,[l,c]=OUT[oc(t)];
+ return `<tr><td><code>${esc(t.cls)}.${esc(t.name)}</code></td><td style="font-size:12px">${esc(t.desc)}</td><td>${t.groups.join(', ')}</td><td><span class="tag" style="background:color-mix(in srgb,${css(c)} 30%,transparent)">${l}</span>${L&&L.cases>1?' <span class="muted" style="font-size:11px">'+L.cases+' inputs</span>':''}${L&&L.why&&L.outcome!=='PASS'?'<div class="muted" style="font-size:11.5px">'+esc(L.why)+'</div>':''}${t.rechecked?'<div style="font-size:11.5px;color:'+css('--ok')+'">Fixed; passed on '+t.rechecked+' (log not kept)</div>':''}</td><td style="font-size:12px;white-space:nowrap">${L?L.date.slice(0,16):'—'}</td><td>${fmt(t.secs)}</td><td>${t.retry&&t.retry.retried?t.retry.retried+' / '+t.retry.cases:'—'}</td><td>${t.bugs.map(n=>'#'+n).join(' ')}</td></tr>`}).join('');}
+['#rOut','#rArea','#rText'].forEach(s=>$(s).addEventListener('input',drawRes));drawRes();
+
+// Flaky and slow
+const fl2=tests.filter(t=>t.retry&&t.retry.retried).sort((a,b)=>b.retry.retried/b.retry.cases-a.retry.retried/a.retry.cases||b.retry.retried-a.retry.retried);
+$('#flakyTable').innerHTML=fl2.length?'<table><tr><th>Test</th><th>Retried</th><th>Then passed</th></tr>'+fl2.map(t=>`<tr><td><code>${esc(t.cls)}.${esc(t.name)}</code></td><td>${t.retry.retried} of ${t.retry.cases} runs</td><td>${t.retry.passedOnRetry}</td></tr>`).join('')+'</table><p class="muted" style="font-size:12px;margin:8px 0 0">"Then passed" = the retry passed: the first failure was flakiness, not a real bug.</p>':'<p class="muted">No retries in the kept runs.</p>';
+const timed=tests.filter(t=>t.secs!=null).sort((a,b)=>b.secs-a.secs), smax=timed.length?timed[0].secs:1;
+$('#slow').innerHTML=timed.slice(0,15).map(t=>`<div class="bar-row" style="grid-template-columns:220px 1fr 64px"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(t.cls)}.${esc(t.name)}">${esc(t.name)}</div><div class="bar"><span style="width:${t.secs/smax*100}%;background:${css('--bnd')}"></span></div><div class="num">${fmt(t.secs)}</div></div>`).join('');
+const regRuns=RL.filter(r=>r.suite==='Regression'&&Object.values(r.counts).reduce((a,b)=>a+b,0)>=30);
+const wall=regRuns.reduce((s,r)=>s+r.minutes*60,0), ran=regRuns.reduce((s,r)=>s+Object.values(r.counts).reduce((a,b)=>a+b,0),0);
+$('#estimate').innerHTML=ran?`<b>Full regression estimate: about ${Math.round(D.regressionRuns*wall/ran/360)/10} hours</b> for ${D.regressionRuns} tests, at the ${fmt(wall/ran)} per test (app restart and waits included) that the last full regression took (${regRuns.map(r=>r.start.slice(0,10)+': '+Object.values(r.counts).reduce((a,b)=>a+b,0)+' tests in '+r.minutes+' min').join('; ')}). Retries would add more.`:'No full regression in the kept logs to estimate from.';
+// Skips
+const sr=tests.filter(t=>oc(t)==='SKIP'), ss=tests.filter(t=>!t.last&&t.canSkip);
+$('#skipRun').innerHTML=sr.length?'<table><tr><th>Test</th><th>Reason logged</th></tr>'+sr.map(t=>`<tr><td><code>${esc(t.cls)}.${esc(t.name)}</code></td><td style="font-size:12px">${esc(t.last.why)}</td></tr>`).join('')+'</table>':'<p class="muted">None.</p>';
+$('#skipSrc').innerHTML=ss.length?'<table><tr><th>Test</th><th>Skips when</th></tr>'+ss.map(t=>`<tr><td><code>${esc(t.cls)}.${esc(t.name)}</code></td><td style="font-size:12px">${esc(t.canSkip)}</td></tr>`).join('')+'</table>':'<p class="muted">None.</p>';
 
 // Logic
 $('#logicCards').innerHTML=D.logic.map(([n,id,t])=>{const rs=rows.filter(r=>id.split(/[ ,/.]+/).some(p=>p&&r.flow.startsWith(p.replace(/\d.*$/,''))));
@@ -302,11 +357,11 @@ $('#logicCards').innerHTML=D.logic.map(([n,id,t])=>{const rs=rows.filter(r=>id.s
 // Bugs
 const dev=D.bugs.filter(b=>b.n>=10).length;
 $('#bugKpis').innerHTML=[[D.bugs.length,'Bugs and risks logged'],[dev,'Seen on the device (#10–#17)'],[D.bugs.length-dev,'Found in source review (#1–#9)'],[3,'Found during this audit (#15–#17)']].map(k=>`<div class="card kpi"><div class="v">${k[0]}</div><div class="l">${k[1]}</div></div>`).join('');
-$('#bugTable').innerHTML='<tr><th>#</th><th>Bug / risk</th><th>Source</th></tr>'+D.bugs.map(b=>`<tr><td><b>${b.n}</b></td><td>${esc(b.text.replace(/`/g,''))}</td><td>${b.n>=10?'<span class="tag" style="background:color-mix(in srgb,'+css('--bug')+' 22%,transparent)">device</span>':'<span class="tag" style="background:var(--soft)">source</span>'}</td></tr>`).join('');
+$('#bugTable').innerHTML='<tr><th>#</th><th>Bug / risk</th><th>Test that reports it</th><th>Source</th></tr>'+D.bugs.map(b=>`<tr><td><b>${b.n}</b></td><td>${esc(b.text.replace(/`/g,''))}</td><td>${b.tests.length?b.tests.map(x=>'<code>'+esc(x)+'</code>').join('<br>'):'<span class="muted">none (not checked by a test)</span>'}</td><td>${b.n>=10?'<span class="tag" style="background:color-mix(in srgb,'+css('--bug')+' 22%,transparent)">device</span>':'<span class="tag" style="background:var(--soft)">source</span>'}</td></tr>`).join('');
 $('#blocked').innerHTML='<tr><th>Flow</th><th>Needs</th></tr>'+D.blocked.map(([a,b])=>`<tr><td><b>${a}</b></td><td>${esc(b)}</td></tr>`).join('');
 
 // Case matrix
-const opt=(el,label,vals)=>{el.innerHTML=`<option value="">${label}</option>`+vals.map(v=>`<option>${esc(v)}</option>`).join('')};
+
 opt($('#fArea'),'All areas',areas);opt($('#fType'),'All types',TYPES);opt($('#fStatus'),'All statuses',['covered','open','na']);
 function drawCases(){const a=$('#fArea').value,t=$('#fType').value,s=$('#fStatus').value,q=$('#fText').value.toLowerCase();
  const f=rows.filter(r=>(!a||r.area===a)&&(!t||r.type===t)&&(!s||r.status===s)&&(!q||(r.case+r.flow+r.tests.join()).toLowerCase().includes(q)));
