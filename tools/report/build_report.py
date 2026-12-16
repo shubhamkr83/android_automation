@@ -10,13 +10,12 @@ import datetime,glob,json,os,re
 REGRESSION_RUNS=148  # mvn test -Dsuite=regression -Dtestng.mode.dryrun=true
 UNIT_TESTS=131       # mvn -q test -Dsuite=unit
 DEVICE='Samsung Galaxy A20 (SM-A205F), Android 11'
-# Failures fixed and re-run on the phone in runs whose logs were not kept (worktree runs). Shown beside the stale result.
+# Tests re-run on the phone in runs without kept results (-Dtest= or worktree runs). Shown beside the stale result.
 RECHECKED={
-    'MilestoneTest.milestoneCouponsApplyAndRemoveWithCartValue':'2026-12-15',
-    'MilestoneTest.viewParcelAmountMatchesCartOnAllPages':'2026-12-15',
-    'MilestoneTest.milestoneDetailsShownBesideViewParcel':'2026-12-15',
-    'SearchTest.bucketChipFiltersResults':'2026-12-15',
-    'SettingsTest.staticPagesOpen':'2026-12-15',
+    'LoginTest.languageDefaultsToHindiAndLastTapWins':'2026-12-16',
+    'LoginTest.shortPhoneNumberKeepsSendDisabled':'2026-12-16',
+    'FilterTest.combinedFiltersNarrowAndClearRestores':'2026-12-16',
+    'FilterTest.filterNarrowsListingToMatches':'2026-12-16',
 }
 
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).replace('\\','/')

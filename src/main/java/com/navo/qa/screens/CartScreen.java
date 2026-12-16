@@ -624,11 +624,11 @@ public class CartScreen extends BaseScreen {
 	}
 
 	/**
-	 * Raises the quantity of the first item row on the cart's first screen that can take more sets to the most the
-	 * sheet offers (its last chip, after dragging the strip to its end). Returns false (changing nothing) when no row on
-	 * that screen can be raised.
+	 * Raises the quantity of the first item row on the cart's first screen that can take more sets to the next option
+	 * its sheet offers (one chip right of the selected one), so the cart value grows in small steps. Returns false
+	 * (changing nothing) when no row on that screen can be raised.
 	 */
-	public boolean raiseAQuantityToMax() {
+	public boolean raiseAQuantityOneOption() {
 		toListTop();
 		visible(ITEM);
 		int rows = all(ITEM).size();
@@ -640,16 +640,21 @@ public class CartScreen extends BaseScreen {
 			buttons.get(0).click();
 			visible(QTY_OPTIONS);
 			List<QuantityOption> options = readQuantityOptions();
-			QuantityOption max = options.get(options.size() - 1);
-			if (!max.checked()) {
-				qtyChip(max.sets()).orElseThrow().click(); // the strip is at its end: the last chip is on screen
+			int current = options.stream().filter(QuantityOption::checked).mapToInt(QuantityOption::sets).findFirst()
+					.orElse(0);
+			Optional<QuantityOption> next = options.stream().filter(o -> o.sets() > current).findFirst();
+			tap(QTY_CLOSE); // reading dragged the strip to its end: reopen so the next chip can be reached from the start
+			waitGone(QTY_OPTIONS);
+			if (next.isPresent()) {
+				all(ITEM).get(i).findElements(ITEM_QTY_BUTTON).get(0).click();
+				visible(QTY_OPTIONS);
+				qtyChip(next.get().sets()).orElseThrow(() -> new IllegalStateException(
+						"Quantity chip " + next.get().sets() + " not found in " + options)).click();
 				tap(QTY_APPLY);
 				waitGone(QTY_OPTIONS);
-				log.info("Raised a cart item to " + max.sets() + " sets");
+				log.info("Raised a cart item from " + current + " to " + next.get().sets() + " sets");
 				return true;
 			}
-			tap(QTY_CLOSE);
-			waitGone(QTY_OPTIONS);
 		}
 		return false;
 	}

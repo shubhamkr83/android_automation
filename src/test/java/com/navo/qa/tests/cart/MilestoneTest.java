@@ -47,7 +47,7 @@ public class MilestoneTest extends BaseTest {
 
 	/** Build-up stops at the ₹600 tier (₹50,000): reachable within {@link #MAX_BUILD_STEPS} add / quantity steps. */
 	private static final BigDecimal BUILD_TARGET = BigDecimal.valueOf(50_000);
-	private static final int MAX_BUILD_STEPS = 12;
+	private static final int MAX_BUILD_STEPS = 20;
 	/** Coupon tiers the build-up must have seen applied for the test to count. */
 	private static final List<Integer> REQUIRED_COUPONS = List.of(250, 400);
 	private static final String SEARCH_QUERY = "saree";
@@ -65,7 +65,7 @@ public class MilestoneTest extends BaseTest {
 		BigDecimal value = checkStep(cart, cart.billWithSettledCoupon(), applied, "after adding the first product",
 				deliveryChecks);
 		for (int step = 2; step <= MAX_BUILD_STEPS && value.compareTo(BUILD_TARGET) < 0; step++) {
-			if (step % 2 == 0 && cart.raiseAQuantityToMax()) {
+			if (step % 2 == 0 && cart.raiseAQuantityOneOption()) {
 				value = checkStep(cart, cart.billAfterChange(value), applied, "step " + step + ": quantity raised",
 						deliveryChecks);
 			} else {

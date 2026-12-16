@@ -2,7 +2,7 @@
 
 Project memory and index for Claude. Loaded every session, so keep it **accurate and short**: facts that are hard to
 re-derive go here; details that live in a file get a pointer, not a copy.
-Last updated: **2026-12-15** (see [Status log](#status-log) at the bottom).
+Last updated: **2026-12-16** (see [Status log](#status-log) at the bottom).
 
 ## What this is
 
@@ -121,7 +121,8 @@ rating "Not Now", campaign popup dismiss), `CartInterruptions` (ad video, pre-en
   `test.cart.max.items` (3), `retry.max` (1),
   `recording.enabled` (true), `recording.max.seconds` (600; without ffmpeg on the PATH a test longer than 180 s keeps
   only its last 180 s chunk), `appium.read.timeout.seconds` (300), `appium.server.start.timeout.seconds` (90).
-- **Long device runs: keep the laptop lid open and the charger in.** Closing the lid puts Windows in Modern Standby
+- **Long device runs: keep the laptop lid open, the charger in and the Claude app running** (a background run dies with
+  the session). Closing the lid puts Windows in Modern Standby
   mid-run and looks like a lost phone (two runs froze on 2026-12-14/15; check System log event 506 "Reason: Lid").
 - Use an **india-zone** test account (other zones hide Collection/TV tabs and Home search).
 - Cart tests add items to the account's real cart and need a saved delivery address; CartTest/CartMathTest first
@@ -172,10 +173,10 @@ The Jenkins MCP connector returns 401 Unauthorized (2026-12-14): jobs can't be i
 - Case audit (docs/test-cases.md): P1, P2 and P3 automated (P3 phone-checked 2026-12-15) except: TV category toggle and
   TV-04 watched-video order (product decisions), offline/error-retry (device control), 0-result filter (fixture),
   ₹50k tier, 700 ms chat window. Regression selects 148 tests, unit 131.
-- Last runs: full regression 2026-12-14 16:20 on 4963d24, 78 tests in 1 h 43 m: 55 passed, 7 KNOWN_BUG, 11 skipped,
-  5 failed; all 5 failures fixed and re-checked one by one (tvDeliveryHint bill row, pill text, FAQ page wait, bucket
-  chip). New P1/P2/P3 tests device-checked 2026-12-14/15 in batches. **No full regression since they were added.**
-  Smoke 16/16 on 2026-12-14 13:38 (1f29aed).
+- Last runs: full regression 2026-12-15 22:25 on d5b1088, 148 tests in 2 h 41 m: 119 passed, 9 KNOWN_BUG, 15 skipped,
+  5 failed + 1 setup failure. Re-checked 2026-12-16: filter ×4 (staging timed out ~23:47–00:12) and login setup pass;
+  milestone build-up fixed (raised quantity to max, skipping tiers) and passes. Its removal step once timed out
+  ("Cart item not removed", no evidence: `-Dtest=` run) — watch it. Smoke 16/16 on 2026-12-14 13:38 (1f29aed).
 - Known **app bugs** (reported KNOWN_BUG, not FAILED): #10 language switch after English cold start (PROF-02);
   #11/#12 View Parcel & milestone pill use discounted total (CART-13/14); #13 price sort by MRP (LIST-01 price);
   #14 price filter by MRP (LIST-02 price); #15 `/order-details` link without an id crashes the app (ENG-03); #16 cart link arriving during app start never loads
@@ -226,6 +227,8 @@ contradictions; keep the file under ~200 lines.
 
 ## Status log
 
+- 2026-12-16 — First full regression with P1–P3 (148 tests, 2 h 41 m); milestone build-up raises one quantity
+  option per step (max 20 steps); report: RECHECKED list for re-runs without kept results.
 - 2026-12-15 — HTML report `docs/automation-report.html` + generator `tools/report/`; SELL-01..03 marked Implemented
   (they always skip), so 54 of 79 flows count as automated.
 - 2026-12-15 — P3 cases: 25 new tests phone-checked; app bugs #16 (cart link during start) and #17 (double Back) found.

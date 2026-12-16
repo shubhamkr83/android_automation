@@ -949,7 +949,7 @@ Thresholds come from the Offers sheet's "Shop for ₹X more" lines; only the cod
 
 Steps:
 1. Empty the cart (item row cross, no confirmation)
-2. Build up, at most 12 steps, until the Total Price reaches ₹50,000: on even steps raise the first raisable item row on the list's first screen to its highest quantity (`mbQty` → last radio in `chipgroupQty` → `mbApply`), otherwise relaunch, add an addable product from its page and open the cart from the page's pill
+2. Build up, at most 20 steps, until the Total Price reaches ₹50,000: on even steps raise the first raisable item row on the list's first screen to its next quantity option (`mbQty` → the radio after the checked one in `chipgroupQty` → `mbApply`; jumping to the highest option skipped the ₹250/₹400 tiers on 2026-12-15), otherwise relaunch, add an addable product from its page and open the cart from the page's pill
 3. After each step read the bill (`tvDiscountedAmount` "CODE Coupon Applied", `tvDiscountedAmountText` "- ₹N")
 4. Remove the first item row until the Total Price is below ₹15,000 (or the cart is empty), reading the bill after each removal
 
