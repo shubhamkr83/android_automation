@@ -516,17 +516,79 @@ public class CartScreen extends BaseScreen {
 	private List<ItemRow> itemsOnScreen() {
 		List<ItemRow> rows = new ArrayList<>();
 		for (WebElement row : all(ITEM)) {
-			List<String> fields = new ArrayList<>();
-			for (By field : List.of(ITEM_NAME, ITEM_PRICE, ITEM_PIECES, ITEM_QTY, ITEM_LINE_AMOUNT)) {
-				row.findElements(field).stream().findFirst().map(WebElement::getText).ifPresent(fields::add);
-			}
-			if (fields.size() == 5) {
-				rows.add(new ItemRow(fields.get(0).trim(), BillMath.signedAmount(fields.get(1)),
-						parseInt(fields.get(2), "pieces per set"), parseInt(fields.get(3), "quantity"),
-						BillMath.signedAmount(fields.get(4))));
-			}
+			readRow(row).ifPresent(rows::add);
 		}
 		return rows;
+	}
+
+	/** The row's five fields; empty when it is cut by the screen edge. */
+	private static Optional<ItemRow> readRow(WebElement row) {
+		List<String> fields = new ArrayList<>();
+		for (By field : List.of(ITEM_NAME, ITEM_PRICE, ITEM_PIECES, ITEM_QTY, ITEM_LINE_AMOUNT)) {
+			row.findElements(field).stream().findFirst().map(WebElement::getText).ifPresent(fields::add);
+		}
+		if (fields.size() != 5) {
+			return Optional.empty();
+		}
+		// parseRupees: the special-price line reads "₹99/pc", every other line "₹130".
+		BigDecimal price = parseRupees(fields.get(1))
+				.orElseThrow(() -> new IllegalStateException("No price in the cart row " + fields));
+		return Optional.of(new ItemRow(fields.get(0).trim(), price,
+				parseInt(fields.get(2), "pieces per set"), parseInt(fields.get(3), "quantity"),
+				BillMath.signedAmount(fields.get(4))));
+	}
+
+	// ---- Special Price Store line (STORE-04, STORE-05) ----
+
+	/** Blue "₹99 Store" badge on the image of the one special-price line ({@code CartItemViewHolder}). */
+	private static final By DEAL_BADGE = id("tvDealBadge");
+
+	/** The special-price line: its row (price per piece = the deal price) and its badge text. */
+	public record DealLine(ItemRow item, String badge) {
+	}
+
+	/** Every special-price line, read while scrolling the whole list; the app allows at most one. */
+	public List<DealLine> dealLines() {
+		toListTop();
+		List<ItemRow> seen = new ArrayList<>();
+		List<DealLine> deals = new ArrayList<>();
+		for (int page = 0; page < MAX_ITEM_PAGES; page++) {
+			int before = seen.size();
+			rowsWithBadges().forEach((item, badge) -> {
+				if (!seen.contains(item)) {
+					seen.add(item);
+					badge.ifPresent(text -> deals.add(new DealLine(item, text)));
+				}
+			});
+			if (page > 0 && seen.size() == before) {
+				return deals;
+			}
+			dragListForward(LIST, 0.5);
+		}
+		throw new IllegalStateException("Cart list still adding rows after " + MAX_ITEM_PAGES + " screens: " + seen);
+	}
+
+	/** Complete rows on screen with their deal badge; read again when the cart redraws meanwhile (it does on opening). */
+	private Map<ItemRow, Optional<String>> rowsWithBadges() {
+		return waitFor().withMessage("Cart rows kept redrawing").until(d -> {
+			Map<ItemRow, Optional<String>> rows = new LinkedHashMap<>();
+			for (WebElement row : all(ITEM)) {
+				Optional<String> badge = row.findElements(DEAL_BADGE).stream().findFirst().map(b -> b.getText().trim());
+				readRow(row).ifPresent(item -> rows.put(item, badge));
+			}
+			return rows;
+		});
+	}
+
+	/** Removes the first line on the cart's first screen that is not the special-price one, and waits for it to go. */
+	public CartScreen removeFirstRegularItem() {
+		toListTop();
+		WebElement cross = all(ITEM).stream().filter(row -> row.findElements(DEAL_BADGE).isEmpty())
+				.flatMap(row -> row.findElements(id("ibCross")).stream()).findFirst()
+				.orElseThrow(() -> new IllegalStateException("No regular line on the cart's first screen"));
+		cross.click();
+		waitFor().withMessage("Cart item not removed").until(ExpectedConditions.stalenessOf(cross));
+		return this;
 	}
 
 	/**
@@ -818,6 +880,9 @@ public class CartScreen extends BaseScreen {
 	 */
 	private void dragForwardUntilPresent(By target) {
 		for (int i = 0; i < MAX_ITEM_PAGES && !isPresent(target); i++) {
+			if (isPresent(SystemDialogs.RATING_NOT_NOW)) {
+				new SystemDialogs().dismissRatingIfShown(Duration.ofSeconds(1)); // it hides the whole list
+			}
 			dragListForward(LIST, 0.5);
 		}
 		if (!isPresent(target)) {

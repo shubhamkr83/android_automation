@@ -129,6 +129,19 @@ pull-to-refresh on Home (commented out in the app), chat message length (no `max
 | CART-14 | positive | Milestone pill and tiers (KNOWN BUG #12) | ✅ `MilestoneTest.milestoneDetailsShownBesideViewParcel` | | | |
 | CART-14 | boundary | Empty cart: pill/Offers chip state | ✅ `CartTest.emptyCartShowsEmptyState` (extended: milestone pill and Offers chip hidden on an empty cart) | yes | P3 | homepage/presentation/view/HomePageFragmentObservers.kt:173-174 (`CartBarController.kt:107-109` only names an analytics event) |
 
+## Special Price Store (4.1.6)
+
+| Flow | Type | Case | Status | Auto | Pri | App ref |
+|---|---|---|---|---|---|---|
+| STORE-01 | positive | Every tab's cards at the tab's price; store page prices and "% Off" | ✅ `SpecialStoreTest.tabsAndStorePageShowDealPrices` | yes | P2 | specialstore/SpecialStorePricing.kt |
+| STORE-02 | positive | Card → product page, same name and price | ✅ `SpecialStoreTest.cardOpensProductAtDealPrice` | yes | P2 | SpecialProductFragment.kt |
+| STORE-03 | negative | Add while locked, empty cart and one product: figures right, nothing added | ✅ `SpecialStoreTest.lockedBelowThreshold` | yes | P2 | SpecialStoreActions.kt |
+| STORE-04 | positive | Add, Keep, Replace, remove; cart charges the deal price | ✅ `SpecialStoreTest.pickKeepReplaceAndRemoveDeal` | yes | P1 | SpecialStoreActions.kt |
+| STORE-05 | boundary | Last regular item removed → deal leaves the cart | ✅ `SpecialStoreTest.dealLeavesCartBelowThreshold` | yes | P2 | SpecialStoreCartNotices.kt |
+| STORE-04 | positive | Add / remove from the store page, the deal product page and the cart's own store row | ⬜ | yes | P2 | SpecialStoreFragment.kt; PaymentAdapter.kt |
+| STORE-04 | negative | Product already in the cart at the normal price cannot be a deal | ⬜ | yes | P2 | SpecialStoreCartState.kt (IN_CART_REGULAR) |
+| STORE-05 | boundary | Cart drops below the threshold but keeps regular items | ⬜ | yes | P2 | SpecialStoreCartNotices.kt |
+
 ## Orders & wallet
 
 | Flow | Type | Case | Status | Auto | Pri | App ref |
@@ -196,7 +209,7 @@ pull-to-refresh on Home (commented out in the app), chat message length (no `max
 ## Progress (2026-12-15)
 
 - **P1: 10 of 10 automated and checked on a phone.** P2 and P3 cases are automated and phone-checked too (skips noted per row).
-  Regression now selects 148 tests (was 123); the unit suite has 131 (was 126).
+  Regression selected 148 tests (was 123) and the unit suite 131 (was 126); with the store tests (2026-12-31) 153 and 134.
 - **P3 done except:** HOME-01 offline and TV-03 retry from the error state (device control), LIST-02 0-result filter
   (fixture), CART-12 ₹600 tier (not deterministic), CHAT-02 700 ms window (timing), TV-04 "newly watched first"
   (product decision, below). SRCH-03 "More/Less" is not applicable (the app adds no More chip; no test).

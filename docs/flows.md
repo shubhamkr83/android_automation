@@ -71,6 +71,11 @@ Source: app repo `D:\Navo\workspace\android`, branch `po_journey` @ `476a5970` (
 | CART-12 | Milestone coupons apply and drop with cart value | P1 | regression | Automated (`MilestoneTest.milestoneCouponsApplyAndRemoveWithCartValue`; tiers none/₹250/₹400/₹600 verified up and down) |
 | CART-13 | View Parcel amount matches the cart on every page | P1 | regression | Automated (`MilestoneTest.viewParcelAmountMatchesCartOnAllPages`); FAILING on app bug #11 (discounted cart) |
 | CART-14 | Milestone pill and Offers sheet beside View Parcel | P1 | regression | Automated (`MilestoneTest.milestoneDetailsShownBesideViewParcel`); FAILING on app bug #12 (discounted cart) |
+| STORE-01 | Special Price Store: Home row price tabs and store page | P2 | regression | Automated (`SpecialStoreTest.tabsAndStorePageShowDealPrices`); phone-checked 2026-12-31 |
+| STORE-02 | Special Price Store: deal product page at the deal price | P2 | regression | Automated (`SpecialStoreTest.cardOpensProductAtDealPrice`); phone-checked 2026-12-31 |
+| STORE-03 | Special Price Store: locked below the threshold | P2 | regression | Automated (`SpecialStoreTest.lockedBelowThreshold`); phone-checked 2026-12-31 |
+| STORE-04 | Special Price Store: add, keep, replace and remove a deal | P1 | regression | Automated (`SpecialStoreTest.pickKeepReplaceAndRemoveDeal`); phone-checked 2026-12-31 |
+| STORE-05 | Special Price Store: deal leaves the cart with the regular items | P2 | regression | Automated (`SpecialStoreTest.dealLeavesCartBelowThreshold`); phone-checked 2026-12-31 |
 | ORD-01 | Orders list / empty state | P1 | smoke | Automated (`OrdersTest.ordersShowRowsOrEmptyState`) |
 | ORD-02 | Order detail | P1 | regression | Automated (`OrdersTest.orderDetailShowsStatus`); status section checked against the first row and the summary line (strengthened 2026-12-14, not yet run on a device) |
 | ORD-03 | Exchange request up to Submit | P2 | regression | Needs fixture |
@@ -996,6 +1001,41 @@ Must check:
 
 Do NOT do: tap anything in the Offers sheet. Never tap Pay; never save an address.
 Source: `CartBarController`, `CouponOfferBottomSheetFragment`
+
+### Special Price Store (app 4.1.6)
+
+One product at a special price once the cart's regular Total Price reaches the threshold (Remote Config
+`special_store_threshold`, default ₹10,000). Debug builds always have it on; the Home row shows only when the backend
+sends a `special_store` slot with deals. Row title, tab labels and tags are Remote Config text, so tests never assert
+the wording. The store page's scrolling strip never goes idle: `uiautomator dump` fails there, Appium reads it.
+
+## Flow: STORE-01 Home row price tabs and store page
+Suite: regression · Priority: P2 · Status: Automated (`SpecialStoreTest.tabsAndStorePageShowDealPrices`)
+Start from: Home. Steps: scroll to the row (`rvSectionCards`) → tap each tab (`flPriceTab`) → "See all" (`tvSectionSeeAll`) → `rvStore` → back
+Must check: every card's price and tag = the tab's price, below the struck price; same title on the page; "% Off" = saving rounded half-up
+
+## Flow: STORE-02 Deal product page
+Suite: regression · Priority: P2 · Status: Automated (`SpecialStoreTest.cardOpensProductAtDealPrice`)
+Steps: store page → tap a card image → `SpecialProductFragment` (`rvProduct`) → back
+Must check: name and price per piece match the card; Add (`mbApply`) shows
+
+## Flow: STORE-03 Locked below the threshold
+Suite: regression · Priority: P2 · Status: Automated (`SpecialStoreTest.lockedBelowThreshold`)
+Steps: empty the cart → Add on a card → locked sheet (`tvSheetTitle`, `tvCartAmount`, `tvThreshold`) → "Continue shopping"; repeat with one product in the cart
+Must check: sheet's cart value = cart Total Price; amount to go = threshold − cart value; no deal line in the cart
+
+## Flow: STORE-04 Add, keep, replace and remove a deal
+Suite: regression · Priority: P1 · Status: Automated (`SpecialStoreTest.pickKeepReplaceAndRemoveDeal`)
+Start from: emptied cart, one product raised to the threshold
+Steps: Add a deal ("Added") → Add another → "only 1 item" sheet → Keep → Add again → Replace → cart → Home → tap "Added" to remove
+Must check: Keep leaves the first pick, Replace swaps it; the cart holds one deal line (`tvDealBadge`), one set, charged the deal price; none after removal
+Do NOT do: tap Place Order or Pay
+
+## Flow: STORE-05 Deal leaves the cart with the regular items
+Suite: regression · Priority: P2 · Status: Automated (`SpecialStoreTest.dealLeavesCartBelowThreshold`)
+Steps: as STORE-04 up to the first deal → cart → remove the only regular line
+Must check: the backend takes the deal out too: empty state, no cart bar on Home
+Source: `specialstore/` (`SpecialStoreActions`, `SpecialStoreCartState`), `CartItemViewHolder.kt`
 
 ### Orders
 

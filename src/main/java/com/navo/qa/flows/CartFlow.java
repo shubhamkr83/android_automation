@@ -1,9 +1,11 @@
 package com.navo.qa.flows;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.OptionalInt;
 
 import com.navo.qa.core.AppControl;
+import com.navo.qa.core.Bill;
 import com.navo.qa.screens.CartScreen;
 import com.navo.qa.screens.HomeScreen;
 import com.navo.qa.screens.ProductScreen;
@@ -159,6 +161,34 @@ public final class CartFlow {
 				throw new IllegalStateException("Product page cart pill did not reach " + expected + " items after Add");
 			}
 			cart = product.openCart();
+		}
+		return cart;
+	}
+
+	private static final int MAX_RAISES = 15;
+
+	/** Empties the test account's cart (nothing to do when Home shows no cart bar). */
+	public static void emptyCart() {
+		HomeScreen home = LoginFlow.ensureLoggedIn().waitLoaded().waitFeedLoaded();
+		if (home.hasCartPill(Duration.ofSeconds(10)) && !home.openCart().removeAllItems().hasEmptyState()) {
+			throw new IllegalStateException("Cart not empty after removing its items");
+		}
+		AppControl.restart();
+	}
+
+	/**
+	 * Returns the open cart holding one product, its quantity raised until the bill's Total Price reaches {@code value}.
+	 * Call with an empty cart. Fails when the product's highest quantity stays below {@code value}.
+	 */
+	public static CartScreen oneItemCartWorth(BigDecimal value) {
+		CartScreen cart = homeWithCartItem().openCart();
+		BigDecimal total = cart.bill().required(Bill.Role.ITEMS_TOTAL);
+		for (int raised = 0; total.compareTo(value) < 0; raised++) {
+			if (raised == MAX_RAISES || !cart.raiseAQuantityOneOption()) {
+				throw new IllegalStateException("Cart stops at " + total + ", below " + value + ", after " + raised
+						+ " quantity raises");
+			}
+			total = cart.billOnceItemsTotalChangedFrom(total).required(Bill.Role.ITEMS_TOTAL);
 		}
 		return cart;
 	}

@@ -4,14 +4,14 @@ End-to-end UI tests for the Navo (formerly Bizup) buyer Android app (debug build
 Appium (UiAutomator2), TestNG and Java 17. They run on a local device/emulator or on BrowserStack App Automate,
 and produce an Extent HTML report with an optional email summary.
 
-> **Status (2026-12-15):** 54 of the 79 catalogued flows are automated (smoke: 16 tests, green on a phone in
-> ~10 min; regression selects 148 tests (was 78); unit: 131 framework self-tests). Known app bugs #10–#17 are reported as **KNOWN BUG** (a skip), not as
+> **Status (2026-12-31):** 59 of the 84 catalogued flows are automated (smoke: 16 tests, green on a phone in
+> ~10 min; regression selects 153 tests; unit: 134 framework self-tests). Known app bugs #10–#17 are reported as **KNOWN BUG** (a skip), not as
 > failures. Flows still waiting on test data (coupon key, second account, banners, orders) skip with the reason.
 > Branch `new_version` targets app 4.1.x; the old 2.16.x/3.0.x tests remain on `main`.
 
 ## Coverage
 
-Full catalogue of app flows (79, with priority, suite, status, last safe step and source references): [docs/flows.md](docs/flows.md).
+Full catalogue of app flows (84, with priority, suite, status, last safe step and source references): [docs/flows.md](docs/flows.md).
 
 | Test | Flow | Suite |
 |---|---|---|
@@ -109,6 +109,11 @@ Full catalogue of app flows (79, with priority, suite, status, last safe step an
 | `MilestoneTest.viewParcelAmountMatchesCartOnAllPages` | CART-13 | regression (KNOWN BUG #11 while View Parcel uses the discounted total) |
 | `MilestoneTest.viewParcelUpdatesAfterCartQuantityChange` | CART-13 | regression (bar vs cart via the KNOWN BUG #11 check) |
 | `MilestoneTest.milestoneDetailsShownBesideViewParcel` | CART-14 | regression (KNOWN BUG #12 while the milestone pill uses the discounted total) |
+| `SpecialStoreTest.tabsAndStorePageShowDealPrices` | STORE-01 | regression |
+| `SpecialStoreTest.cardOpensProductAtDealPrice` | STORE-02 | regression |
+| `SpecialStoreTest.lockedBelowThreshold` | STORE-03 | regression |
+| `SpecialStoreTest.pickKeepReplaceAndRemoveDeal` | STORE-04 | regression |
+| `SpecialStoreTest.dealLeavesCartBelowThreshold` | STORE-05 | regression |
 | `ChatTest.newChatAndCloseDialogs` | CHAT-05 | regression |
 | `ChatTest.newChatCancelKeepsHistory` | CHAT-05 | regression |
 | `ChatTest.closeDialogNoKeepsChat` | CHAT-01/05 (close dialog "No") | regression |

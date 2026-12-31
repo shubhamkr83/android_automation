@@ -2,7 +2,7 @@
 
 Project memory and index for Claude. Loaded every session, so keep it **accurate and short**: facts that are hard to
 re-derive go here; details that live in a file get a pointer, not a copy.
-Last updated: **2026-12-16** (see [Status log](#status-log) at the bottom).
+Last updated: **2026-12-31** (see [Status log](#status-log) at the bottom).
 
 ## What this is
 
@@ -41,10 +41,10 @@ src/main/java/com/navo/qa/
               AppiumServer (auto start/stop, restartIfStopped), SessionHealth (liveness probe)
   core/       BaseScreen (waits/taps/scroll/swipe helpers; waitForAnyUntil for deadline loops),
               AppControl (restart, launch, openDeepLink, clearData), Waits (wait.scale multiplier, deadline())
-              Pure logic with unit tests: Bill, BillMath, FilterMatch, Milestones, Ordering, Pixels
-  screens/    One class per screen — the ONLY place locators live (33 classes)
+              Pure logic with unit tests: Bill, BillMath, DealPricing, FilterMatch, Milestones, Ordering, Pixels
+  screens/    One class per screen — the ONLY place locators live (38 classes)
   flows/      LoginFlow (startFresh, freshLogin, ensureLoggedIn), CartFlow (openAddableProduct, homeWithCartItem,
-              cartWithItems, trimCart)
+              cartWithItems, trimCart, emptyCart, oneItemCartWorth)
   seed/       StagingApi — staging-only test-data seeding (host allow-list refuses prod; key `seed.internal.key`)
   reporting/  TestListener (also logs failed set-up methods), FailureEvidence (page source + logcat into
               reports/screenshots on failure; logcat via `adb logcat -T <test start>`, filtered to the app's processes
@@ -56,7 +56,7 @@ src/test/java/com/navo/qa/
   tests/BaseTest.java       server/driver lifecycle (one session per suite when driver.reuse), restartIfDead + app
                             restart before each method
   tests/<area>/*Test.java   auth, cart(Cart, CartMath, Milestone), chat, collections, deeplink, home,
-                            listing(Sort, Filter), orders, product, profile, refer, search, seller, settings, smoke, tv, wallet
+                            listing(Sort, Filter), orders, product, profile, refer, search, seller, settings, smoke, specialstore, tv, wallet
   unit/                     framework self-tests (BillMath, Config, KnownBug, LocatorRule, RunSummary, Waits, ...)
   fixtures/                 deliberately failing samples run by unit tests via nested TestNG; in no suite XML
 testng/     smoke.xml, regression.xml (both exclude group `quarantine`), unit.xml
@@ -106,6 +106,11 @@ rating "Not Now", campaign popup dismiss), `CartInterruptions` (ad video, pre-en
 - A test that logs out, crashes the app or opens an unrouted link must leave the app usable: finish the login,
   `AppControl.terminate()` after a crash. `AppControl.launch` closes a leftover Chrome Custom Tab (it survives relaunch).
 - `HomeScreen.isLoaded` also requires the cart gone (`CartScreen.CART_ONLY`): the cart's list shares Home's `rvHome` id.
+- Special Price Store: `uiautomator dump` fails on the store page (its text strip never goes idle); Appium reads it. The
+  cart's deal line shows "₹99/pc". The cart redraws right after opening: read rows inside a `waitFor().until`.
+- Check whose account the phone is on before cart tests: `ensureLoggedIn` accepts any logged-in account. On 2026-12-31 it
+  was someone else's; the user agreed to a fresh login. Never write to an account that is not `test.phone`.
+- Open the app by hand with `am start -n com.sot.bizup.debug/com.bizup.deeplink.DeeplinkActivity` (`monkey` opens LeakCanary).
 - Git Bash rewrites `/sdcard/...` in adb arguments: set `MSYS_NO_PATHCONV=1` for adb shell commands with device paths.
 - Waits: pass plain `Duration`s to BaseScreen helpers — `wait.scale` scales them. Loops waiting on a deadline use
   `Waits.deadline(d)` + `waitForAnyUntil(deadline, …)` (never `waitForAny(remaining)`: that would scale twice).
@@ -165,14 +170,14 @@ The Jenkins MCP connector returns 401 Unauthorized (2026-12-14): jobs can't be i
   `git diff HEAD` matches in both. Commits still need approval; when approved, commit both with the same message and
   check the HEAD tree hashes match. Push only when asked; a push request covers both unless the user names one.
 
-## Current status (snapshot 2026-12-15)
+## Current status (snapshot 2026-12-31)
 
-- Catalogue: 79 flows. Automated 54; Implemented-but-skipping/blocked 10 (incl. SELL-01..03: in regression via deep
+- Catalogue: 84 flows. Automated 59 (STORE-01..05 added 2026-12-31); Implemented-but-skipping/blocked 10 (incl. SELL-01..03: in regression via deep
   link, skip until `test.seller.id`, KNOWN BUG #3); Needs fixture 9; Quarantined 1 (COLL-03 needs slug);
   Manual only 2; removed/N.A./covered 3.
 - Case audit (docs/test-cases.md): P1, P2 and P3 automated (P3 phone-checked 2026-12-15) except: TV category toggle and
   TV-04 watched-video order (product decisions), offline/error-retry (device control), 0-result filter (fixture),
-  ₹50k tier, 700 ms chat window. Regression selects 148 tests, unit 131.
+  ₹50k tier, 700 ms chat window. Regression selects 153 tests, unit 134.
 - Last runs: full regression 2026-12-15 22:25 on d5b1088, 148 tests in 2 h 41 m: 119 passed, 9 KNOWN_BUG, 15 skipped,
   5 failed + 1 setup failure. Re-checked 2026-12-16: filter ×4 (staging timed out ~23:47–00:12) and login setup pass;
   milestone build-up fixed (raised quantity to max, skipping tiers) and passes. Its removal step once timed out
@@ -227,6 +232,9 @@ contradictions; keep the file under ~200 lines.
 
 ## Status log
 
+- 2026-12-31 — App 4.1.6 vs catalogue: Special Price Store added, STORE-01..05 written and green on the phone (unit
+  134/134). Unmerged 4.1.7 (`compose/phase0`) moves screens to Compose: 37 of our 226 ids leave the layouts, incl. the
+  language picker, and the Compose tags are not exposed (`testTagsAsResourceId` missing); developers to be asked.
 - 2026-12-16 — First full regression with P1–P3 (148 tests, 2 h 41 m); milestone build-up raises one quantity
   option per step (max 20 steps); report: RECHECKED list for re-runs without kept results.
 - 2026-12-15 — HTML report `docs/automation-report.html` + generator `tools/report/`; SELL-01..03 marked Implemented
